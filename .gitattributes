@@ -6,4 +6,4 @@ patch/patches/src/main/resources/tw_tech_enforcement/* text eol=lf
 patch/patches/src/main/resources/tw_points/official.points binary
 
 # The archived version does not count in the language statistics.
-封存/** linguist-vendored
+archive/** linguist-vendored

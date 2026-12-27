@@ -11,7 +11,7 @@ Pamogug 是一個 Android App。它在你的手機上修補你自己下載的 Go
 > - **測速照相、區間測速與科技執法的提示目前僅限台灣**，其他地方沒有資料，不會提示。
 
 > **第 2 版還沒有發布。** 這裡是 v2.0.0 的原始碼，還沒有可以下載的安裝檔。
-> 目前能下載的是 [v1.0.3](https://github.com/shuili1013/Pamogug/releases/tag/v1.0.3)：它支援的是 Google 地圖 26.44，要用 Morphe Manager 修補，沒有 Pamogug，也沒有測速照相與科技執法的提示。它的說明和原始碼都在 [`封存/v1.0.3`](封存/v1.0.3/README.zh-TW.md) 資料夾。
+> 目前能下載的是 [v1.0.3](https://github.com/shuili1013/Pamogug/releases/tag/v1.0.3)：它支援的是 Google 地圖 26.44，要用 Morphe Manager 修補，沒有 Pamogug，也沒有測速照相與科技執法的提示。它的說明和原始碼都在 [`archive/v1.0.3`](archive/v1.0.3/README.zh-TW.md) 資料夾。
 > 以下說明寫的都是第 2 版。
 
 > **請先知道：**
