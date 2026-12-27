@@ -1,0 +1,117 @@
+/* The map page: the frame of the site around the whole screen. */
+html, body.whole { height: 100%; }
+body.whole { display: flex; flex-direction: column; overflow: hidden; }
+body.whole .bar { flex: none; }
+body.whole main { line-height: 1.55; font-size: 1rem; flex: 1; min-height: 0; display: grid; grid-template: "map" 1fr / 1fr; --panel: 380px; --speed: var(--camera); --sea: #aad3df; animation: none; }
+[data-theme="night"] body.whole main { --sea: #17262b; }
+body.whole :where(main) :is(button, select, input) { font: inherit; color: inherit; }
+body.whole :where(main) button { cursor: pointer; }
+body.whole :where(main) :focus-visible { outline-offset: 1px; }
+/* The filters lie on the map as a card, under the emblem, and are as high as what is in them. */
+#panel { grid-area: map; place-self: start; display: flex; flex-direction: column; width: var(--panel); max-height: calc(100% - 32px); margin: 16px 0 16px var(--from); overflow: hidden; background: var(--ground); border-radius: var(--round); box-shadow: 0 0 0 1px var(--rule), 0 12px 34px -12px rgb(0 0 0 / .5); z-index: 2; }
+@media (min-width: 800px) { body.whole main { --from: calc(var(--line-x) - 18px); } }
+@media (min-width: 800px) and (max-width: 899px) { body.whole main { --from: 16px; } }
+/* So that a point can still be seen between the filters and its card. */
+@media (min-width: 800px) and (max-width: 959px) { body.whole main { --panel: 340px; } #panel #tabs { padding: 0 8px; } #panel #tabs button { font-size: .9375rem; } #stage #card { width: 300px; } }
+#top { padding: 18px 20px 12px; }
+#top h1 { font-size: 1.5rem; margin: 0 0 12px; }
+#search { width: 100%; min-height: 46px; padding: 0 18px; border: 1px solid var(--rule); border-radius: 23px; background: var(--raised); }
+#tabs { display: flex; border-bottom: 1px solid var(--rule); padding: 0 12px; }
+#tabs button { position: relative; flex: 1 1 auto; border: 0; background: none; min-height: 44px; padding: 0 6px; color: var(--quiet); white-space: nowrap; }
+#tabs button::after { content: ""; position: absolute; left: 10%; right: 10%; bottom: 0; height: 4px; border-radius: 2px 2px 0 0; background: var(--route); transform: scaleX(0); transition: transform .3s var(--glide); }
+#tabs [aria-selected="true"] { color: var(--text); font-weight: 700; }
+#tabs [aria-selected="true"]::after { transform: none; }
+#body { overflow-y: auto; overscroll-behavior: contain; flex: 0 1 auto; min-height: 0; padding: 16px 20px 24px; }
+#body section { padding: 0; }
+#body section::before { content: none; }
+#body section[hidden] { display: none; }
+#body section:not([hidden]) { animation: arrive .3s ease; }
+#body h2 { font-size: 1rem; margin: 20px 0 6px; }
+#body p { font-size: .9375rem; line-height: 1.65; margin-bottom: 12px; }
+#count { color: var(--quiet); font-size: .875rem; padding: 8px 20px; border-top: 1px solid var(--rule); flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
+/* Buttons that read as links behave as links. */
+:is(#count, #card .warn) button { border: 0; background: none; color: var(--link); padding: 4px 0; text-decoration: underline 1px; text-underline-offset: .24em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); transition: text-decoration-color .16s ease; }
+:is(#count, #card .warn) button:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
+.kinds { display: grid; gap: 8px; margin-bottom: 18px; }
+.kinds button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; text-align: left; padding: 6px 14px 6px 12px; border: 1px solid var(--rule); border-radius: 24px; background: none; transition: background-color .16s ease, opacity .16s ease; }
+.kinds button span:nth-of-type(1) { flex: 1; }
+.kinds [aria-pressed="false"] { opacity: .55; border-style: dashed; }
+.kinds [aria-pressed="false"] svg { transform: scale(.7); }
+.kinds [aria-pressed="false"] span:first-of-type { text-decoration: line-through; }
+.number { color: var(--quiet); font-variant-numeric: tabular-nums; }
+label.field { display: block; margin-bottom: 14px; font-size: .875rem; color: var(--quiet); }
+label.field select { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--ground); color: var(--text); font-size: 1rem; }
+.list { list-style: none; margin: 0; padding: 0; }
+.list button { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--rule); background: none; padding: 11px 2px; }
+.list small, .codes small { display: block; color: var(--quiet); font-size: .875rem; }
+.list svg { flex: none; margin-top: 1px; }
+.codes button { display: flex; width: 100%; gap: 10px; text-align: left; border: 1px solid transparent; border-bottom-color: var(--rule); background: none; padding: 10px; }
+.codes button > span:first-child { flex: 1; }
+.codes [aria-pressed="true"] { border-color: var(--route); border-radius: 12px; background: var(--raised); }
+@media (hover: hover) { .list button:hover, .codes button:hover, .kinds button:hover { background: var(--raised); } }
+.more { width: 100%; min-height: 44px; border: 1px solid var(--rule); background: none; border-radius: 22px; margin-top: 12px; }
+#about .legend { list-style: none; padding: 0; }
+#about .legend li { display: flex; gap: 12px; align-items: center; margin: 9px 0; font-size: .9375rem; line-height: 1.5; }
+#about .legend svg { flex: none; }
+#stage { grid-area: map; position: relative; z-index: 0; min-width: 0; --covered: 0px; }
+#map { position: absolute; inset: 0; background: var(--sea); font: inherit; }
+[data-theme="night"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.45) contrast(.8) brightness(.95); }
+.leaflet-container .leaflet-control-attribution { font-size: 12px; line-height: 1.6; padding: 1px 8px; background: color-mix(in srgb, var(--ground) 88%, transparent); color: var(--text); }
+.leaflet-container .leaflet-control-attribution a { color: var(--link); text-decoration: underline 1px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+.leaflet-container .leaflet-control-attribution a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
+.leaflet-bottom { bottom: var(--covered); transition: bottom .3s var(--glide); }
+.leaflet-touch .leaflet-bar a, .leaflet-bar a, .leaflet-bar a:hover { background: var(--ground); color: var(--text); border-color: var(--rule); }
+.leaflet-touch .leaflet-bar { border-color: var(--rule); }
+.leaflet-bar a.leaflet-disabled { background: var(--raised); color: var(--quiet); }
+.leaflet-control-scale-line { background: color-mix(in srgb, var(--ground) 80%, transparent); color: var(--text); border-color: var(--quiet); text-shadow: none; }
+.beat { border-radius: 50%; border: 3px solid var(--route); animation: beat 1.8s var(--glide) infinite; }
+@keyframes beat { from { transform: scale(.55); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+/* Leaflet moves the icon itself with transform: the ring is a child of it. */
+.beat-at { pointer-events: none; }
+.beat-at .beat { width: 100%; height: 100%; }
+#offline { position: absolute; z-index: 800; top: 16px; left: calc(50% + (var(--from) + var(--panel)) / 2); transform: translateX(-50%); background: var(--ground); padding: 6px 16px; border-radius: 18px; box-shadow: 0 1px 6px rgb(0 0 0 / .4); font-size: .875rem; width: max-content; max-width: 80%; }
+#card { position: absolute; z-index: 1100; right: calc(var(--edge) + var(--gutter, 0px)); top: 16px; width: min(372px, calc(100% - var(--from) - var(--panel) - var(--edge) - var(--gutter, 0px) - 16px)); max-height: calc(100% - 156px); overscroll-behavior: contain; overflow-y: auto; background: var(--ground); border-radius: var(--round); box-shadow: 0 0 0 1px var(--rule), 0 12px 34px -12px rgb(0 0 0 / .5); padding: 18px 20px 20px; font-size: .9375rem; animation: slide .4s var(--glide); }
+@keyframes slide { from { opacity: 0; transform: translateX(28px); } }
+#card[hidden], #offline[hidden] { display: none; }
+#card header { display: flex; gap: 12px; align-items: flex-start; }
+#card header svg { flex: none; }
+#card h2 { margin: 0; font-size: 1.1875rem; line-height: 1.4; flex: 1; }
+#close { border: 0; background: none; font-size: 26px; line-height: 1; min-width: 44px; min-height: 44px; margin: -9px -14px 0 0; color: var(--quiet); }
+#card dl { display: grid; grid-template-columns: 5.4em 1fr; gap: 6px 10px; margin: 14px 0 0; }
+html[lang="en"] body.whole main { line-height: 1.6; }
+html[lang="en"] #card dl { grid-template-columns: 6.6em 1fr; }
+#card dt { color: var(--quiet); }
+#card dd { margin: 0; overflow-wrap: anywhere; }
+#card dd small { color: var(--quiet); display: block; font-size: .875rem; }
+#card .way { display: flex; gap: 10px; align-items: center; }
+#card .way svg { flex: none; }
+#card dd ul { margin: 0; padding-left: 1.1em; }
+#card .warn { border-left: 4px solid var(--over); padding: 2px 0 2px 12px; margin-top: 16px; font-size: .875rem; }
+#card .warn b { display: block; }
+#card details { margin-top: 14px; border-bottom: 0; font-size: .875rem; }
+#card summary { color: var(--quiet); font-weight: 400; }
+#card details dl { gap: 1px 8px; margin: 6px 0 12px; }
+@media (max-width: 799px) {
+  body.whole main { grid-template: "top" auto "map" 1fr "tabs" auto / 1fr; }
+  #panel { display: contents; }
+  #top { grid-area: top; padding: 8px 12px; border-bottom: 1px solid var(--rule); z-index: 4; background: var(--ground); }
+  #top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #tabs { grid-area: tabs; border: 0; border-top: 1px solid var(--rule); z-index: 4; background: var(--ground); padding-bottom: env(safe-area-inset-bottom); }
+  #tabs button { min-height: 50px; }
+  #tabs button::after { bottom: auto; top: 0; border-radius: 0 0 2px 2px; }
+  #body { grid-area: map; align-self: end; z-index: 3; max-height: 58%; background: var(--ground); box-shadow: 0 -4px 16px rgb(0 0 0 / .3); border-radius: var(--round) var(--round) 0 0; padding-bottom: 40px; width: 100%; animation: rise .35s var(--glide); }
+  @keyframes rise { from { transform: translateY(60%); opacity: 0; } }
+  #count { grid-area: map; align-self: start; justify-self: center; z-index: 2; margin-top: 10px; background: var(--ground); border: 0; border-radius: 18px; box-shadow: 0 1px 6px rgb(0 0 0 / .4); padding: 3px 16px; min-height: 0; }
+  body:not(.open) #body { display: none; }
+  /* What one has searched for comes first, the filters after it. */
+  .finding #filter:not([hidden]) { display: flex; flex-direction: column; }
+  .finding #results { order: -1; margin-bottom: 22px; }
+  .finding #results h2 { margin-top: 0; }
+  #card { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 58%; overscroll-behavior: contain; border-radius: var(--round) var(--round) 0 0; animation-name: rise; }
+  body.open #card { display: none; }
+  #offline { top: 50px; left: 50%; }
+  .leaflet-control-scale { display: none; }
+  .leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 42px; font-size: 24px; }
+  #count { font-size: .9375rem; }
+}
+#map :is(canvas, img) { max-width: none; }

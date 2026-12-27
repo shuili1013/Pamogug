@@ -1,0 +1,412 @@
+/* The page is one drive: the line down its left side is the route, and changes colour where the app changes it. */
+:root {
+  --ground: #ffffff; --raised: #eef2ef; --text: #17201f; --quiet: #51605d; --rule: #cfd8d4;
+  --route: #4710fb; --route-edge: #0e0158; --zone-edge: #003f44; --zone: #007982; --zone-ink: #ffffff; --zone-text: #00666e;
+  --camera: #d45e00; --enforcement: #6d1fb5; --over: #c5221f; --link: #3a0fd0;
+  --chip: #17201f; --chip-text: #ffffff;
+  --air: clamp(40px, 4.6vw, 68px); --gap: clamp(28px, 3.2vw, 44px); --round: clamp(14px, 1.7vw, 22px); --line-x: 17px; --line: 10px; --text-x: 42px; --edge: 16px;
+  --spring: cubic-bezier(.3, 1.6, .5, 1); --glide: cubic-bezier(.2, .7, .2, 1);
+  color-scheme: light;
+}
+:root[data-theme="night"] {
+  --ground: #0a1315; --raised: #142124; --text: #e8eaed; --quiet: #a3b1b0; --rule: #2b3c3f;
+  --route: #01e8ff; --route-edge: #065a80; --zone-edge: #1d6b3a; --zone: #5fe88a; --zone-ink: #0b2a12; --zone-text: #5fe88a;
+  --camera: #e8710a; --enforcement: #8430ce; --over: #ff6b61; --link: #6fe9f7;
+  --chip: #e8eaed; --chip-text: #0a1315;
+  color-scheme: dark;
+}
+@media (min-width: 900px) {
+  :root { --line-x: max(56px, calc((100vw - 1400px) / 2 + 40px)); --line: 15px; --text-x: calc(var(--line-x) + 64px); --edge: max(48px, calc((100vw - 1400px) / 2 + 40px)); }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; overflow-anchor: none; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--ground); color: var(--text);
+  font: 400 1.0625rem/1.75 "Noto Sans TC", "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", system-ui, sans-serif;
+  line-break: strict; overflow-wrap: break-word;
+}
+html[lang="en"] body { font-family: "Noto Sans", "Segoe UI", system-ui, -apple-system, "Noto Sans TC", "Microsoft JhengHei UI", sans-serif; line-height: 1.6; }
+html[lang="zh-Hant"] [lang="en"], html[lang="en"] [lang="zh-Hant"]:not(.name) { display: none; }
+h1, h2, h3, p, ul, ol, figure, dl, dd { margin: 0; padding: 0; }
+h1, h2, h3 { line-height: 1.25; font-weight: 700; text-wrap: balance; word-break: auto-phrase; }
+h2 { font-size: clamp(1.75rem, 1.2rem + 2.3vw, 3.1rem); }
+h3 { font-size: 1.1875rem; line-height: 1.45; }
+p { max-width: 36em; text-wrap: pretty; }
+/* Every link of text: one underline, which stays where it is and only becomes stronger. The same for pointer and keyboard. */
+a { color: var(--link); text-decoration: underline 1px; text-underline-offset: .24em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); transition: text-decoration-color .16s ease; }
+a:hover, a:focus-visible { text-decoration-color: currentColor; }
+img, canvas { display: block; max-width: 100%; height: auto; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 6px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 8px; top: 8px; z-index: 9; background: var(--ground); padding: 8px 14px; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- bar ---- */
+/* One bar for all pages. Its measures come from the window alone, never from what is below it: the emblem stands on the route,
+   and the last button ends where the text ends. */
+.bar { --logo: 36px; position: sticky; top: 0; z-index: 20; display: flex; align-items: center; height: 60px; padding: 0 var(--edge) 0 calc(var(--line-x) - var(--logo) / 2); background: var(--ground); border-bottom: 1px solid transparent; font-size: 1rem; line-height: 1.4; transition: border-color .2s ease; view-transition-name: bar; }
+.bar.below { border-color: var(--rule); }
+.bar > * { position: relative; z-index: 1; }
+.home { display: flex; align-items: center; margin-right: auto; min-height: 44px; color: inherit; text-decoration: none; font-size: 1.25rem; letter-spacing: -.005em; }
+.home svg { flex: none; max-width: none; width: var(--logo); height: var(--logo); }
+.home b { margin-left: 12px; }
+.bar nav { display: flex; align-self: stretch; }
+.bar nav a { position: relative; display: flex; align-items: center; padding: 0 18px; color: var(--quiet); text-decoration: none; font-size: 1rem; white-space: nowrap; transition: color .16s ease; }
+/* As wide as in bold, so that nothing shifts from page to page. */
+.bar nav span { text-align: center; }
+.bar nav span::after { content: attr(data-bold); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
+.bar nav a[aria-current] { color: var(--text); font-weight: 700; }
+/* The mark of the page one is on: a piece of the route on the lower edge. From page to page it travels there. */
+.bar nav a[aria-current]::after { content: ""; position: absolute; left: 18px; right: 18px; bottom: -1px; height: 4px; border-radius: 4px 4px 0 0; background: var(--route); view-transition-name: here; }
+.get { display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 18px 0 14px; margin: 0 12px 0 18px; border-radius: 20px; background: var(--chip); color: var(--chip-text); font-size: 1rem; font-weight: 700; text-decoration: none; white-space: nowrap; transition: background-color .16s ease; }
+/* As high as a finger needs, though it looks smaller. */
+.get::before { content: ""; position: absolute; inset: -4px 0; }
+.get svg, .flip svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.flip { display: grid; place-items: center; flex: none; width: 48px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; font-size: 1rem; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background-color .16s ease; }
+/* Its letters, not its edge, end with the text. */
+.flip:last-child { margin-right: -8px; }
+#lang span { display: none; }
+html[lang="zh-Hant"] #lang [lang="en"], html[lang="en"] #lang [lang="zh-Hant"] { display: block; }
+[data-theme="day"] .sun, [data-theme="night"] .moon { display: none; }
+@media (hover: hover) {
+  .bar nav a:hover { color: var(--text); }
+  .get:hover { background: color-mix(in srgb, var(--chip) 84%, var(--ground)); }
+  .get:hover .arrow { animation: nudge .4s ease; }
+  .flip:hover { background: var(--raised); }
+}
+/* Down by a hair and back: the arrow is whole all the time. */
+@keyframes nudge { 50% { transform: translateY(2px); } }
+@media (min-width: 800px) {
+  /* The map page does not scroll. Its bar keeps the room of the scroll bar free, so that all stands where it does on the others. */
+  .whole .bar { overflow: hidden; scrollbar-gutter: stable; }
+  .bar nav a[aria-current]::after { bottom: 0; }
+}
+@media (min-width: 800px) and (max-width: 899px) { .bar { padding-left: 16px; } .bar nav a { padding: 0 12px; } .bar nav a[aria-current]::after { left: 12px; right: 12px; } .get { margin-left: 12px; } }
+/* On a phone the pages, the colours and the language are in a menu behind three lines. */
+.menu { display: contents; }
+.menu nav { order: 1; } .get { order: 2; } .menu .flip { order: 3; }
+.lines, .long { display: none; } .flip i { font-style: normal; }
+@media (min-width: 800px) { .bar { reading-flow: flex-visual; } .flip .word { display: none; } }
+@media (max-width: 799px) {
+  .bar { --logo: 34px; padding: 0 calc(var(--edge) + env(safe-area-inset-right)) 0 calc(var(--edge) + env(safe-area-inset-left)); }
+  .home b { margin-left: 10px; }
+  .get { order: 0; margin: 0 8px 0 10px; }
+  /* The lines, not the button around them, end where the text ends. */
+  .lines { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; margin-right: -11px; border: 0; border-radius: 22px; background: none; cursor: pointer; }
+  .lines svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; overflow: visible; }
+  .lines path { transform-origin: 12px 12px; transition: transform .2s var(--glide), opacity .12s ease; }
+  .menu-open .lines path:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
+  .menu-open .lines path:nth-child(2) { opacity: 0; }
+  .menu-open .lines path:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
+  /* The page behind, dimmed. */
+  .bar::after { content: ""; position: fixed; z-index: 0; inset: 60px 0 0; background: rgb(0 0 0 / .45); opacity: 0; visibility: hidden; touch-action: none; transition: opacity .2s ease, visibility 0s .2s; }
+  .menu-open .bar::after { opacity: 1; visibility: visible; transition: opacity .2s ease; }
+  .menu-open .bar { border-color: var(--rule); }
+  .bar .menu {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100vh - 60px); max-height: calc(100dvh - 60px); overflow-y: auto; overscroll-behavior: contain;
+    padding: 8px calc(var(--edge) + env(safe-area-inset-right)) 20px calc(var(--edge) + env(safe-area-inset-left)); background: var(--ground);
+    opacity: 0; visibility: hidden; translate: 0 -8px; transition: opacity .2s ease, translate .2s var(--glide), visibility 0s .2s;
+  }
+  .menu-open .bar .menu { opacity: 1; visibility: visible; translate: none; transition: opacity .2s ease, translate .2s var(--glide); }
+  .menu nav { display: block; grid-column: 1 / -1; order: 0; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+  .bar nav a { min-height: 52px; padding: 0 0 0 20px; font-size: 1.125rem; }
+  .bar nav span { text-align: left; }
+  .bar nav a[aria-current]::after { left: 0; right: auto; bottom: auto; top: 13px; width: 6px; height: 26px; border-radius: 3px; view-transition-name: none; }
+  .menu .flip { order: 0; display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; height: 48px; margin: 0; border: 1px solid var(--rule); border-radius: 24px; }
+  .short { display: none; } .long { display: inline; }
+  /* A quiet answer to the finger instead of the browser's blue flash. */
+  .lines, .menu :is(a, button) { -webkit-tap-highlight-color: transparent; }
+  .lines:active, .menu .flip:active { background: var(--raised); }
+  /* The page stays where it is while the menu is open. */
+  html.menu-open { overflow: hidden; } html.menu-open:not(:has(.whole)) { scrollbar-gutter: stable; }
+  /* Without scripts the pages simply stand in a second row. */
+  html:not(.js) .bar { flex-wrap: wrap; height: auto; min-height: 60px; }
+  html:not(.js) .bar .menu { display: block; position: static; flex: 1 0 100%; opacity: 1; visibility: visible; translate: none; padding: 0; }
+  html:not(.js) .bar nav { display: flex; justify-content: space-between; border: 0; padding: 0; }
+  html:not(.js) .bar nav a { padding: 0; font-size: 1rem; }
+  html:not(.js) :is(.lines, .menu .flip) { display: none; }
+  html:not(.js) .bar nav a::after { content: none; }
+}
+/* A small window of a computer: the map page has no scroll bar and keeps its room free. */
+@media (max-width: 799px) and (pointer: fine) { .bar, .bar .menu { padding-right: calc(var(--edge) + 15px - (100vw - 100%)); } }
+@media (max-width: 379px) { .get { padding: 0 14px 0 10px; } }
+
+/* ---- the route ---- */
+main { position: relative; isolation: isolate; }
+section { position: relative; padding: var(--air) var(--edge) var(--air) var(--text-x); }
+section::before {
+  /* A little over both ends, so that no gap shows where two parts meet. */
+  content: ""; position: absolute; z-index: -2; top: -1px; bottom: -1px; left: calc(var(--line-x) - var(--line) / 2); width: var(--line);
+  background: linear-gradient(90deg, var(--route-edge) 2px, var(--route) 2px calc(100% - 2px), var(--route-edge) calc(100% - 2px));
+}
+.in-zone::after {
+  content: ""; position: absolute; z-index: -2; left: calc(var(--line-x) - var(--line) / 2); width: var(--line);
+  top: calc(var(--air) + 20px); bottom: 40px; background: linear-gradient(90deg, var(--zone-edge) 2px, var(--zone) 2px calc(100% - 2px), var(--zone-edge) calc(100% - 2px));
+}
+.in-zone h2 { z-index: 1; }
+.zone-end { z-index: 1; bottom: 24px; }
+.start::before { top: 40px; border-radius: 9px 9px 0 0; }
+.arrived::before { bottom: auto; height: calc(var(--air) + 20px); }
+.js section::before, .js .in-zone::after { opacity: .2; }
+.js section:not(.start, .arrived)::before { top: 0; bottom: 0; }
+#way { position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(var(--line-x) - var(--line) / 2); width: var(--line); pointer-events: none; }
+#way i { position: absolute; left: 0; width: 100%; transform-origin: top; transform: scaleY(0); will-change: transform; background: linear-gradient(90deg, var(--route-edge) 2px, var(--route) 2px calc(100% - 2px), var(--route-edge) calc(100% - 2px)); }
+#way i.zone { background: linear-gradient(90deg, var(--zone-edge) 2px, var(--zone) 2px calc(100% - 2px), var(--zone-edge) calc(100% - 2px)); }
+#me { position: absolute; z-index: 3; top: 0; left: var(--line-x); pointer-events: none; width: 32px; height: 32px; margin: -16px; will-change: transform; }
+#me svg { display: block; width: 100%; height: 100%; transition: rotate .45s var(--glide); }
+#me.down svg { rotate: 180deg; }
+.first { top: 28px; }
+.js .first { visibility: hidden; }
+.js .mark svg { scale: .55; opacity: .55; transition: scale .55s var(--spring), opacity .3s; }
+.js .mark.met svg { scale: 1; opacity: 1; }
+.mark.met::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--zone); opacity: 0; animation: ring .9s var(--glide); }
+@keyframes ring { 0% { opacity: .8; transform: scale(.8); } 100% { opacity: 0; transform: scale(2); } }
+.mark { position: absolute; left: var(--line-x); width: 32px; height: 32px; transform: translateX(-50%); }
+.mark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+h2 { position: relative; }
+h2 .mark { left: calc(var(--line-x) - var(--text-x)); top: .625em; translate: 0 -50%; }
+@media (min-width: 900px) { .mark { width: 52px; height: 52px; } #me { width: 46px; height: 46px; margin: -23px; } }
+.disc { fill: var(--c); stroke: var(--rim, #fff); stroke-width: 1.6; }
+
+.lead { margin-top: 20px; }
+.small { font-size: 1rem; line-height: 1.65; color: var(--quiet); }
+.over { color: var(--over); font-weight: 700; }
+
+.phrase { display: inline-block; }
+
+/* ---- screens ---- */
+.screen { display: block; width: 100%; background: var(--raised); border-radius: var(--round); box-shadow: 0 0 0 1px var(--rule); }
+figcaption { margin-top: 14px; max-width: 36em; font-size: 1rem; line-height: 1.6; color: var(--quiet); }
+figcaption b { color: var(--text); font-weight: 700; }
+.credit { display: block; margin-top: 2px; font-size: .875rem; }
+
+.hero { padding-top: clamp(40px, 5vw, 72px); }
+.hero h1 { font-size: clamp(2rem, 1.1rem + 3.6vw, 4.25rem); line-height: 1.18; max-width: 17em; }
+.hero .lead { font-size: 1.1875rem; }
+.go { transition: background-color .16s ease; display: inline-block; margin-top: 24px; padding: 11px 24px; border-radius: 28px; background: var(--zone); color: var(--zone-ink); text-decoration: none; font-weight: 700; }
+/* What is new, and what to do: one filled button, one with an edge, and the drive as a plain link. */
+.out { margin-top: 18px; font-weight: 700; color: var(--zone-text); }
+.out + .lead, .out + .lead + .lead { margin-top: 12px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-top: 28px; }
+.actions .go { margin-top: 0; border: 2px solid var(--zone); padding: 9px 24px; text-align: center; }
+.go.second { background: none; color: var(--zone-text); }
+.third { padding: 10px; color: var(--text); }
+@media (max-width: 479px) { .actions { display: grid; } .third { text-align: center; } }
+.hero-screens { margin-top: var(--gap); }
+/* Car and phone beside each other: the widths go by the shapes of the two pictures, so that the heights are the same. */
+.same { display: grid; gap: 20px; }
+.same + figcaption { max-width: 52em; }
+@media (min-width: 600px) {
+  .same { grid-template-columns: minmax(0, 1.694915fr) minmax(0, .5625fr); gap: clamp(14px, 2vw, 28px); align-items: stretch; }
+  .same > div { position: relative; }
+  .same > div:last-child { min-height: 100%; }
+  .same > div:last-child img { position: absolute; inset: 0; height: 100%; object-fit: cover; }
+}
+.car-and-phone { margin-top: var(--gap); }
+
+.two, .three { display: grid; gap: 40px 28px; margin-top: var(--gap); }
+/* On a phone these go sideways, each large enough to be read. */
+@media (max-width: 899px) {
+  .rail { grid-auto-flow: column; grid-auto-columns: min(78%, 330px); gap: 16px; overflow-x: auto; scroll-snap-type: x proximity; margin-right: calc(-1 * var(--edge)); padding: 16px var(--edge) 14px 2px; margin-left: -2px; scroll-padding-left: 2px; }
+  .rail > * { scroll-snap-align: start; }
+}
+@media (min-width: 900px) {
+  .beside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: clamp(36px, 4.4vw, 64px); align-items: start; }
+  .beside .two { margin-top: 0; }
+  .beside .words { position: sticky; top: 112px; }
+  .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.words h3 { margin-top: 40px; }
+.words h3 + p { margin-top: 6px; }
+.wide { margin-top: var(--gap); }
+
+/* ---- the drive one can try ---- */
+.drive { margin-top: var(--gap); }
+.drive h3 { margin-bottom: 16px; font-size: 1.5rem; }
+.stage { position: relative; }
+.stage canvas { width: 100%; height: clamp(440px, 125vw, 560px); border-radius: var(--round); box-shadow: 0 0 0 1px var(--rule); }
+@media (min-width: 760px) { .stage canvas { height: clamp(460px, 46vw, 640px); } }
+.reading { margin-top: 16px; min-height: 3.6em; font-size: 1.125rem; max-width: 40em; }
+.controls { margin-top: 12px; display: grid; gap: 20px; }
+.track { position: relative; padding-top: 34px; }
+.track .at { position: absolute; top: 0; width: 28px; height: 28px; transform: translateX(-50%); }
+.track .at svg { display: block; width: 100%; height: 100%; }
+.track input {
+  appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer;
+  --way: linear-gradient(90deg, var(--route) 0 var(--from), var(--zone) var(--from) var(--to), var(--route) var(--to));
+}
+.track input::-webkit-slider-runnable-track { height: 12px; border-radius: 6px; background: var(--way); }
+.track input::-moz-range-track { height: 12px; border-radius: 6px; background: var(--way); }
+.track input::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -10px; border-radius: 50%; background: var(--text); border: 4px solid var(--ground); box-shadow: 0 0 0 1.5px var(--text); }
+.track input::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--text); border: 4px solid var(--ground); box-shadow: 0 0 0 1.5px var(--text); }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+fieldset { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 0; padding: 0; }
+legend { float: left; margin-right: 8px; line-height: 46px; }
+fieldset label { display: flex; align-items: center; min-height: 46px; padding: 6px 18px; border: 1px solid var(--quiet); border-radius: 23px; line-height: 1.3; cursor: pointer; }
+fieldset label:has(:checked) { background: var(--zone); border-color: var(--zone); color: var(--zone-ink); font-weight: 700; }
+fieldset label:has(:focus-visible) { outline: 3px solid var(--link); outline-offset: 3px; }
+fieldset input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+
+.marker { margin-top: calc(var(--gap) * 1.5); }
+.marker .clip { position: relative; }
+@media (min-width: 900px) { .marker { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: clamp(36px, 4.4vw, 64px); align-items: center; } }
+.marker .words { position: static; }
+.marker .words h3 { margin-top: 24px; font-size: 1.5rem; }
+
+/* ---- the app ---- */
+.steps { list-style: none; }
+.steps .screen { max-height: 680px; object-fit: cover; object-position: top; }
+.steps b { display: block; font-size: 1.1875rem; color: var(--text); }
+
+/* ---- what is not there yet, and what to know ---- */
+.lead.strong { font-size: 1.375rem; line-height: 1.6; font-weight: 700; max-width: 30em; }
+.lists { display: grid; gap: 48px 72px; margin-top: 40px; }
+@media (min-width: 900px) { .lists { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lists ul { margin-top: 12px; list-style: none; border-top: 1px solid var(--rule); }
+.lists li { padding: 12px 0; border-bottom: 1px solid var(--rule); max-width: 36em; }
+.know { margin-top: 28px; display: grid; gap: 14px; }
+details { margin-top: 28px; max-width: 60em; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+summary { padding: 12px 0; cursor: pointer; font-weight: 700; }
+details ul { padding: 0 0 20px 1.2em; font-size: .9375rem; line-height: 1.7; }
+details p { font-size: .9375rem; margin-bottom: 14px; }
+.end { padding-bottom: calc(var(--air) * 1.4); }
+
+/* ---- the capsule at work ---- */
+.gauge { --d: 84px; margin-top: 32px; display: flex; align-items: flex-end; gap: 24px; color: #202124; }
+.g-set { flex: none; width: var(--d); height: calc(var(--d) * 3.16); display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--d) * .14); }
+[data-theme="night"] .gauge { color: #e8eaed; }
+.gauge .small { max-width: 17em; }
+.g-badge, .g-capsule { width: var(--d); border-radius: calc(var(--d) / 2); background: #fff; box-shadow: 0 1px 7px rgb(0 0 0 / .35); text-align: center; line-height: 1; font-weight: 600; }
+[data-theme="night"] :is(.g-badge, .g-capsule) { background: #000; box-shadow: 0 1px 7px rgb(255 255 255 / .35); }
+.g-set svg { display: block; width: 100%; }
+.g-set text { text-anchor: middle; fill: currentColor; font-weight: 500; font-variant-numeric: tabular-nums; }
+/* The sign is white with black digits, by day and by night. */
+.g-set .g-limit text { fill: #000; }
+.g-badge { --rim: var(--camera); height: var(--d); transition: transform .28s var(--glide), opacity .22s; }
+.g-capsule { position: relative; overflow: hidden; height: calc(var(--d) * 2.018); transition: height .3s var(--glide); }
+.g-limit { position: absolute; top: 0; left: 0; transition: opacity .2s; }
+.g-now { position: absolute; bottom: 0; left: 0; }
+.g-speed { transition: transform .3s var(--glide); }
+.g-red { position: absolute; inset: 0; background: linear-gradient(transparent calc(100% - var(--d) * .95), rgb(217 48 37 / .5) calc(100% - var(--d) * .45), rgb(217 48 37)); opacity: 0; transition: opacity .25s; }
+/* Under the sign the digits stand a little higher, as in the app. */
+.gauge:not(.past) .g-speed { transform: translateY(-5.700px); }
+.gauge.hot .g-red { opacity: 1; }
+.gauge.past .g-badge { transform: scale(.8); opacity: 0; }
+.gauge.past .g-capsule { height: var(--d); }
+.gauge.past .g-limit { opacity: 0; }
+
+/* ---- the points, in short ---- */
+.even { align-items: center !important; }
+.even .words { position: static; }
+.count { font-variant-numeric: tabular-nums; }
+.tally { list-style: none; margin-top: 28px; max-width: 30em; border-top: 1px solid var(--rule); }
+.tally li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.tally svg { width: 28px; height: 28px; flex: none; }
+.tally b { margin-left: auto; font-size: 1.25rem; }
+.island { margin-top: 32px; }
+.island a { display: block; }
+.island canvas { width: 100%; height: auto; aspect-ratio: 4 / 5; max-height: 760px; }
+.island figcaption { text-align: center; margin-inline: auto; }
+.fetch { margin-top: 32px; }
+.fetch .small { margin-top: 14px; }
+
+/* ---- coming in ---- */
+.js .in { opacity: 0; transform: translateY(26px); }
+.js .in.seen { opacity: 1; transform: none; transition: opacity .55s var(--glide) var(--wait, 0s), transform .75s var(--glide) var(--wait, 0s); }
+.js .in.seen.done { transition: none; }
+@media (hover: hover) {
+  .go:hover { background: color-mix(in srgb, var(--zone) 86%, var(--text)); }
+  .go.second:hover { background: color-mix(in srgb, var(--zone) 12%, transparent); }
+}
+/* The circle of day and night: the page as it was lies still below, the new one shows inside. The header belongs to the page. */
+.dye :is(.bar, .bar nav a[aria-current]::after) { view-transition-name: none; }
+.dye::view-transition-group(root) { animation: none; }
+.dye::view-transition-image-pair(root) { isolation: auto; }
+.dye::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+.dye::view-transition-new(root) { animation: none; mix-blend-mode: normal; clip-path: var(--dye); }
+.dye .beat { animation-play-state: paused; }
+/* While day and night change, all changes at once. */
+.switching :is(a, button) { transition: none !important; }
+main { animation: arrive .5s var(--glide) backwards; }
+@keyframes arrive { from { opacity: 0; } }
+/* From page to page the bar stands still, and only its mark moves. */
+::view-transition-group(bar) { animation: none; z-index: 1; }
+::view-transition-old(bar) { display: none; }
+::view-transition-new(bar) { animation: none; }
+::view-transition-group(here) { animation-duration: .32s; animation-timing-function: var(--glide); z-index: 2; }
+::view-transition-old(here) { display: none; }
+::view-transition-new(here) { animation: none; height: 100%; }
+::view-transition-old(root) { animation: leave .2s ease both; }
+::view-transition-new(root) { animation: come .4s var(--glide) both; }
+@keyframes leave { to { opacity: 0; } }
+@keyframes come { from { opacity: 0; transform: translateY(14px); } }
+@media print { .js .in { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; transition: none !important; }
+  .js .in { opacity: 1; transform: none; }
+}
+@media (forced-colors: active) {
+  section::before { background: CanvasText; }
+  fieldset label:has(:checked) { outline: 3px solid Highlight; }
+}
+@media (max-width: 379px) { .hero h1 { font-size: 1.75rem; } }
+.drive, main { scroll-margin-top: 76px; }
+
+/* ---- on a phone ---- */
+html:not(.js) img[data-shot]:not([src]) { display: none; }
+.stage + .reading { font-variant-numeric: tabular-nums; }
+.track input { touch-action: pan-y; }
+.rail { overscroll-behavior-x: contain; }
+@media (max-width: 799px) {
+  main { margin-right: env(safe-area-inset-right); margin-left: env(safe-area-inset-left); }
+  /* No route down the side: its room goes to the text. Of its markers only those stay that say what a section is about. */
+  :root { --edge: clamp(16px, 4.6vw, 28px); --text-x: var(--edge); }
+  section::before, .in-zone::after, .mark:not(.own) { display: none !important; }
+  h2:has(.own) { display: flex; align-items: flex-start; gap: 11px; }
+  h2 .mark.own { position: static; flex: none; width: 1.125em; height: 1.125em; margin-top: .0625em; transform: none; translate: none; }
+  .js .mark.own svg { scale: 1; opacity: 1; transition: none; }
+  .credit { font-size: .9375rem; }
+}
+@media (max-width: 599px) {
+  :root { --air: 34px; --gap: 26px; }
+  .hero { padding-top: 26px; }
+  .hero h1 { font-size: clamp(1.625rem, 7.6vw, 2.125rem); }
+  .out { margin-top: 12px; }
+  .hero .lead:not(.strong) { font-size: 1.0625rem; line-height: 1.65; }
+  .out + .lead, .out + .lead + .lead { margin-top: 8px; }
+  .lead { margin-top: 14px; }
+  /* Two buttons share a row where their words allow it. */
+  .actions { display: flex; gap: 10px; margin-top: 18px; }
+  .actions .go { flex: 1 1 auto; padding: 9px 16px; }
+  html[lang="en"] .actions { gap: 8px; }
+  html[lang="en"] .actions .go { padding: 9px clamp(6px, 6vw - 15px, 16px); font-size: .9375rem; }
+  .actions .third { flex: 1 0 100%; padding: 8px 0; min-height: 44px; }
+  .hero-screens { margin-top: 12px; }
+  .screen[data-near] { aspect-ratio: 1080 / 847; }
+  .same { gap: 14px; }
+  .gauge { align-items: center; margin-top: 26px; }
+  .words h3 { margin-top: 28px; }
+  .two, .three { gap: 30px 16px; }
+  .rail { gap: 14px; padding-top: 4px; }
+  /* The road, what is said about it, and the slider under one thumb: all of it on the screen at once. */
+  .stage canvas { height: clamp(330px, 49svh, 460px); }
+  .drive h3 { margin-bottom: 12px; font-size: 1.375rem; }
+  .reading { margin-top: 12px; font-size: 1.0625rem; line-height: 1.55; min-height: 4.65em; }
+  .controls { margin-top: 8px; gap: 14px; }
+  .row, fieldset { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+  .row { grid-template-columns: 1fr; }
+  fieldset label { justify-content: center; text-align: center; min-height: 48px; padding: 4px 6px; font-size: .9375rem; }
+  .marker .words h3 { margin-top: 18px; font-size: 1.375rem; }
+  .steps .screen { max-height: none; }
+  .lead.strong { font-size: 1.1875rem; }
+  .lists { gap: 34px; margin-top: 26px; }
+  .island { margin-top: 24px; } .island canvas { aspect-ratio: 1 / 1.12; }
+  .fetch .go { display: block; text-align: center; }
+  summary { min-height: 48px; }
+  details li { padding: 4px 0; }
+}

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>使用須知 - Pamogug</title>
+<meta name="description" content="Pamogug 的免責聲明、與 Google 的關係、資料來源與授權。">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<script>
+  // Before anything is drawn, so that nothing flashes.
+  document.documentElement.classList.add('js');
+  try {
+    const q = new URLSearchParams(location.search), t = q.get('theme') || localStorage.getItem('pamogug-theme');
+    if (t === 'night' || t !== 'day' && matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'night';
+    if ((q.get('lang') || localStorage.getItem('pamogug-lang')) === 'en') document.documentElement.lang = 'en';
+  } catch { /* then as it is */ }
+  // Which file a picture is: by language and colours, and on a narrow screen the closer view. Before the first one loads.
+  const Pics = (() => {
+    const narrow = matchMedia('(max-width: 599px)'), shot = (i, part, look) => 'assets/' + i.dataset.shot + part + (document.documentElement.lang === 'en' ? '-en-' : '-zh-') + (look || document.documentElement.dataset.theme) + '.webp';
+    const still = (i, look) => shot(i, narrow.matches && 'near' in i.dataset ? '-near' : '', look);
+    const put = () => { for (const i of document.querySelectorAll('img[data-shot]:not([src])')) i.src = still(i); };
+    return { narrow, shot, still, put };
+  })();
+</script>
+<style>@view-transition { navigation: auto; }</style>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+<script src="motion.js" defer></script>
+</head>
+<body class="text" data-title-en="Usage notes - Pamogug">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-camera" viewBox="0 0 24 24"><circle class="disc" cx="12" cy="12" r="11.2" style="--c:var(--camera)"/><g fill="#fff"><rect x="4.4" y="8.2" width="9.8" height="8.4" rx="1.5"/><rect x="7" y="6.8" width="4.6" height="2.7" rx=".8"/></g><circle cx="9.3" cy="12.4" r="2.6" fill="var(--camera)"/><circle cx="9.3" cy="12.4" r="1.3" fill="#fff"/><path d="M16 10.6a2.7 2.7 0 0 1 0 3.6M18.1 8.7a5.5 5.5 0 0 1 0 7.4" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-law" viewBox="0 0 24 24"><circle class="disc" cx="12" cy="12" r="11.2" style="--c:var(--enforcement)"/><g transform="rotate(-20 11 9.5)"><rect x="4.6" y="6.2" width="13" height="5.4" rx="1.1" fill="#fff"/><circle cx="7.6" cy="8.9" r="1.15" fill="var(--enforcement)"/></g><path d="M12.6 12l1.2 3.9h4.8M18.9 13.4v5" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-start" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="var(--zone)"/><circle cx="12" cy="12" r="9.1" fill="var(--zone-ink)"/><path d="M8.8 7v10.4" stroke="var(--zone)" stroke-width="1.5" stroke-linecap="round"/><path d="M8.8 6.4L17 9.7l-8.2 3.3z" fill="var(--zone)"/></symbol>
+  <symbol id="i-end" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="var(--zone)"/><circle cx="12" cy="12" r="10.5" fill="#fff"/><circle cx="12" cy="12" r="9" fill="var(--zone)"/><g fill="var(--zone-ink)"><path d="M7.5 6.8h1.2v11H7.5z"/><path d="M8.7 6.8h2.15v2.15H8.7zM13 6.8h2.15v2.15H13zM10.85 8.95H13v2.15h-2.15zM15.15 8.95h2.15v2.15h-2.15zM8.7 11.1h2.15v2.15H8.7zM13 11.1h2.15v2.15H13z"/></g><path d="M8.7 7h8.6v6.25H8.7z" fill="none" stroke="var(--zone-ink)" stroke-width=".45"/></symbol>
+  <symbol id="i-here" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11.2" fill="var(--ground)" stroke="var(--route)" stroke-width="1.4"/><path d="M12 4.5l6 13.5-6-3-6 3z" fill="var(--text)"/></symbol>
+  <symbol id="i-goal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="var(--ground)" stroke="var(--route)" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="var(--route)"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="var(--ground)" stroke="var(--route)" stroke-width="2"/><g fill="var(--text)"><circle cx="8.4" cy="9" r="1.9"/><circle cx="14.8" cy="7.8" r="1.5"/><circle cx="12.6" cy="13" r="2.2"/><circle cx="8.8" cy="16" r="1.4"/><circle cx="16.4" cy="16.2" r="1.7"/></g></symbol>
+</svg>
+<a class="skip" href="#main"><span lang="zh-Hant">跳到內容</span><span lang="en">Skip to content</span></a>
+<header class="bar">
+  <a class="home" href="index.html"><svg viewBox="18 18 72 72" width="36" height="36" aria-hidden="true"><rect x="18" y="18" width="72" height="72" rx="18" fill="#15170f"/><path fill="#d3ee5c" fill-rule="evenodd" d="M54 24C40 24 29.5 34.5 29.5 47.5C29.5 62 42 70 54 86C66 70 78.5 62 78.5 47.5C78.5 34.5 68 24 54 24ZM39 41C48 37 60 37 69 41C71 42 71.5 44 71 46.5L69.5 52C69 54 67.5 55 65.5 55L42.5 55C40.5 55 39 54 38.5 52L37 46.5C36.5 44 37 42 39 41ZM48.5 62L59.5 62L57 65.5L51 65.5Z"/></svg><b translate="no">Pamogug</b></a>
+  <a class="get" href="https://github.com/shuili1013/Pamogug/releases" title="Pamogug v2 已正式推出，現在就能前往 GitHub 下載。使用前請確認裝置符合系統需求。" data-title-en="Pamogug v2 is officially released, and you can download it from GitHub now. Before using it, please check that your device meets the system requirements."><svg viewBox="0 0 24 24" aria-hidden="true"><path class="arrow" d="M12 3.5v11M7.2 10l4.8 4.8L16.8 10"/><path d="M4.5 16.500v2.700a1.3 1.3 0 0 0 1.3 1.300h12.400a1.3 1.3 0 0 0 1.3-1.300v-2.7"/></svg><span lang="zh-Hant">下載</span><span lang="en">Download</span></a>
+  <button type="button" class="lines" id="lines" aria-expanded="false" aria-controls="menu" aria-label="選單" data-open="選單|Menu" data-close="關閉選單|Close menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5.500h20"/><path d="M2 12h20"/><path d="M2 18.500h20"/></svg></button>
+  <div class="menu" id="menu">
+    <nav aria-label="頁面" data-label-en="Pages">
+      <a href="index.html"><span lang="zh-Hant" data-bold="功能介紹">功能介紹</span><span lang="en" data-bold="Features">Features</span></a>
+      <a href="map.html"><span lang="zh-Hant" data-bold="執法點地圖">執法點地圖</span><span lang="en" data-bold="Enforcement map">Enforcement map</span></a>
+      <a href="notice.html" aria-current="page"><span lang="zh-Hant" data-bold="使用須知">使用須知</span><span lang="en" data-bold="Usage notes">Usage notes</span></a>
+    </nav>
+    <button type="button" class="flip" id="theme" aria-label="切換白天或夜間" data-label-en="Switch day or night"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4.3"/><path d="M12 2.500v2.600M12 18.900v2.600M2.5 12h2.600M18.9 12h2.600M5.3 5.300l1.8 1.800M16.9 16.900l1.8 1.800M18.7 5.300l-1.8 1.800M7.1 16.900l-1.8 1.8"/></g><path class="moon" d="M19.5 14.300A8 8 0 0 1 9.7 4.500a8 8 0 1 0 9.8 9.800z"/></svg><span class="word sun"><span lang="zh-Hant">白天</span><span lang="en">Day</span></span><span class="word moon"><span lang="zh-Hant">夜間</span><span lang="en">Night</span></span></button>
+    <button type="button" class="flip" id="lang"><span class="name" lang="en" translate="no"><i class="short">EN</i><i class="long">English</i></span><span class="name" lang="zh-Hant" translate="no">中文</span></button>
+  </div>
+</header>
+<main id="main">
+<section class="start hero">
+  <span class="mark first" aria-hidden="true"><svg><use href="#i-here"/></svg></span>
+  <h1><span lang="zh-Hant"><span class="phrase">使用前，</span><span class="phrase">請先了解</span></span><span lang="en">Please read before use</span></h1>
+  <p class="lead strong" lang="zh-Hant">Pamogug 是獨立開發的專案，並非 Google 官方產品。行車請以現場標誌、號誌及速限為準。</p>
+  <p class="lead strong" lang="en">Pamogug is an independent project, not an official Google product. Always follow posted road signs, signals and speed limits.</p>
+  <p class="lead" lang="zh-Hant">行車時，請以現場標誌、號誌與速限為準。執法點資料可能有更新落差、缺漏，或尚未移除已拆除的設備。</p>
+  <p class="lead" lang="en">While driving, always follow the signs, signals and speed limits on the road. The enforcement data may be behind, incomplete or still include equipment that has been taken down.</p>
+  <div class="know" lang="zh-Hant">
+    <p>所有提醒僅供行車參考，無法保證避免罰單，也不能取代駕駛人對路況的判斷。請在出發前完成設定，行駛中不要操作手機。</p>
+  </div>
+  <div class="know" lang="en">
+    <p>All alerts are for reference only. They cannot guarantee that you will avoid fines, and they do not replace the driver’s own judgement of the road. Finish the settings before you set off, and do not operate your phone while driving.</p>
+  </div>
+</section>
+<script>Pics.put()</script>
+
+<section id="google">
+  <h2><span class="mark" aria-hidden="true"><svg><use href="#i-camera"/></svg></span><span lang="zh-Hant">與 Google 的關係</span><span lang="en">Relationship to Google</span></h2>
+  <div class="know" lang="zh-Hant">
+    <p>Pamogug 不是 Google 的產品，與 Google 無關，也未經 Google 認可。Google 地圖和 Android Auto 是 Google LLC 的商標。</p>
+    <p>本專案不提供或代為下載 Google APK。使用者需自行取得檔案，並在自己的手機上修補。修改版 App 可能不符合 Google 的服務條款，使用前請自行評估。</p>
+  </div>
+  <div class="know" lang="en">
+    <p>Pamogug is not a Google product, is not connected with Google and is not endorsed by it. Google Maps and Android Auto are trademarks of Google LLC.</p>
+    <p>This project does not provide any Google APK and does not download one for you. You need to obtain the file yourself and patch it on your own phone. A modified app may not comply with Google’s terms of service. Please weigh this for yourself before using it.</p>
+  </div>
+</section>
+
+<section id="pictures">
+  <h2><span class="mark" aria-hidden="true"><svg><use href="#i-law"/></svg></span><span lang="zh-Hant">展示畫面與模擬</span><span lang="en">Pictures shown and simulation</span></h2>
+  <div class="know" lang="zh-Hant">
+    <p>導航截圖及動畫均取自 Android 模擬器和模擬車機，行程與車速皆為模擬，並非實際道路測試。地圖畫面與地圖資料 © Google。</p>
+    <p>互動道路與車速表動畫為自行製作的功能示意；道路、相機位置、速限及車速均為假設。</p>
+  </div>
+  <div class="know" lang="en">
+    <p>Navigation screenshots and animations were captured in an Android emulator and on a simulated car display. Routes and speeds are simulated, not real-world road tests. Map screens and map data © Google.</p>
+    <p>The interactive road and the speedometer animation are our own illustrations of the features. Roads, camera positions, speed limits and speeds are all made up.</p>
+  </div>
+</section>
+
+<section id="unsure" class="in-zone">
+  <h2><span class="mark" aria-hidden="true"><svg><use href="#i-start"/></svg></span><span lang="zh-Hant">目前的測試範圍與限制</span><span lang="en">What has been tested so far, and the limits</span></h2>
+  <div class="lists one">
+    <ul lang="zh-Hant">
+      <li>目前僅在一支 Android 16 手機及一台車機上實際測試，其他機型的相容性尚未確認。</li>
+      <li>區間平均車速與終點旗標目前僅完成模擬測試，尚未進行實際道路驗證。</li>
+      <li>機車路線與提醒功能尚未完整測試。大型重型機車路線目前無法辨識禁行路段。</li>
+      <li>高架與平面道路的測速點辨識尚未完成實際道路測試。</li>
+      <li>較新的 Android 可能會讓修補版地圖不出現在車機上。</li>
+      <li>目前僅收錄固定執法點，不包含流動測速。警政署測速資料每週更新，其餘資料隨 Pamogug 新版本更新。</li>
+    </ul>
+    <ul lang="en">
+      <li>So far, tested in practice on only one Android 16 phone and one car display. Compatibility with other models has not been confirmed.</li>
+      <li>The average speed in zones and the flag at the end have only been tested in simulation so far, not yet on real roads.</li>
+      <li>Motorcycle routes and the alerts have not been fully tested. Routes for large motorcycles cannot yet recognise roads that are closed to them.</li>
+      <li>Telling cameras on elevated roads from those at street level has not been fully tested on real roads.</li>
+      <li>Newer Android versions may cause the patched Maps not to appear on the car display.</li>
+      <li>For now, only fixed enforcement points are included, not mobile speed checks. The National Police Agency’s speed camera data is updated every week, the other data with new versions of Pamogug.</li>
+    </ul>
+  </div>
+  <span class="mark zone-end" aria-hidden="true"><svg><use href="#i-end"/></svg></span>
+</section>
+
+<section id="data">
+  <h2><span class="mark" aria-hidden="true"><svg><use href="#i-map"/></svg></span><span lang="zh-Hant">資料來源與開放授權</span><span lang="en">Data sources and open licences</span></h2>
+  <div class="know" lang="zh-Hant">
+    <p>測速照相、區間測速及科技執法位置取自下列政府開放資料與公告，並經過整理及修改。各資料提供機關並未認可或背書本專案。</p>
+    <p>開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。政府資料開放授權條款：<a href="https://data.gov.tw/license">https://data.gov.tw/license</a>。其他公告依各網站的宣告使用，並註明出處。</p>
+    <p>執法點地圖的底圖是 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap 貢獻者</a>，資料依 ODbL 授權。</p>
+  </div>
+  <div class="know" lang="en">
+    <p>The locations of speed cameras, average-speed zones and technology enforcement come from the government open data and notices below, compiled and modified. The agencies providing the data have neither approved nor endorsed this project.</p>
+    <p>The open data is made available to the public under the Open Government Data License, and users can make use of it when complying with the condition and obligation of its terms: <a href="https://data.gov.tw/license">https://data.gov.tw/license</a>. The other notices are used under the terms of their websites, with the source named.</p>
+    <p>The base map of the enforcement map is <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>, its data available under the ODbL.</p>
+  </div>
+  <details>
+    <summary><span lang="zh-Hant">查看完整資料來源（85 份）</span><span lang="en">View all data sources (85)</span></summary>
+    <ul>
+      <li class="name" lang="zh-Hant">內政部警政署 2026 <a href="https://data.gov.tw/dataset/7320">測速執法設置點</a></li>
+      <li class="name" lang="zh-Hant">屏東縣政府警察局 2026 <a href="https://data.gov.tw/dataset/146681">屏東縣政府警察局固定測速照相系統設置地點一覽表</a></li>
+      <li class="name" lang="zh-Hant">臺南市政府警察局 2026 <a href="https://www.tnpd.gov.tw/Article/71d16651-5929-91c8-8a06-039fc3dbee6c">固定式測速照相設備設置地點一覽表（1151117）</a></li>
+      <li class="name" lang="zh-Hant">臺南市政府警察局 2026 <a href="https://www.tnpd.gov.tw/Article/71d16651-5929-91c8-8a06-039fc3dbee6c">科技執法設備設置地點一覽表（1151117）</a></li>
+      <li class="name" lang="zh-Hant">臺中市政府警察局 2026 <a href="https://www.police.taichung.gov.tw/traffic/">執行科技執法取締地點一覽表、固定式科學儀器執法設備取締地點一覽表（115年10月7日）</a></li>
+      <li class="name" lang="zh-Hant">臺中市政府警察局 2026 <a href="https://data.gov.tw/dataset/83881">臺中市科學儀器執法設備取締地點(固定式)</a></li>
+      <li class="name" lang="zh-Hant">嘉義市政府警察局 2026 <a href="https://www.traffic.police.ntpc.gov.tw/cp-1084-142328-27.html">固定式科學儀器執法設備設置地點一覽表（115年8月，新北市政府警察局轉載）</a></li>
+      <li class="name" lang="zh-Hant">內政部警政署國道公路警察局 2026 <a href="https://data.gov.tw/dataset/13940">國道公路固定式測速照相地點（只取地點、方向、速限，沒有用座標）</a></li>
+      <li class="name" lang="zh-Hant">新竹縣政府警察局 2026 <a href="https://data.gov.tw/dataset/173211">新竹縣固定式測速照相設備</a></li>
+      <li class="name" lang="zh-Hant">桃園市政府警察局 2026 <a href="https://data.gov.tw/dataset/178168">桃園市科技執法設備地點</a></li>
+      <li class="name" lang="zh-Hant">桃園市政府警察局交通警察大隊 2026 <a href="https://traffic2.tyhp.gov.tw/index-77-0-131">固定式、多功能、租賃式科技執法設備設置地點（115年12月15日公告）</a></li>
+      <li class="name" lang="zh-Hant">臺北市政府警察局交通警察大隊 2026 <a href="https://td.police.gov.taipei/cp.aspx?n=933486F3A3C42C57">固定式違規照相設備設置地點一覽表（115年2月26日）</a></li>
+      <li class="name" lang="zh-Hant">苗栗縣警察局 2026 <a href="https://data.gov.tw/dataset/172174">苗栗縣固定式闖紅燈、測速照相設備取締地點</a></li>
+      <li class="name" lang="zh-Hant">苗栗縣警察局 2026 <a href="https://www.mpb.gov.tw/latestevent/Details?Parser=9,7,760,,,,11589">科技執法設備取締地點一覽表（115年7月27日公告）</a></li>
+      <li class="name" lang="zh-Hant">雲林縣警察局 2026 <a href="https://ylhpb.yunlin.gov.tw/News_Content.aspx?n=31002&sms=22246&s=616916">固定式科學儀器執法設備設置地點附表（115年12月14日）</a></li>
+      <li class="name" lang="zh-Hant">高雄市政府警察局 2026 <a href="https://data.gov.tw/dataset/176549">高雄市115年「固定式違規照相科技執法設備」設置地點一覽表</a></li>
+      <li class="name" lang="zh-Hant">花蓮縣警察局 2026 <a href="https://www.hlpb.gov.tw/contents/80?node=49">115年度測速照相、闖紅燈照相固定桿及科技執法設置地點一覽表</a></li>
+      <li class="name" lang="zh-Hant">內政部國土測繪中心 2026 <a href="https://data.gov.tw/dataset/167920">交叉路口-縣市鄉鎮市區路名查詢交叉路口</a></li>
+      <li class="name" lang="zh-Hant">嘉義縣警察局 2026 <a href="https://data.gov.tw/dataset/178143">嘉義縣警察局固定式測速照相設置地點</a></li>
+      <li class="name" lang="zh-Hant">嘉義市政府警察局 2026 <a href="https://www.traffic.police.ntpc.gov.tw/cp-1084-142328-27.html">固定式科技執法自動偵測系統設置地點（115年8月，新北市政府警察局轉載）</a></li>
+      <li class="name" lang="zh-Hant">內政部警政署國道公路警察局 2026 <a href="https://www.hpb.npa.gov.tw/ch/app/data/list?module=wg160&id=2593">國道 AI 違規偵測設置地點（115年7月2日）</a></li>
+      <li class="name" lang="zh-Hant">交通部高速公路局 2024 <a href="https://data.gov.tw/dataset/95016">國道百公尺里程樁</a></li>
+      <li class="name" lang="zh-Hant">宜蘭縣政府警察局 2026 <a href="https://www.ilcpb.gov.tw/News_Content.aspx?n=16373&s=402063">路口科技執法設備設置地點一覽表（115年6月16日）</a></li>
+      <li class="name" lang="zh-Hant">連江縣政府（馬祖日報） 2026 <a href="https://www.matsu-news.gov.tw/">新增四支固定測速的新聞；警察局還沒有公布清單</a></li>
+      <li class="name" lang="zh-Hant">新北市政府警察局 2026 <a href="https://www.traffic.police.ntpc.gov.tw/cp-3313-145069-27.html">交通科技執法設備設置地點一覽表（1151218 修訂）</a></li>
+      <li class="name" lang="zh-Hant">新北市政府警察局 2026 <a href="https://data.gov.tw/dataset/164507">路口安全自動偵測系統設置地點</a></li>
+      <li class="name" lang="zh-Hant">臺北市政府警察局交通警察大隊 2026 <a href="https://td.police.gov.taipei/cp.aspx?n=6FEDE1F9DBFD656E">固定式科技執法設備設置地點一覽表（115年12月網頁版）</a></li>
+      <li class="name" lang="zh-Hant">內政部警政署國道公路警察局 2026 <a href="https://data.gov.tw/dataset/100855">國道公路警察局交流道區重點違規錄影地點</a></li>
+      <li class="name" lang="zh-Hant">內政部警政署國道公路警察局 2026 <a href="https://data.gov.tw/dataset/100856">國道公路警察局闖紅燈照相地點</a></li>
+      <li class="name" lang="zh-Hant">臺北市政府警察局交通警察大隊 2026 <a href="https://data.gov.tw/dataset/135957">臺北市智慧管理科技執法設備資料表</a></li>
+      <li class="name" lang="zh-Hant">臺北市政府警察局交通警察大隊 2026 <a href="https://data.gov.tw/dataset/130111">臺北市固定測速照相地點表</a></li>
+      <li class="name" lang="zh-Hant">新北市政府警察局 2026 <a href="https://data.gov.tw/dataset/126156">區間平均速率執法設備設置地點</a></li>
+      <li class="name" lang="zh-Hant">新北市政府警察局 2026 <a href="https://data.gov.tw/dataset/146343">新北市固定式測速照相-八里區</a></li>
+      <li class="name" lang="zh-Hant">新北市政府警察局 2026 <a href="https://data.gov.tw/dataset/146345">新北市固定式測速照相-三重區</a></li>
+      <li class="name" lang="zh-Hant">新北市政府警察局 2026 <a href="https://data.gov.tw/dataset/146346">新北市固定式測速照相-三峽區</a></li>
+      <li class="name" lang="zh-Hant">新北市政府警察局 2026 <a href="https://data.gov.tw/dataset/146347">新北市固定式測速照相-土城區</a></li>
+      <li class="name" lang="zh-Hant">新北市政府警察局 2026 <a href="https://data.gov.tw/dataset/146349">新北市固定式測速照相-五股區</a></li>
+      <li class="name" lang="zh-Hant">新北市政府警察局 2026 <a href="https://data.gov.tw/dataset/146354">新北市固定式測速照相-汐止區</a></li>
+      <li class="name" lang="zh-Hant">新北市政府警察局 2026 <a href="https://data.gov.tw/dataset/146356">新北市固定式測速照相-林口區</a></li>
+      <li class="name" lang="zh-Hant">新北市政府警察局 2026 <a href="https://data.gov.tw/dataset/146357">新北市固定式測速照相-板橋區</a></li>
+      <li class="name" lang="zh-Hant">新北市政府警察局 2026 <a href="https://data.gov.tw/dataset/146361">新北市固定式測速照相-淡水區</a></li>
+      <li class="name" lang="zh-Hant">新北市政府警察局 2026 <a href="https://data.gov.tw/dataset/146362">新北市固定式測速照相-深坑區</a></li>
+      <li class="name" lang="zh-Hant">新北市政府警察局 2026 <a href="https://data.gov.tw/dataset/146363">新北市固定式測速照相-新店區</a></li>
+      <li class="name" lang="zh-Hant">新北市政府警察局 2026 <a href="https://data.gov.tw/dataset/146364">新北市固定式測速照相-新莊區</a></li>
+      <li class="name" lang="zh-Hant">新北市政府警察局 2026 <a href="https://data.gov.tw/dataset/146365">新北市固定式測速照相-瑞芳區</a></li>
+      <li class="name" lang="zh-Hant">新北市政府警察局 2026 <a href="https://data.gov.tw/dataset/146366">新北市固定式測速照相-萬里區</a></li>
+      <li class="name" lang="zh-Hant">新北市政府警察局 2026 <a href="https://data.gov.tw/dataset/146367">新北市固定式測速照相-樹林區</a></li>
+      <li class="name" lang="zh-Hant">新北市政府警察局 2026 <a href="https://data.gov.tw/dataset/146369">新北市固定式測速照相-蘆洲區</a></li>
+      <li class="name" lang="zh-Hant">基隆市警察局 2026 <a href="https://data.gov.tw/dataset/178159">基隆市科技執法取締地點</a></li>
+      <li class="name" lang="zh-Hant">桃園市政府警察局 2026 <a href="https://data.gov.tw/dataset/25935">桃園市測速照相設備地點</a></li>
+      <li class="name" lang="zh-Hant">新竹市警察局 2026 <a href="https://data.gov.tw/dataset/178144">新竹市科技執法點位資訊</a></li>
+      <li class="name" lang="zh-Hant">新竹縣政府警察局 2026 <a href="https://data.gov.tw/dataset/109336">新竹縣政府警察局固定式科學儀器執法設備設置地點</a></li>
+      <li class="name" lang="zh-Hant">苗栗縣警察局 2026 <a href="https://data.gov.tw/dataset/172178">苗栗縣科技執法設備取締地點</a></li>
+      <li class="name" lang="zh-Hant">苗栗縣警察局 2026 <a href="https://data.gov.tw/dataset/178412">苗栗縣區間平均速率執法設備取締地點</a></li>
+      <li class="name" lang="zh-Hant">臺中市政府警察局 2026 <a href="https://data.gov.tw/dataset/170673">臺中市科技執法取締地點</a></li>
+      <li class="name" lang="zh-Hant">臺中市政府警察局 2026 <a href="https://data.gov.tw/dataset/172725">臺中市科技執法設備(區間平均速率執法)</a></li>
+      <li class="name" lang="zh-Hant">彰化縣警察局 2026 <a href="https://data.gov.tw/dataset/172905">彰化縣警察局固定式科技執法設備設置地點</a></li>
+      <li class="name" lang="zh-Hant">彰化縣警察局 2026 <a href="https://data.gov.tw/dataset/178161">彰化縣區間測速設備設置地點</a></li>
+      <li class="name" lang="zh-Hant">彰化縣警察局 2026 <a href="https://data.gov.tw/dataset/27969">彰化縣警察局固定式取締違規照相設備設置地點一覽表</a></li>
+      <li class="name" lang="zh-Hant">南投縣政府 2026 <a href="https://data.gov.tw/dataset/171261">南投縣政府警察局固定式區間平均速率執法設備設置地點</a></li>
+      <li class="name" lang="zh-Hant">南投縣政府 2026 <a href="https://data.gov.tw/dataset/176021">南投縣政府警察局固定式科技執法禁駛路段設備設置地點</a></li>
+      <li class="name" lang="zh-Hant">南投縣政府 2026 <a href="https://data.gov.tw/dataset/38357">南投縣政府警察局固定式自動測速照相桿</a></li>
+      <li class="name" lang="zh-Hant">雲林縣警察局 2026 <a href="https://data.gov.tw/dataset/178357">1150817雲林縣警察局科技執法設備設置地點一覽表</a></li>
+      <li class="name" lang="zh-Hant">雲林縣警察局 2026 <a href="https://data.gov.tw/dataset/178358">1150817雲林縣警察局固定式測速照相設備設置地點一覽表</a></li>
+      <li class="name" lang="zh-Hant">嘉義縣警察局 2026 <a href="https://data.gov.tw/dataset/178140">嘉義縣警察局固定式科技執法設置地點</a></li>
+      <li class="name" lang="zh-Hant">嘉義市政府 2026 <a href="https://data.gov.tw/dataset/52544">嘉義市固定式測速照相及闖紅燈照相設置地點</a></li>
+      <li class="name" lang="zh-Hant">高雄市政府警察局 2026 <a href="https://data.gov.tw/dataset/176561">高雄市115年路口科技執法監測系統設置地點</a></li>
+      <li class="name" lang="zh-Hant">高雄市政府警察局 2026 <a href="https://data.gov.tw/dataset/176555">高雄市115年不停讓行人科技執法監測系統設置地點</a></li>
+      <li class="name" lang="zh-Hant">高雄市政府警察局 2026 <a href="https://data.gov.tw/dataset/177827">高雄市115年租賃式車不停讓行人科技執法地點</a></li>
+      <li class="name" lang="zh-Hant">高雄市政府警察局 2026 <a href="https://data.gov.tw/dataset/176558">高雄市115年交通局建置科技執法設備設置地點</a></li>
+      <li class="name" lang="zh-Hant">高雄市政府警察局 2026 <a href="https://data.gov.tw/dataset/176560">高雄市115年捷運局輕軌沿線建置科技執法設備設置地點</a></li>
+      <li class="name" lang="zh-Hant">高雄市政府警察局 2026 <a href="https://data.gov.tw/dataset/176551">高雄市115年科技執法限制車種違規駛入監測系統設置地點</a></li>
+      <li class="name" lang="zh-Hant">高雄市政府警察局 2026 <a href="https://data.gov.tw/dataset/176559">高雄市115年區間平均速率執法設備設置地點</a></li>
+      <li class="name" lang="zh-Hant">屏東縣政府警察局 2026 <a href="https://data.gov.tw/dataset/159972">屏東縣科技執法路段及項目</a></li>
+      <li class="name" lang="zh-Hant">宜蘭縣政府 2026 <a href="https://data.gov.tw/dataset/128438">宜蘭縣政府警察局固定式科學儀器執法設備設置地點一覽表</a></li>
+      <li class="name" lang="zh-Hant">臺東縣政府 2026 <a href="https://data.gov.tw/dataset/179389">CSV-臺東縣警察局固定式取締違規照相桿設置地點一覽表 (自115.12.1更新)</a></li>
+      <li class="name" lang="zh-Hant">澎湖縣政府 2026 <a href="https://data.gov.tw/dataset/172940">澎湖縣科技執法地點</a></li>
+      <li class="name" lang="zh-Hant">澎湖縣政府 2026 <a href="https://data.gov.tw/dataset/156415">澎湖縣固定測速照相設置地點表</a></li>
+      <li class="name" lang="zh-Hant">金門縣警察局 2026 <a href="https://data.gov.tw/dataset/178121">金門縣固定式科學儀器執法設備設置地點-科技執法</a></li>
+      <li class="name" lang="zh-Hant">金門縣警察局 2026 <a href="https://data.gov.tw/dataset/178120">金門縣固定式科學儀器執法設備設置地點-區間測速</a></li>
+      <li class="name" lang="zh-Hant">內政部地政司 2026 <a href="https://data.gov.tw/dataset/53677">臺灣地區地名資料_聚落類</a>，只用來換算方向</li>
+      <li class="name" lang="zh-Hant">內政部地政司 2026 <a href="https://data.gov.tw/dataset/40454">臺灣地區地名資料_具有地標意義公共設施類</a>，只用來換算方向</li>
+      <li class="name" lang="zh-Hant">國營臺灣鐵路股份有限公司 2024 <a href="https://data.gov.tw/dataset/33425">臺鐵車站基本資料集</a>，只用來換算方向</li>
+      <li class="name" lang="zh-Hant">農業部漁業署 2026 <a href="https://data.gov.tw/dataset/41755">台灣地區漁港位置圖</a>，只用來換算方向</li>
+      <li class="name" lang="zh-Hant">內政部國土測繪中心 2026 <a href="https://data.gov.tw/dataset/7442">直轄市、縣市界線</a>，首頁小圖的輪廓</li>
+    </ul>
+  </details>
+</section>
+
+<section id="rights" class="arrived end">
+  <h2><span class="mark" aria-hidden="true"><svg><use href="#i-goal"/></svg></span><span lang="zh-Hant">授權與隱私</span><span lang="en">Licence and privacy</span></h2>
+  <div class="know" lang="zh-Hant">
+    <p>程式以 GPLv3 授權，建立在 Dutch App Patches、bearinmind patches、Morphe 和 KingInstaller 的成果上。這些專案沒有為 Pamogug 背書。</p>
+    <p>地圖頁使用 <a href="https://leafletjs.com">Leaflet</a> 1.9.4，依 BSD 2-Clause 授權，<a href="leaflet/LICENSE.txt">授權全文</a>。</p>
+    <p>本網站不使用追蹤工具或 Cookie。語言及日夜模式設定僅儲存在你的瀏覽器中。開啟執法點地圖時，瀏覽器才會向 OpenStreetMap 伺服器載入底圖。</p>
+  </div>
+  <div class="know" lang="en">
+    <p>The code is licensed under the GPLv3 and builds on Dutch App Patches, bearinmind patches, Morphe and KingInstaller. None of them endorses Pamogug.</p>
+    <p>The map page uses <a href="https://leafletjs.com">Leaflet</a> 1.9.4 under the BSD 2-Clause licence, <a href="leaflet/LICENSE.txt">full text</a>.</p>
+    <p>This site uses no tracking tools and no cookies. Your language and day or night settings are stored only in your browser. Only when you open the enforcement map does your browser load the base map from OpenStreetMap’s servers.</p>
+  </div>
+</section>
+</main>
+<script>Pics.put()</script>
+</body>
+</html>
