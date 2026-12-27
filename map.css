@@ -86,6 +86,8 @@ html[lang="en"] #card dl { grid-template-columns: 6.6em 1fr; }
 #card .way { display: flex; gap: 10px; align-items: center; }
 #card .way svg { flex: none; }
 #card dd ul { margin: 0; padding-left: 1.1em; }
+.tag { display: inline-block; border: 1.5px solid var(--route); color: var(--text); border-radius: 999px; padding: 0 9px; font-size: .8125rem; font-weight: 400; line-height: 1.55; white-space: nowrap; }
+#card h2 .tag { margin-left: 8px; vertical-align: 1px; }
 #card .warn { border-left: 4px solid var(--over); padding: 2px 0 2px 12px; margin-top: 16px; font-size: .875rem; }
 #card .warn b { display: block; }
 #card details { margin-top: 14px; border-bottom: 0; font-size: .875rem; }
@@ -115,3 +117,5 @@ html[lang="en"] #card dl { grid-template-columns: 6.6em 1fr; }
   #count { font-size: .9375rem; }
 }
 #map :is(canvas, img) { max-width: none; }
+#card h2 .limit { white-space: nowrap; }
+#card h2 .lanes { display: block; }

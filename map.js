@@ -9,15 +9,16 @@ const KINDS = ["speed", "enforcement", "zone"];
 const KIND = { speed: ["測速照相", "Speed camera"], enforcement: ["科技執法", "Technology enforcement"], zone: ["區間測速", "Average-speed zone"] };
 const ITEM = { speed: ["測速", "speed"], average: ["區間平均速率", "average speed"], red: ["闖紅燈", "red light"], pedestrian: ["未停讓行人", "not yielding to pedestrians"], wrongway: ["逆向行駛", "wrong way"], lane: ["未依標線行駛", "lane markings"], turn: ["違規轉彎", "illegal turn"],
   ban: ["禁行車種", "banned vehicles"], box: ["未淨空路口", "blocking the junction"], sidewalk: ["占用人行道", "on the sidewalk"], belt: ["未繫安全帶", "seat belt"], junction: ["路口違規（未寫明項目）", "junction offences, not specified"] };
-const HOW = { text: ["依來源文字", "from the source’s wording"], km_posts: ["由里程推算", "worked out from the kilometres"], destination: ["由「往某地」的位置推算", "worked out from the place it leads to"], local_list: ["依縣市警察局的資料", "from the county police data"], ends: ["由起點往終點的方位", "from start to end"] };
-const STATUS = { official: ["官方資料", "official data"], pending: ["待確認", "to be confirmed"], confirmed: ["已確認", "confirmed"], maybe_removed: ["可能已移除", "may have been removed"] };
+const HOW = { users: ["依網友回報", "as reported by users"], text: ["依來源文字", "from the source’s wording"], km_posts: ["由里程推算", "worked out from the kilometres"], destination: ["由「往某地」的位置推算", "worked out from the place it leads to"], local_list: ["依縣市警察局的資料", "from the county police data"], ends: ["由起點往終點的方位", "from start to end"] };
+const STATUS = { official: ["官方資料", "official data"], pending: ["待確認", "to be confirmed"], confirmed: ["已確認", "confirmed"], reported: ["網友回報，不在官方名單", "reported by users, not in the official lists"], maybe_removed: ["可能已移除", "may have been removed"] };
 const LEVEL = { surface: ["平面", "street level"], elevated: ["高架", "elevated"], unknown: ["不明", "unknown"] };
-const PLACE = { minutes_and_seconds: ["公布的座標是度分秒寫法，已換算", "published in minutes and seconds, converted"], swapped: ["公布的經緯度寫反，已對調", "published with latitude and longitude swapped, corrected"], junction: ["路口的位置，不是相機的位置", "the junction, not the camera itself"], km_posts: ["由國道里程樁推算，不是相機的位置", "worked out from kilometre posts, not the camera itself"] };
+const PLACE = { approximate: ["大概位置，不是桿子的準確位置", "approximate, not exactly where the pole is"], minutes_and_seconds: ["公布的座標是度分秒寫法，已換算", "published in minutes and seconds, converted"], swapped: ["公布的經緯度寫反，已對調", "published with latitude and longitude swapped, corrected"], junction: ["路口的位置，不是相機的位置", "the junction, not the camera itself"], km_posts: ["由國道里程樁推算，不是相機的位置", "worked out from kilometre posts, not the camera itself"] };
 const PROBLEM = {
   no_position: [["位置不明", "來源座標錯誤或缺漏，無法標示於地圖"], ["Position unknown", "The source’s coordinates are wrong or missing, so it cannot be shown on the map"]],
   county_mismatch: [["座標與所屬縣市不符", "超出縣市界線 100 公尺以上"], ["Coordinates do not match the county", "More than 100 m outside its border"]],
   km_mismatch: [["座標與里程不符", "和同一條路其他測速點比較"], ["Coordinates do not match the kilometre mark", "Compared with other speed cameras on the same road"]],
   shared_position: [["不同地點共用座標", "至少一筆座標可能有誤"], ["Different places share coordinates", "The coordinates of at least one record may be wrong"]],
+  position_reported: [["座標已修正", "公布的座標不對，改用網友回報的大概位置"], ["Coordinates corrected", "The published ones were wrong, so the approximate position reported by users is used instead"]],
   position_corrected: [["座標已修正", "公布的座標不對，改用查證後的位置"], ["Coordinates corrected", "The published ones were wrong, so a verified position is used instead"]],
   sources_disagree: [["資料來源不一致", "速限、方向、位置或里程不同"], ["Sources disagree", "Different limit, direction, position or kilometre mark"]],
   maybe_same: [["可能重複", "可能是同一設備，因尚未確認而保留兩筆資料"], ["Possible duplicate", "Possibly the same device. Both records are kept because this is not confirmed"]],
@@ -27,9 +28,11 @@ const PROBLEM = {
   unconfirmed: [["待確認", "不在目前的官方名單"], ["To be confirmed", "Not in the current official lists"]],
   not_active: [["目前沒有在取締", "還沒開始，或暫停使用"], ["Not enforced at present", "Not begun yet, or suspended"]],
   remark: [["公告有其他說明", "詳細內容請看來源"], ["Further remarks in the notice", "See the source for details"]],
+  two_poles: [["現場有兩支桿子", "快車道和慢車道各一支"], ["Two poles here", "One for the fast lane, one for the slow lane"]],
   no_heading: [["沒有方向", "來源未提供，或無法判斷"], ["No direction", "The source does not give it, or it cannot be determined"]],
   no_limit: [["沒有速限", "來源未提供測速路段速限"], ["No speed limit", "The source does not give the limit of the section where speed is measured"]],
 };
+const USERS = ["網友回報", "Reported by users"];
 const COUNTY = { 基隆市: "Keelung", 臺北市: "Taipei", 新北市: "New Taipei", 桃園市: "Taoyuan", 新竹市: "Hsinchu City", 新竹縣: "Hsinchu County", 苗栗縣: "Miaoli", 臺中市: "Taichung", 彰化縣: "Changhua", 南投縣: "Nantou", 雲林縣: "Yunlin", 嘉義市: "Chiayi City", 嘉義縣: "Chiayi County", 臺南市: "Tainan", 高雄市: "Kaohsiung", 屏東縣: "Pingtung", 宜蘭縣: "Yilan", 花蓮縣: "Hualien", 臺東縣: "Taitung", 澎湖縣: "Penghu", 金門縣: "Kinmen", 連江縣: "Lienchiang", 國道: "Freeways" };
 const say = pair => pair ? T(pair[0], pair[1]) : "";
 const eight = [["北", "north"], ["東北", "northeast"], ["東", "east"], ["東南", "southeast"], ["南", "south"], ["西南", "southwest"], ["西", "west"], ["西北", "northwest"]];
@@ -38,11 +41,11 @@ const number = n => n.toLocaleString("en-US");
 const plain = s => s.replace(/臺/g, "台").toLowerCase();
 
 const points = raw.points.map(p => ({
-  id: p.i, kind: KINDS[p.k], items: p.t, lat: p.a ?? null, lng: p.o ?? null, position: p.ps, dir: { way: p.w || "unknown", to: p.d || [], how: p.h }, limit: p.l || null, road: p.r || "", level: p.v || "unknown",
+  id: p.i, kind: KINDS[p.k], items: p.t, lat: p.a ?? null, lng: p.o ?? null, position: p.ps, dir: { way: p.w || "unknown", to: p.d || [], how: p.h }, limit: p.l || null, slow: p.f || null, lane: p.la, off: p.e, reported: Boolean(p.m), road: p.r || "", level: p.v || "unknown",
   county: p.c, town: p.n || "", address: p.x, sources: p.s, updated: p.u, status: p.st || "official", problems: (p.p || []).map(q => ({ code: q[0], with: q[1] })), zone: p.z, active: p.ac, known: p.a != null,
 }));
 const byId = new Map(points.map(p => [p.id, p]));
-for (const p of points) p.text = plain([p.id, p.address, p.county, COUNTY[p.county] || "", p.town, p.road, ...p.items.flatMap(i => ITEM[i] || []), ...KIND[p.kind]].join(" "));
+for (const p of points) p.text = plain([p.id, p.address, p.county, COUNTY[p.county] || "", p.town, p.road, ...p.items.flatMap(i => ITEM[i] || []), ...KIND[p.kind], ...(p.reported ? USERS : [])].join(" "));
 
 function make(tag, attributes, ...children) {
   const svg = ["svg", "path", "circle", "g"].includes(tag);
@@ -250,8 +253,10 @@ const title = p => p.kind === "enforcement" && p.items.length === 1 && ITEM[p.it
 const where = p => (p.county && !plain(p.address).startsWith(plain(p.county)) ? p.county + " " : "") + p.address;
 const link = (url, text) => /^https:\/\//.test(url || "") ? make("a", { href: url, target: "_blank", rel: "noopener" }, text) : text;
 const close = () => make("button", { id: "close", type: "button", "aria-label": T("關閉", "Close"), onclick: () => choose(null) }, "×");
+const tag = p => p.reported ? make("span", { class: "tag" }, say(USERS)) : null;
+const limits = p => p.slow ? T(`${p.limit}／慢車道 ${p.slow} km/h`, `${p.limit} / slow lane ${p.slow} km/h`) : `${p.limit} km/h`;
 const row = p => make("li", null, make("button", { type: "button", onclick: () => goTo(p) }, icon(p.kind), make("span", null, make("span", { lang: "zh-Hant", class: "name" }, where(p)),
-  make("small", null, [title(p), p.limit ? p.limit + " km/h" : null, directionText(p.dir)].filter(Boolean).join(" · ")))));
+  make("small", null, [title(p), p.limit ? limits(p) : null, directionText(p.dir)].filter(Boolean).join(" · ")), tag(p))));
 
 function directionText(d) {
   if (d.way === "both") return d.to.length === 2 && d.to[0] % 180 === 0 ? T("南北雙向", "both ways, north and south") : d.to.length === 2 && d.to[0] % 180 === 90 ? T("東西雙向", "both ways, east and west") : T("雙向", "both ways");
@@ -285,8 +290,8 @@ function several(list) {
 }
 let records = null;
 function rows(p, into) {
-  const names = { Address: ["地址", "Address"], direct: ["拍攝方向", "Direction"], heading: ["方向角度", "Bearing"], limit: ["速限", "Limit"], DeptNm: ["管轄警局", "Police"], BranchNm: ["管轄分局", "Precinct"], items: ["取締項目", "Offences"], Longitude: ["經度", "Longitude"], Latitude: ["緯度", "Latitude"] };
-  const lists = { npa: ["警政署", "National Police Agency"], earlier: ["警政署（查詢網頁的匯出檔）", "National Police Agency (export of its search page)"], county: ["縣市警察局", "County police"], local: ["縣市警察局（整理後）", "County police (tidied)"] };
+  const names = { Address: ["地址", "Address"], direct: ["拍攝方向", "Direction"], heading: ["方向角度", "Bearing"], limit: ["速限", "Limit"], limit_slow: ["慢車道速限", "Slow lane limit"], DeptNm: ["管轄警局", "Police"], BranchNm: ["管轄分局", "Precinct"], items: ["取締項目", "Offences"], Longitude: ["經度", "Longitude"], Latitude: ["緯度", "Latitude"] };
+  const lists = { community: USERS, npa: ["警政署", "National Police Agency"], earlier: ["警政署（查詢網頁的匯出檔）", "National Police Agency (export of its search page)"], county: ["縣市警察局", "County police"], local: ["縣市警察局（整理後）", "County police (tidied)"] };
   records ??= new Promise((ok, no) => { const s = make("script", { src: "data/records.js", onload: () => ok(window.RECORDS), onerror: no }); document.head.append(s); });
   records.then(all => into.replaceChildren(...(all[p.id] || []).map(([list, r]) => make("div", null, make("b", null, say(lists[list] || lists.local)),
     make("dl", null, Object.entries(names).filter(([k]) => r[k] !== undefined).map(([k, n]) => [make("dt", null, say(n)), make("dd", { lang: "zh-Hant", class: "name" }, r[k] || T("（空白）", "(empty)"))]))))),
@@ -298,7 +303,7 @@ function choose(p) {
   if (!p) { $("card").hidden = true; return cover(); }
   const list = make("dl"), add = (name, ...value) => list.append(make("dt", null, name), make("dd", null, ...value)), z = p.zone, fixed = x => x.map(v => v.toFixed(5)).join(", ");
   if (p.kind !== "speed") add(T("取締項目", "Offences"), p.items.map(i => ITEM[i] ? say(ITEM[i]) : i).join(T("、", ", ")));
-  add(T("速限", "Limit"), p.limit ? p.limit + " km/h" : T("不明", "unknown"));
+  add(T("速限", "Limit"), p.limit ? limits(p) : T("不明", "unknown"), p.lane === "fast" ? make("small", null, T("只拍快車道", "watches the fast lane only")) : null);
   add(T("方向", "Direction"), make("div", { class: "way" }, p.dir.to.length ? dial(p.dir) : null, make("span", null, directionText(p.dir) + (zh() && p.dir.way === "one" && p.dir.to.length ? "的車流" : ""), HOW[p.dir.how] ? make("small", null, say(HOW[p.dir.how])) : null)));
   if (z) {
     add(T("長度", "Length"), z.length ? z.length >= 1000 ? (z.length / 1000).toFixed(2).replace(/0$/, "") + T(" 公里", " km") : Math.round(z.length) + T(" 公尺", " m") : T("不明", "unknown"), z.length ? make("small", null, z.length_how === "official" ? T("警察局公布的偵測距離", "as published by the police") : T("由起訖里程相減", "from its kilometres")) : null);
@@ -310,14 +315,15 @@ function choose(p) {
   add(T("地址", "Address"), make("span", { lang: "zh-Hant", class: "name" }, where(p), p.town && !p.address.includes(p.town) ? make("small", null, p.town) : null));
   if (p.road) add(T("道路", "Road"), make("span", { lang: "zh-Hant", class: "name" }, p.road));
   add(T("平面或高架", "Level"), say(LEVEL[p.level]) || T("不明", "unknown"));
-  if (p.known) add(T("座標", "Position"), `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`, PLACE[p.position] ? make("small", null, say(PLACE[p.position])) : null, make("small", null, link(`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`, T("在 Google 地圖中開啟", "Open in Google Maps"))));
-  add(T("來源", "Source"), make("ul", { lang: "zh-Hant", class: "name" }, p.sources.map(i => { const s = SOURCES[i]; return make("li", null, link(s.url, `${s.agency} ${s.title}`), make("small", { lang: zh() ? "zh-Hant" : "en" }, s.updated ? T("更新 ", "updated ") + s.updated : T(`下載 ${s.fetched}（來源檔沒有附更新日期）`, `fetched ${s.fetched} (the file has no date)`))); })));
+  if (p.known) add(T("座標", "Position"), `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`, PLACE[p.position] ? make("small", null, say(PLACE[p.position]) + (p.off ? T(`，可能差 ${p.off} 公尺左右`, `; it may be some ${p.off} m off`) : "")) : null, make("small", null, link(`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`, T("在 Google 地圖中開啟", "Open in Google Maps"))));
+  add(T("來源", "Source"), make("ul", { lang: "zh-Hant", class: "name" }, p.sources.map(i => { const s = SOURCES[i]; if (s.users) return make("li", null, make("span", { lang: zh() ? "zh-Hant" : "en" }, say(USERS)), make("small", { lang: zh() ? "zh-Hant" : "en" }, T("回報日期 ", "reported ") + p.updated));
+    return make("li", null, link(s.url, `${s.agency} ${s.title}`), make("small", { lang: zh() ? "zh-Hant" : "en" }, s.updated ? T("更新 ", "updated ") + s.updated : T(`下載 ${s.fetched}（來源檔沒有附更新日期）`, `fetched ${s.fetched} (the file has no date)`))); })));
   add(T("更新日期", "Updated"), p.updated || T("不明", "unknown"));
-  add(T("狀態", "Status"), say(STATUS[p.status]) || T("不明", "unknown"), p.active ? make("small", null, p.active.suspended ? T("暫停使用", "suspended") : p.active.from ? T(`${p.active.from} 起才取締`, `enforced from ${p.active.from}`) : "") : null);
+  add(T("狀態", "Status"), say(STATUS[p.reported ? "reported" : p.status]) || T("不明", "unknown"), p.active ? make("small", null, p.active.suspended ? T("暫停使用", "suspended") : p.active.from ? T(`${p.active.from} 起才取締`, `enforced from ${p.active.from}`) : "") : null);
   add(T("編號", "Number"), p.id);
   const doubts = p.problems.filter(q => PROBLEM[q.code]).map(q => { const [name, about] = say(PROBLEM[q.code]); return make("div", { class: "warn" }, make("b", null, name), about, byId.has(q.with) ? [" ", make("button", { type: "button", onclick: () => goTo(byId.get(q.with)) }, T("看另一筆", "See the other one"))] : null); });
   const inside = make("div"), source = make("details", { ontoggle: e => { if (e.currentTarget.open) rows(p, inside); } }, make("summary", null, T("查看原始資料", "View the original data")), inside);
-  appear(make("header", null, icon(p.kind, 32), make("h2", null, title(p) + (p.limit ? ` ${p.limit} km/h` : "")), close()), ...doubts, list, source);
+  appear(make("header", null, icon(p.kind, 32), make("h2", null, title(p), p.limit ? [p.slow ? null : " ", make("span", { class: p.slow ? "limit lanes" : "limit" }, limits(p))] : null, tag(p)), close()), ...doubts, list, source);
 }
 function goTo(p) {
   if (!shown.includes(p)) reset();
@@ -403,7 +409,7 @@ function speak() {
   options("item", T("全部項目", "All offences"), Object.keys(ITEM).filter(i => items.has(i)).map(i => make("option", { value: i }, brackets(say(ITEM[i]), items.get(i)))));
   const agencies = new Map();
   SOURCES.forEach((s, i) => agencies.set(s.agency, [...agencies.get(s.agency) || [], i]));
-  options("source", T("全部來源", "All sources"), [...agencies].map(([agency, ids]) => make("optgroup", { label: agency }, ids.map(i => make("option", { value: i }, brackets(SOURCES[i].title, sources.get(i) || 0))))));
+  options("source", T("全部來源", "All sources"), [...agencies].map(([agency, ids]) => make("optgroup", { label: SOURCES[ids[0]].users ? say(USERS) : agency }, ids.map(i => make("option", { value: i }, brackets(SOURCES[i].users ? T("新的執法點，或對官方資料的更正", "New points, or corrections to the official data") : SOURCES[i].title, sources.get(i) || 0))))));
   $("search").placeholder = T("搜尋地址、路名、縣市或編號", "Search address, road, county or number");
   zoomer._zoomInButton.title = T("放大", "Zoom in"); zoomer._zoomOutButton.title = T("縮小", "Zoom out");
   for (const b of [zoomer._zoomInButton, zoomer._zoomOutButton]) b.setAttribute("aria-label", b.title);
@@ -413,10 +419,11 @@ function speak() {
       make("li", null, icon("speed"), T("測速照相", "Speed camera")), make("li", null, icon("enforcement"), T(`科技執法：闖紅燈、標線等。其中 ${number(mixed)} 筆也測速`, `Technology enforcement: red lights, lane markings and so on. ${number(mixed)} of them also measure speed`)), make("li", null, icon("zone"), T("區間測速，每個方向各一筆", "Average-speed zone, one entry for each direction")),
       make("li", null, sample(make("path", { d: "M1 12H23", stroke: "var(--zone)", "stroke-width": 3, "stroke-dasharray": "6 4" })), T("虛線僅連接區間起點與終點，並非實際道路。小圓圈代表終點。", "The dashed line only joins the start and end of a zone and is not the actual road. The small circle marks the end.")),
       make("li", null, sample(make("path", { d: "M12 4L19 19L12 16L5 19Z", fill: "var(--quiet)" })), T("箭頭代表取締方向，放大地圖後即可查看；未顯示箭頭表示方向不明。", "Arrows show the direction being enforced. Zoom in to see them. No arrow means the direction is unknown.")),
-      make("li", null, sample(make("circle", { cx: 12, cy: 12, r: 9, fill: "var(--camera)", opacity: .5 })), T("半透明：待確認或可能已移除", "Semi-transparent: to be confirmed, or may have been removed"))),
+      make("li", null, sample(make("circle", { cx: 12, cy: 12, r: 9, fill: "var(--camera)", opacity: .5 })), T("半透明：待確認或可能已移除", "Semi-transparent: to be confirmed, or may have been removed")),
+      make("li", null, icon("speed"), make("span", null, make("span", { class: "tag" }, say(USERS)), " ", T("有這個標記的執法點不在官方名單，由使用者回報，位置可能是大概的。", "Points with this mark are not in the official lists. Users reported them, and the position may be approximate.")))),
     make("h2", null, T("使用前，請先了解", "Please read before use")),
     make("p", null, T("資料可能有更新落差或缺漏，行車請以現場標誌、號誌及速限為準。各資料提供機關並未為本地圖背書。", "The data may be behind or incomplete. Always follow the signs, signals and speed limits on the road. The agencies providing the data do not endorse this map.")),
-    make("p", null, T(`資料日期 ${raw.generated}，由公開資料整理、合併同一地點並換算方向。`, `Data of ${raw.generated}, compiled from public data, with records of the same place merged and directions worked out.`)),
+    make("p", null, T(`資料日期 ${raw.generated}，由公開資料和網友回報整理、合併同一地點並換算方向。`, `Data of ${raw.generated}, compiled from public data and reports by users, with records of the same place merged and directions worked out.`)),
     make("p", null, make("a", { href: document.querySelector('.bar a[href^="notice"]').getAttribute("href").split("#")[0] + "#data" }, T("全部資料來源和授權", "All sources and licences"))),
     make("h2", null, T("底圖", "Base map")),
     make("p", null, "© ", link("https://www.openstreetmap.org/copyright", T("OpenStreetMap 貢獻者", "OpenStreetMap contributors")), T("，資料依 ODbL 授權。打開這一頁時，瀏覽器會向 OpenStreetMap 的伺服器讀底圖。程式用 Leaflet 1.9.4。", ", data under the ODbL. This page makes your browser load the base map from OpenStreetMap’s servers. Drawn with Leaflet 1.9.4.")),
