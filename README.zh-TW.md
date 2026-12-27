@@ -6,8 +6,12 @@ Pamogug 是一個 Android App。它在你的手機上修補你自己下載的 Go
 
 適合在機車或汽車上使用 Android Auto 螢幕，而且人在台灣的人。修補和安裝都在手機上完成，不需要電腦，也不需要 root。
 
+> **原名 Maps-AA-AnyMode-Morphe**，2026 年 12 月 27 日起改版，改名為 Pamogug。
+> - **不用再另外安裝 Morphe Manager 和 KingInstaller**，在 Pamogug 裡就可以直接修補和安裝。
+> - **測速照相、區間測速與科技執法的提示目前僅限台灣**，其他地方沒有資料，不會提示。
+
 > **第 2 版還沒有發布。** 這個分支是 v2.0.0 的原始碼，還沒有可以下載的安裝檔。
-> 目前能下載的是 [v1.0.3](https://github.com/shuili1013/Maps-AA-AnyMode-Morphe/releases/tag/v1.0.3)：它支援的是 Google 地圖 26.44，要用 Morphe Manager 修補，沒有 Pamogug，也沒有測速照相與科技執法的提示。它的說明見 [v1.0.3 的 README](https://github.com/shuili1013/Maps-AA-AnyMode-Morphe/blob/v1.0.3/README.zh-TW.md)。
+> 目前能下載的是 [v1.0.3](https://github.com/shuili1013/Pamogug/releases/tag/v1.0.3)：它支援的是 Google 地圖 26.44，要用 Morphe Manager 修補，沒有 Pamogug，也沒有測速照相與科技執法的提示。它的說明見 [v1.0.3 的 README](https://github.com/shuili1013/Pamogug/blob/v1.0.3/README.zh-TW.md)。
 > 以下說明寫的都是第 2 版。
 
 > **請先知道：**
@@ -67,7 +71,7 @@ Pamogug 是一個 Android App。它在你的手機上修補你自己下載的 Go
 
 ### 1. 安裝 Pamogug
 
-1. 到 [Releases](https://github.com/shuili1013/Maps-AA-AnyMode-Morphe/releases) 下載最新的 `Pamogug-[版本].apk`。
+1. 到 [Releases](https://github.com/shuili1013/Pamogug/releases) 下載最新的 `Pamogug-[版本].apk`。
 2. 打開檔案。Android 可能會要求允許瀏覽器或檔案管理員「安裝不明應用程式」，照畫面開啟後再安裝。
 
 以前用 Morphe Manager 裝過 1.0.3 或更早版本的人，請先看[從舊版升級](#從舊版升級)。
@@ -137,7 +141,7 @@ Pamogug 是一個 Android App。它在你的手機上修補你自己下載的 Go
 
 **請先備份金鑰：**「**設定**」→「**進階**」→「**簽署金鑰**」→「**備份**」，輸入密碼後按「**建立備份檔**」。把檔案存到手機以外的地方。忘記密碼就無法還原。
 
-- **更新 Pamogug**：它不會自己檢查新版本。請到 [Releases](https://github.com/shuili1013/Maps-AA-AnyMode-Morphe/releases) 下載新版，直接安裝覆蓋。
+- **更新 Pamogug**：它不會自己檢查新版本。請到 [Releases](https://github.com/shuili1013/Pamogug/releases) 下載新版，直接安裝覆蓋。
 - **更新地圖**：每一版 Pamogug 只支援指定的 Google 地圖版本。等新版 Pamogug 支援後，再下載對應的 APKM，按首頁的「**更新**」或「**重新修補**」。
 - **執法點資料**：放在 Pamogug 裡，由地圖讀取。更新 Pamogug 後開啟一次地圖，就會換成新的資料，**不必重新修補**。導航途中不會換，等導航結束後才換。
 - Pamogug **還不會自己下載新的資料**，要等新版的 Pamogug。目前的資料是 2026-12-27 整理的。
@@ -178,7 +182,7 @@ Pamogug 是一個 Android App。它在你的手機上修補你自己下載的 Go
 - 較新的 Android 可能擋下這種安裝方式。Android 17 的真實手機沒有測過。
 - 不支援其他版本的 Google 地圖。修補版也不會從 Play 商店更新。
 - 在車機上直接搜尋目的地時，新版會走機車還是汽車路線，還沒在真的車機上確認。開車的人請特別留意。
-- 有使用者回報車機下方的工具列不見，還沒解決，見 [issue 1](https://github.com/shuili1013/Maps-AA-AnyMode-Morphe/issues/1)。
+- 有使用者回報車機下方的工具列不見，還沒解決，見 [issue 1](https://github.com/shuili1013/Pamogug/issues/1)。
 
 **大型重型機車（實驗功能）**
 

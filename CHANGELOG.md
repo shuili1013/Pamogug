@@ -59,5 +59,5 @@
 
 ## 0.1.0-dev 到 0.5.0（2026-11-07 至 2026-11-08）
 
-- 測試版，見 [Releases](https://github.com/shuili1013/Maps-AA-AnyMode-Morphe/releases)。
-- Test versions, see [Releases](https://github.com/shuili1013/Maps-AA-AnyMode-Morphe/releases).
+- 測試版，見 [Releases](https://github.com/shuili1013/Pamogug/releases)。
+- Test versions, see [Releases](https://github.com/shuili1013/Pamogug/releases).

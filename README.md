@@ -6,8 +6,12 @@ Pamogug is an Android app. On your phone, it patches a copy of Google Maps that 
 
 It is for people in Taiwan who use an Android Auto screen on a motorcycle or in a car. Patching and installing happen on the phone. You need neither a computer nor root.
 
+> **Formerly Maps-AA-AnyMode-Morphe.** Reworked and renamed Pamogug as of 27 December 2026.
+> - **Morphe Manager and KingInstaller are no longer needed as separate apps**: Pamogug patches and installs by itself.
+> - **Alerts for speed cameras, average-speed zones and technology enforcement work in Taiwan only for now.** There is no data for other places, so there are no alerts there.
+
 > **Version 2 is not released yet.** This branch holds the source of v2.0.0. There is no file to download and install.
-> What you can download today is [v1.0.3](https://github.com/shuili1013/Maps-AA-AnyMode-Morphe/releases/tag/v1.0.3). It is for Google Maps 26.44, is patched with Morphe Manager, and has neither Pamogug nor alerts for speed cameras and technology enforcement. It is described in the [README of v1.0.3](https://github.com/shuili1013/Maps-AA-AnyMode-Morphe/blob/v1.0.3/README.md).
+> What you can download today is [v1.0.3](https://github.com/shuili1013/Pamogug/releases/tag/v1.0.3). It is for Google Maps 26.44, is patched with Morphe Manager, and has neither Pamogug nor alerts for speed cameras and technology enforcement. It is described in the [README of v1.0.3](https://github.com/shuili1013/Pamogug/blob/v1.0.3/README.md).
 > Everything below is about version 2.
 
 > **Know this first:**
@@ -67,7 +71,7 @@ The first time there are five things to do: install Pamogug, install MicroG, pat
 
 ### 1. Install Pamogug
 
-1. Download the latest `Pamogug-[version].apk` from [Releases](https://github.com/shuili1013/Maps-AA-AnyMode-Morphe/releases).
+1. Download the latest `Pamogug-[version].apk` from [Releases](https://github.com/shuili1013/Pamogug/releases).
 2. Open the file. Android may ask you to allow your browser or files app to install unknown apps. Allow it as shown, then install.
 
 If you installed 1.0.3 or earlier with Morphe Manager, read [Coming from an older version](#coming-from-an-older-version) first.
@@ -137,7 +141,7 @@ Below "Alerts", the settings page shows how many enforcement points there are, t
 
 **Back up the key first:** **Settings** → **Advanced** → **Signing key** → **Back up**, enter a password and tap **Create a backup file**. Keep the file somewhere other than the phone. Without the password it cannot be restored.
 
-- **Pamogug**: it does not look for new versions by itself. Download the new one from [Releases](https://github.com/shuili1013/Maps-AA-AnyMode-Morphe/releases) and install it over the old one.
+- **Pamogug**: it does not look for new versions by itself. Download the new one from [Releases](https://github.com/shuili1013/Pamogug/releases) and install it over the old one.
 - **Maps**: each Pamogug supports one given version of Google Maps. Wait for a Pamogug that supports a newer one, download that APKM, and tap **Update** or **Patch again** on the home page.
 - **Enforcement points**: they are kept in Pamogug and read by Maps. After updating Pamogug, open Maps once and it takes the new data. **No new patching is needed.** Data is never changed during navigation, only after it ends.
 - Pamogug **does not download new data by itself yet**. New data comes with a new Pamogug. The present data was compiled on 2026-12-27.
@@ -178,7 +182,7 @@ No other phone, car screen or Android version was tested. There is no guarantee 
 - Newer Android versions may block this kind of installation. No real phone with Android 17 was tested.
 - Other versions of Google Maps are not supported. The patched Maps is not updated by the Play Store either.
 - When you search for a destination on the car screen itself, it has not been confirmed on a real one whether this version takes a motorcycle or a car route. Car drivers should take special care.
-- A user reported that the bar at the bottom of the car screen is missing. This is not solved, see [issue 1](https://github.com/shuili1013/Maps-AA-AnyMode-Morphe/issues/1).
+- A user reported that the bar at the bottom of the car screen is missing. This is not solved, see [issue 1](https://github.com/shuili1013/Pamogug/issues/1).
 
 **Large motorcycle (experimental)**
 
