@@ -202,7 +202,7 @@
     <string name="speeding_until_slower">直到降到速限以下</string>
     <string name="enforcement_title">科技執法</string>
     <string name="enforcement_note">執法路口前約 20 秒提示</string>
-    <string name="enforcement_more">設有闖紅燈、未禮讓行人、違規變換車道等科技執法的路口會顯示在地圖上，左下角的圓牌顯示距離，約 20 秒前出現提示卡並發出聲音。\n\n通過時會響兩聲下降的長音。\n\n如果地圖無法這樣顯示，會改用備用提示音：約 10 秒前響三聲相同的低音，按「接近」可以試聽。\n\n資料來自各縣市開放資料，存放在本 App，由地圖讀取，地點可能過時。\n\n沒有臺南、花蓮與連江的資料，新北與嘉義市只有部分。僅供參考。</string>
+    <string name="enforcement_more">設有闖紅燈、未禮讓行人、違規變換車道等科技執法的路口會顯示在地圖上，左下角的圓牌顯示距離，約 20 秒前出現提示卡並發出聲音。\n\n通過時會響兩聲下降的長音。\n\n如果地圖無法這樣顯示，會改用備用提示音：約 10 秒前響三聲相同的低音，按「接近」可以試聽。\n\n資料來自各縣市的開放資料與警察局公告，存放在本 App，由地圖讀取，地點可能過時。\n\n連江縣沒有資料。屏東縣與宜蘭縣等地有些地點因為找不到確定位置，或公告沒有寫明能否使用，沒有收錄。僅供參考。</string>
 
     <string name="sample_too_fast">超速</string>
     <string name="sample_near">接近</string>
@@ -293,8 +293,8 @@
     <string name="about_credit_patcher">修補引擎，GPLv3</string>
     <string name="about_credit_dutch">JohninNL 與貢獻者，地圖修補的基礎，GPLv3</string>
     <string name="about_credit_king">fcaronte，安裝方法，GPLv3</string>
-    <string name="about_data_title">開放資料</string>
-    <string name="about_data">內政部警政署、國道公路警察局、各縣市警察局與縣市政府的開放資料，依「政府資料開放授權條款第 1 版」使用，經過整理與修改。提供機關並未為本 App 背書。</string>
+    <string name="about_data_title">資料來源</string>
+    <string name="about_data">內政部警政署、國道公路警察局、各縣市警察局與縣市政府的資料，經過整理與修改。開放資料依「政府資料開放授權條款第 1 版」使用；警察局網站上的公告依各網站的規定使用。完整來源列在第三方聲明。提供機關並未為本 App 背書。</string>
     <string name="about_notice_title">第三方聲明</string>
     <string name="about_credit_microg">登入 Google 帳號</string>
     <string name="about_notice_note">使用的程式與資料來源</string>
