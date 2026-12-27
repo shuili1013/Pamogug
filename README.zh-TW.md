@@ -1,6 +1,14 @@
-# Maps-AA-AnyMode-Morphe:Android Auto 上的 Google Maps 機車導航
+# Pamogug：Android Auto 上的 Google Maps 機車導航
 
 [English](README.md) | **中文**
+
+> **本專案原名 Maps-AA-AnyMode-Morphe，2026 年 12 月 27 日起改版，改名為 Pamogug。**
+>
+> - 新版（v2）不用再另外安裝 Morphe Manager 和 KingInstaller，在 Pamogug App 裡就可以直接修補和安裝。
+> - 新版會在導航中提示測速照相、區間測速與科技執法，**目前僅限台灣**。
+> - **v2 還沒有發布安裝檔**，原始碼在 [`v2` 分支](https://github.com/shuili1013/Pamogug/tree/v2)。
+>
+> 目前能下載的仍是 v1.0.3。**以下是 v1.0.3 的說明**，這一版還是需要 Morphe Manager 和 KingInstaller。
 
 讓 **Google Maps 在 Android Auto 車機上用原生介面導航,並可使用機車(two-wheeler)路線**。適合裝在機車上的 Android Auto 螢幕:原廠 Google Maps 在 Android Auto 上只允許開車路線,會擋下機車導航。
 
@@ -28,7 +36,7 @@
 | Morphe Manager | <https://morphe.software> |
 | KingInstaller（本次 Samsung 實體車機成功案例使用的安裝工具） | [官方專案與下載](https://github.com/fcaronte/KingInstaller) |
 | **該版本的 MicroG-RE**(必須用這版) | [shuili1013/MicroG-RE releases](https://github.com/shuili1013/MicroG-RE/releases/tag/v7.3.0-maps-fix) → `microg-re-maps-fix-7.3.0.apk` |
-| 本專案的 patch bundle | 在 Morphe 加入 remote source `github.com/shuili1013/Maps-AA-AnyMode-Morphe`(或從 [Releases](https://github.com/shuili1013/Maps-AA-AnyMode-Morphe/releases) 下載 `patches-1.0.3.mpp`,用 Local 方式加入) |
+| 本專案的 patch bundle | 在 Morphe 加入 remote source `github.com/shuili1013/Pamogug`(或從 [Releases](https://github.com/shuili1013/Pamogug/releases) 下載 `patches-1.0.3.mpp`,用 Local 方式加入) |
 
 這個 bundle 已經包含所需的 Dutch App Patches 功能,**不用再另外加入 Dutch App Patches**。
 
@@ -47,7 +55,7 @@
 
 1. **安裝 MicroG-RE**(上表連結),打開它跑 Self-Check。
 2. **Morphe 設定 → Patching → 開啟 Expert mode**。
-3. **Sources → + → Remote →** 輸入 `github.com/shuili1013/Maps-AA-AnyMode-Morphe`。之前如果為了 Maps 加過 Dutch App Patches,請先停用。
+3. **Sources → + → Remote →** 輸入 `github.com/shuili1013/Pamogug`。之前如果為了 Maps 加過 Dutch App Patches,請先停用。
 4. **Patch Google Maps**(選 26.44 的 APKM),在 **Maps-AA-AnyMode-Morphe** 這個 source 勾選以下 patch(預設都是勾選的):
    - `Change package name`
    - `Bypass Play Services checks`

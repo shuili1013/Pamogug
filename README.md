@@ -1,6 +1,14 @@
-# Maps-AA-AnyMode-Morphe: two-wheeler navigation with Google Maps on Android Auto
+# Pamogug: two-wheeler navigation with Google Maps on Android Auto
 
 **English** | [中文](README.zh-TW.md)
+
+> **This project was called Maps-AA-AnyMode-Morphe. It has been reworked and renamed Pamogug as of 27 December 2026.**
+>
+> - The new version (v2) no longer needs Morphe Manager or KingInstaller as separate apps: the Pamogug app patches and installs by itself.
+> - The new version alerts you to speed cameras, average-speed zones and technology enforcement during navigation, **in Taiwan only for now**.
+> - **There is no v2 file to install yet.** Its source is on the [`v2` branch](https://github.com/shuili1013/Pamogug/tree/v2).
+>
+> What you can download is still v1.0.3. **Everything below describes v1.0.3**, which does need Morphe Manager and KingInstaller.
 
 Makes **Google Maps navigate on an Android Auto head unit with its native car interface, including two-wheeler (motorcycle) routes**. Intended for an Android Auto screen mounted on a motorcycle: stock Google Maps only allows driving routes on Android Auto and refuses two-wheeler navigation.
 
@@ -28,7 +36,7 @@ This project does not distribute Google Maps. Get the original APKM of the versi
 | Morphe Manager | <https://morphe.software> |
 | KingInstaller (for installing the finished APK on the tested Samsung setup) | [Official project and downloads](https://github.com/fcaronte/KingInstaller) |
 | **This version of MicroG-RE** (required) | [shuili1013/MicroG-RE releases](https://github.com/shuili1013/MicroG-RE/releases/tag/v7.3.0-maps-fix) → `microg-re-maps-fix-7.3.0.apk` |
-| This project's patch bundle | Add the remote source `github.com/shuili1013/Maps-AA-AnyMode-Morphe` in Morphe (or download `patches-1.0.3.mpp` from [Releases](https://github.com/shuili1013/Maps-AA-AnyMode-Morphe/releases) and add it as a local source) |
+| This project's patch bundle | Add the remote source `github.com/shuili1013/Pamogug` in Morphe (or download `patches-1.0.3.mpp` from [Releases](https://github.com/shuili1013/Pamogug/releases) and add it as a local source) |
 
 The bundle already includes the Dutch App Patches features it needs; you do not need to add Dutch App Patches separately.
 
@@ -47,7 +55,7 @@ If official MicroG-RE is already installed, **uninstall it first**, then install
 
 1. **Install MicroG-RE** (link above) and run its Self-Check.
 2. **Morphe settings → Patching → enable Expert mode.**
-3. **Sources → + → Remote →** enter `github.com/shuili1013/Maps-AA-AnyMode-Morphe`. If you previously added Dutch App Patches for Maps, disable it.
+3. **Sources → + → Remote →** enter `github.com/shuili1013/Pamogug`. If you previously added Dutch App Patches for Maps, disable it.
 4. **Patch Google Maps** (the 26.44 APKM) and select these patches from the **Maps-AA-AnyMode-Morphe** source (all are on by default):
    - `Change package name`
    - `Bypass Play Services checks`
