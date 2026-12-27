@@ -10,8 +10,8 @@ It is for people in Taiwan who use an Android Auto screen on a motorcycle or in 
 > - **Morphe Manager and KingInstaller are no longer needed as separate apps**: Pamogug patches and installs by itself.
 > - **Alerts for speed cameras, average-speed zones and technology enforcement work in Taiwan only for now.** There is no data for other places, so there are no alerts there.
 
-> **Version 2 is not released yet.** This branch holds the source of v2.0.0. There is no file to download and install.
-> What you can download today is [v1.0.3](https://github.com/shuili1013/Pamogug/releases/tag/v1.0.3). It is for Google Maps 26.44, is patched with Morphe Manager, and has neither Pamogug nor alerts for speed cameras and technology enforcement. It is described in the [README of v1.0.3](https://github.com/shuili1013/Pamogug/blob/v1.0.3/README.md).
+> **Version 2 is not released yet.** This is the source of v2.0.0. There is no file to download and install.
+> What you can download today is [v1.0.3](https://github.com/shuili1013/Pamogug/releases/tag/v1.0.3). It is for Google Maps 26.44, is patched with Morphe Manager, and has neither Pamogug nor alerts for speed cameras and technology enforcement. Its description and source are in the folder [`封存/v1.0.3`](封存/v1.0.3/README.md) (the archive).
 > Everything below is about version 2.
 
 > **Know this first:**
