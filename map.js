@@ -28,7 +28,6 @@ const PROBLEM = {
   unconfirmed: [["待確認", "不在目前的官方名單"], ["To be confirmed", "Not in the current official lists"]],
   not_active: [["目前沒有在取締", "還沒開始，或暫停使用"], ["Not enforced at present", "Not begun yet, or suspended"]],
   remark: [["公告有其他說明", "詳細內容請看來源"], ["Further remarks in the notice", "See the source for details"]],
-  two_poles: [["現場有兩支桿子", "快車道和慢車道各一支"], ["Two poles here", "One for the fast lane, one for the slow lane"]],
   no_heading: [["沒有方向", "來源未提供，或無法判斷"], ["No direction", "The source does not give it, or it cannot be determined"]],
   no_limit: [["沒有速限", "來源未提供測速路段速限"], ["No speed limit", "The source does not give the limit of the section where speed is measured"]],
 };
@@ -303,7 +302,7 @@ function choose(p) {
   if (!p) { $("card").hidden = true; return cover(); }
   const list = make("dl"), add = (name, ...value) => list.append(make("dt", null, name), make("dd", null, ...value)), z = p.zone, fixed = x => x.map(v => v.toFixed(5)).join(", ");
   if (p.kind !== "speed") add(T("取締項目", "Offences"), p.items.map(i => ITEM[i] ? say(ITEM[i]) : i).join(T("、", ", ")));
-  add(T("速限", "Limit"), p.limit ? limits(p) : T("不明", "unknown"), p.lane === "fast" ? make("small", null, T("只拍快車道", "watches the fast lane only")) : null);
+  add(T("速限", "Limit"), p.limit ? limits(p) : T("不明", "unknown"), p.lane ? make("small", null, p.lane === "fast" ? T("只拍快車道", "watches the fast lane only") : T("只拍慢車道", "watches the slow lane only")) : null);
   add(T("方向", "Direction"), make("div", { class: "way" }, p.dir.to.length ? dial(p.dir) : null, make("span", null, directionText(p.dir) + (zh() && p.dir.way === "one" && p.dir.to.length ? "的車流" : ""), HOW[p.dir.how] ? make("small", null, say(HOW[p.dir.how])) : null)));
   if (z) {
     add(T("長度", "Length"), z.length ? z.length >= 1000 ? (z.length / 1000).toFixed(2).replace(/0$/, "") + T(" 公里", " km") : Math.round(z.length) + T(" 公尺", " m") : T("不明", "unknown"), z.length ? make("small", null, z.length_how === "official" ? T("警察局公布的偵測距離", "as published by the police") : T("由起訖里程相減", "from its kilometres")) : null);
