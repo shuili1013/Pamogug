@@ -85,7 +85,7 @@ Morphe Manager（Expert mode），Google Maps 26.44.06.1006895251 APKM：
 - `info.json` 與 `aapt2 dump badging` 均確認 package `com.google.android.apps.maps`、版本 `26.44.06.1006895251`、versionCode `1068856906`。
 - 29 個 APK（base 加 28 個 splits）；base 含 10 個 DEX。完整清單及逐檔雜湊：`analysis/inventory.json`。
 - Python 3.12.10、Oracle JDK 25.0.4 可執行；另找到本機 JDK 21、Gradle 9.5.0/9.5.1 快取。
-- Android SDK 位於 `C:\Users\shuili\AppData\Local\Android\Sdk`；使用 build-tools 36.0.0 的 `dexdump.exe`、`aapt2.exe`。
+- Android SDK 位於 `%USERPROFILE%\AppData\Local\Android\Sdk`；使用 build-tools 36.0.0 的 `dexdump.exe`、`aapt2.exe`。
 - 找到 platform-tools 的 ADB，但此受限環境執行 `adb version` 即因 `Cannot mkdir '\.android': Permission denied` 失敗。尚未確認手機連線。
 - JADX/apktool 未在 PATH 或此次搜尋的常用工具位置找到。改以 SDK dexdump 完成全部 10 個 DEX 的指令反組譯；不是 Java 原始碼反編譯。
 - `analysis/dexdump` 約 1.58 GB。Windows 版 dexdump 的 `-o` 失敗，因此腳本使用 Python 將 stdout 直接寫成檔案。

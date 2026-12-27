@@ -17,9 +17,9 @@
 
 | 項目 | 值 |
 |---|---|
-| 手機 | Samsung Galaxy S25（serial `RFGL40DP03K`），Android 16，**未 root** |
+| 手機 | Samsung Galaxy S25（serial `<手機序號>`），Android 16，**未 root** |
 | 修補版 App | `org.ungoogled.android.apps.maps.microg`，Google Maps `26.44.06.1006895251`（versionCode `1068856906`） |
-| 車機 | Pernis MS700CL，**無線** Android Auto（Wi-Fi SSID `Pernis-5093`，BT `18:9E:AD:04:4C:04`） |
+| 車機 | Pernis MS700CL，**無線** Android Auto（Wi-Fi SSID `<車機 Wi-Fi 名稱>`，BT `<車機藍牙位址>`） |
 | Android Auto | 測試期間：`18.0.664274` → 手動降 `17.0.662204` → 連車機時被要求更新，變成 `18.0.664264` |
 | 原廠 Google Maps | `com.google.android.apps.maps`，目前被停用（`enabled=3`） |
 
@@ -188,8 +188,8 @@ README 就要註明「Android Auto 必須停在 17.x」。
 | 建置產物 | `patch/patches/build/libs/patches-1.0.3.mpp` |
 | 手機上的測試 bundle | `/sdcard/Download/patches-1.0.3-test.mpp` |
 | 手機端 log 錄製 | `/sdcard/Download/aalog.txt`、`.1`、`.2`、`.3`（logcat `-r 40000 -n 3`，拔 USB 也會繼續錄） |
-| adb | `C:\Users\shuili\AppData\Local\Android\Sdk\platform-tools\adb.exe` |
-| aapt2 | `C:\Users\shuili\AppData\Local\Android\Sdk\build-tools\36.0.0\aapt2.exe` |
+| adb | `%USERPROFILE%\AppData\Local\Android\Sdk\platform-tools\adb.exe` |
+| aapt2 | `%USERPROFILE%\AppData\Local\Android\Sdk\build-tools\36.0.0\aapt2.exe` |
 
 常用指令：
 
