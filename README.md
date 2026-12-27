@@ -115,9 +115,9 @@ If the phone already has a MicroG with a different signature, the home page does
 
 | Patching | Patched |
 |---|---|
-| <img src="docs/images/app-progress.webp" width="280" alt="Pamogug while patching"> | <img src="docs/images/app-done.webp" width="280" alt="Pamogug after patching"> |
+| <img src="docs/images/app-progress-en.webp" width="280" alt="Pamogug while patching"> | <img src="docs/images/app-done-en.webp" width="280" alt="Pamogug after patching"> |
 
-<sub>Screens on an Android emulator, in Chinese. The app is also available in English</sub>
+<sub>Screens on an Android emulator</sub>
 
 ### 4. Allow location and turn on the alerts
 
