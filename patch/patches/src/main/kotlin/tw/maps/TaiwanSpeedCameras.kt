@@ -32,7 +32,7 @@ private val speedCameraDataPatch = resourcePatch(
 ) {
     execute {
         for (path in listOf(
-            "tw_points/official.points", "tw_speed_cameras/SOURCE.txt", "tw_tech_enforcement/SOURCE.txt",
+            "tw_points/official.points", "tw_points/community.points", "tw_speed_cameras/SOURCE.txt", "tw_tech_enforcement/SOURCE.txt",
         )) {
             val bytes = object {}.javaClass.getResourceAsStream("/$path")?.use { it.readBytes() }
                 ?: throw PatchException("$path is missing from the patches")

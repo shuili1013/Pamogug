@@ -73,8 +73,8 @@ val bundlePatches = tasks.register<BundlePatches>("bundlePatches") {
         patch.resolve("patches/build/libs/patches-$version.mpp")
     }
     bundle.fileProvider(named.orElse(built))
-    // The enforcement points that come with the app, the same file as in the patches. Made by patch/tools/camera_points/phone.py.
-    val points = patch.resolve("patches/src/main/resources/tw_points/official.points")
+    // The enforcement points that come with the app, the same files as in the patches. Made by patch/tools/camera_points/phone.py.
+    val points = listOf("official", "community").map { patch.resolve("patches/src/main/resources/tw_points/$it.points") }
     texts.from(rootDir.resolve("../LICENSE"), rootDir.resolve("../NOTICE"), points)
 }
 androidComponents.onVariants { it.sources.assets?.addGeneratedSourceDirectory(bundlePatches, BundlePatches::assets) }
