@@ -61,7 +61,7 @@ val taiwanSpeedCamerasPatch = bytecodePatch(
     description = "Sounds a tone before fixed speed cameras, and another before technology enforcement such as " +
         "red light cameras, while navigating by car or motorcycle, also on Android Auto. " +
         "Each is off until turned on in Pamogug. " +
-        "Data: police departments on data.gov.tw, Open Government Data License 1.0.",
+        "Data: police departments on data.gov.tw, Open Government Data License 1.0, and reports by users.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
