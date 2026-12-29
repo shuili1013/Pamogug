@@ -35,7 +35,9 @@ class Graph(context: Context) {
         MicrogFlow(context.filesDir.resolve("microg"), context.getSharedPreferences("flow", Context.MODE_PRIVATE), phone, scope)
     }
     val update by lazy {
-        UpdateFlow(context.filesDir.resolve("update"), context.getSharedPreferences("flow", Context.MODE_PRIVATE), phone, context.packageName, scope)
+        // Where 2.0.2 kept what it downloaded.
+        context.filesDir.resolve("update").deleteRecursively()
+        UpdateFlow(phone.installed(context.packageName)?.versionName.orEmpty(), scope)
     }
     val flow by lazy {
         val saved = context.getSharedPreferences("flow", Context.MODE_PRIVATE)

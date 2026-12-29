@@ -1,160 +1,102 @@
 package tw.pamogug.manager.update
 
-import android.content.SharedPreferences
-import androidx.core.content.edit
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import tw.pamogug.manager.install.Phone
-import tw.pamogug.manager.microg.DownloadException
-import tw.pamogug.manager.microg.Downloader
-import tw.pamogug.manager.microg.Fetcher
-import tw.pamogug.manager.microg.Problem
-import java.io.File
+import org.json.JSONException
+import org.json.JSONObject
+import tw.pamogug.manager.points.upTo
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 
 sealed interface UpdateStep {
     data object Idle : UpdateStep
     data object Checking : UpdateStep
     /** GitHub has nothing newer. */
     data object Newest : UpdateStep
-    data class Downloading(val arrived: Long) : UpdateStep
-    data object Verifying : UpdateStep
-    /** [apk] passed every check. */
-    data class Ready(val apk: File) : UpdateStep
-    data class Failed(val problem: Problem, val arrived: Long = 0) : UpdateStep
-    /** This is the first start after an update. */
-    data object Updated : UpdateStep
+    data class Newer(val versionName: String) : UpdateStep
+    /** GitHub could not be asked. */
+    data object Offline : UpdateStep
+    /** GitHub answers no more questions from this address for a while. */
+    data object Limited : UpdateStep
+    /** GitHub says something that no release of this app looks like. */
+    data object Unclear : UpdateStep
 }
 
-data class UpdateState(
-    /** The version that is running, null until the phone has been asked. */
-    val installed: String? = null,
-    val step: UpdateStep = UpdateStep.Idle,
-    /** What was found, as long as it can still be installed or downloaded further. */
-    val update: Update? = null,
-    /** [UpdateStep.Ready] was just reached and Android's installer should open. */
-    val installNow: Boolean = false,
-)
+/** Compares as numbers, so that 2.0.10 is newer than 2.0.9 and 2.1 the same as 2.1.0. */
+fun compareVersions(a: String, b: String): Int {
+    fun numbers(version: String) = version.split('.').map { part -> part.takeWhile { it.isDigit() }.toIntOrNull() ?: 0 }
+    val (left, right) = numbers(a) to numbers(b)
+    for (i in 0 until maxOf(left.size, right.size)) {
+        val order = left.getOrElse(i) { 0 }.compareTo(right.getOrElse(i) { 0 })
+        if (order != 0) return order
+    }
+    return 0
+}
+
+private val TAG = Regex("v(\\d{1,6}(?:\\.\\d{1,6}){1,3})")
+
+/** What GitHub's [answer] about the latest release means for the [installed] version. */
+fun updateIn(answer: String, installed: String): UpdateStep = try {
+    val version = TAG.matchEntire(JSONObject(answer).getString("tag_name"))?.groupValues?.get(1)
+    when {
+        version == null -> UpdateStep.Unclear
+        compareVersions(version, installed) > 0 -> UpdateStep.Newer(version)
+        else -> UpdateStep.Newest
+    }
+} catch (_: JSONException) {
+    UpdateStep.Unclear
+}
 
 /**
- * Updates this app from its releases on GitHub. Nothing is asked before [start]. Android ends the process when it
- * installs the update, so what is left to do happens at the next start. Call it on the main thread.
+ * Tells whether GitHub has a newer version of this app, when asked to. It neither downloads nor installs one: Play Protect
+ * blocked 2.0.2, which did, as an app that installs others.
  */
 class UpdateFlow(
-    private val dir: File,
-    private val saved: SharedPreferences,
-    private val phone: Phone,
-    private val packageName: String,
+    val installed: String,
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher = Dispatchers.IO,
-    private val check: () -> UpdateCheck = { UpdateCheck() },
-    private val downloader: (Update, File) -> Downloader = { update, part -> Downloader(update, part) },
+    private val connect: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection },
 ) {
-    private val current = MutableStateFlow(UpdateState())
-    val state: StateFlow<UpdateState> = current.asStateFlow()
-    private var job: Job? = null
-    @Volatile private var active: Fetcher? = null
+    private val current = MutableStateFlow<UpdateStep>(UpdateStep.Idle)
+    val step: StateFlow<UpdateStep> = current.asStateFlow()
 
-    init {
-        scope.launch {
-            val version = withContext(io) { me().versionName.also(::tidy) }
-            val fresh = saved.getString(INSTALLING, null) == version
-            if (fresh) saved.edit { remove(INSTALLING) }
-            current.update { it.copy(installed = version, step = if (fresh && it.step == UpdateStep.Idle) UpdateStep.Updated else it.step) }
+    /** On the main thread. */
+    fun check() {
+        if (current.value == UpdateStep.Checking) return
+        current.value = UpdateStep.Checking
+        scope.launch { current.value = withContext(io) { ask() } }
+    }
+
+    private fun ask(): UpdateStep = try {
+        val connection = connect(URL(LATEST))
+        try {
+            connection.connectTimeout = TIMEOUT_MS
+            connection.readTimeout = TIMEOUT_MS
+            // Android's own names the phone's model and build.
+            connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10; K)")
+            when (connection.responseCode) {
+                HttpURLConnection.HTTP_OK -> updateIn(connection.inputStream.use { it.upTo(MAX_ANSWER) }.decodeToString(), installed)
+                403, 429 -> UpdateStep.Limited
+                else -> UpdateStep.Unclear
+            }
+        } finally {
+            connection.disconnect()
         }
+    } catch (_: IOException) {
+        UpdateStep.Offline
     }
 
-    private fun me() = checkNotNull(phone.installed(packageName))
-
-    /** Only what is newer than [installed] can still be of use. */
-    private fun tidy(installed: String) {
-        dir.listFiles()?.filter { compareVersions(it.nameWithoutExtension, installed) <= 0 }?.forEach { it.delete() }
-    }
-
-    /** Looks for a newer version, downloads and checks it and asks for its installation. Goes on with one found before. */
-    fun start() {
-        if (job?.isActive == true) return
-        job = scope.launch {
-            val step = withContext(io) { fetch() }
-            current.update { it.copy(step = step, installNow = step is UpdateStep.Ready) }
-        }
-    }
-
-    private suspend fun fetch(): UpdateStep = try {
-        val update = current.value.update ?: look()
-        if (update == null) UpdateStep.Newest else UpdateStep.Ready(download(update))
-    } catch (e: DownloadException) {
-        val update = current.value.update
-        val more = e.problem == Problem.CONNECTION || e.problem == Problem.NO_SPACE
-        if (update != null && !more) {
-            delete()
-            current.update { it.copy(update = null) }
-        }
-        UpdateStep.Failed(e.problem, if (update != null && more) partOf(update).length() else 0)
-    }
-
-    private fun look(): Update? {
-        current.update { it.copy(step = UpdateStep.Checking) }
-        val found = check().also { active = it }.run(me().versionName)
-        current.update { it.copy(update = found) }
-        return found
-    }
-
-    private suspend fun download(update: Update): File {
-        val part = partOf(update)
-        val apk = File(dir, "${update.versionName}.apk")
-        dir.mkdirs()
-        dir.listFiles()?.filter { it != part && it != apk }?.forEach { it.delete() }
-        if (!apk.isFile) {
-            // Once for the file and once for Android's copy while it installs.
-            if (dir.usableSpace < 2 * update.size - part.length()) throw DownloadException(Problem.NO_SPACE)
-            current.update { it.copy(step = UpdateStep.Downloading(part.length())) }
-            val from = downloader(update, part).also { active = it }
-            from.run { arrived -> current.update { it.copy(step = UpdateStep.Downloading(arrived)) } }
-        }
-        current.update { it.copy(step = UpdateStep.Verifying) }
-        val file = if (apk.isFile) apk else part
-        problemOf(file, update, me(), phone)?.let { throw DownloadException(it) }
-        if (file == part && !part.renameTo(apk)) throw DownloadException(Problem.NO_SPACE)
-        return apk
-    }
-
-    /** Stops and throws away what has arrived. */
-    fun cancel() {
-        val running = job ?: return
-        scope.launch {
-            // First the job, or it would take the closed connection for a broken one and try again.
-            running.cancel()
-            withContext(io) { active?.close() }
-            running.join()
-            withContext(io) { delete() }
-            current.update { it.copy(step = UpdateStep.Idle, update = null, installNow = false) }
-        }
-    }
-
-    /** To be called just before Android's installer opens. */
-    fun installStarting() {
-        saved.edit(commit = true) { putString(INSTALLING, current.value.update?.versionName) }
-        current.update { it.copy(installNow = false) }
-    }
-
-    /** The installation was not started after all. */
-    fun installPostponed() = current.update { it.copy(installNow = false) }
-
-    private fun partOf(update: Update) = File(dir, "${update.versionName}.part")
-
-    private fun delete() {
-        dir.listFiles()?.forEach { it.delete() }
-    }
-
-    private companion object {
-        const val INSTALLING = "update_installing"
+    companion object {
+        /** Leaves out drafts and pre-releases. */
+        const val LATEST = "https://api.github.com/repos/shuili1013/Pamogug/releases/latest"
+        private const val TIMEOUT_MS = 20_000
+        private const val MAX_ANSWER = 1_000_000
     }
 }

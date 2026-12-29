@@ -1,5 +1,15 @@
 # 變更紀錄 / Changelog
 
+## 2.0.3（2026-12-30）
+
+**變更**
+
+- 「檢查更新」只告訴你有沒有新版，並打開 GitHub 的下載頁，不再自己下載和安裝。Google Play Protect 會擋下 2.0.2，2.0.1 不會。
+
+**Changed**
+
+- "Check for updates" only tells whether there is a new version and opens its download page on GitHub. It no longer downloads and installs by itself. Google Play Protect blocks 2.0.2 but not 2.0.1.
+
 ## 2.0.2（2026-12-30）
 
 **新增**

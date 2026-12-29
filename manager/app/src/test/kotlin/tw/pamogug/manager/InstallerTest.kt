@@ -63,7 +63,7 @@ class InstallerTest {
         assertEquals(0, intent.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
     }
 
-    @Test fun `MicroG or an update is installed without naming Play`() {
+    @Test fun `MicroG is installed without naming Play`() {
         val intent = installer.installIntent(Uri.parse("content://a/b"), ComponentName("a", "b"), asPlayStore = false)
         assertEquals(false, intent.hasExtra(Intent.EXTRA_INSTALLER_PACKAGE_NAME))
         assertEquals(false, intent.hasExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE))

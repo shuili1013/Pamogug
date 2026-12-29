@@ -61,16 +61,14 @@ fun HomeScreen(flow: PatchFlow, microg: MicrogFlow, update: UpdateFlow, installe
     val state by flow.state.collectAsStateWithLifecycle()
     val run by flow.run.collectAsStateWithLifecycle()
     val microgState by microg.state.collectAsStateWithLifecycle()
-    val updateState by update.state.collectAsStateWithLifecycle()
-    // Installing an update ends the process, and patching with it.
-    val updatable = run !is PatchState.Running && !state.starting
+    val updateStep by update.step.collectAsStateWithLifecycle()
     Page {
         Head(Modifier.padding(top = 16.dp, bottom = 16.dp)) {
             SourceLink()
-            UpdateButton(update, updateState, updatable)
+            UpdateButton(update, updateStep)
         }
         Main(state, run, open)
-        if (updateState.step != UpdateStep.Idle) UpdateBlock(update, updateState, withMaps = state.installed != null, enabled = updatable)
+        if (updateStep != UpdateStep.Idle) UpdateBlock(updateStep)
         state.installed?.let { InstalledMaps(it, state, open) }
         if (microgState.present?.installable == true) Block {
             Entry(R.drawable.ic_account, stringResource(R.string.microg_title), stringResource(R.string.microg_why))

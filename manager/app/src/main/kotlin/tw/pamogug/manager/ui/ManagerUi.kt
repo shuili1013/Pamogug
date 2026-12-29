@@ -75,8 +75,6 @@ fun ManagerUi(graph: Graph, opened: Boolean, onOpened: () -> Unit) {
         var linksChanged by remember { mutableIntStateOf(0) }
         val checks = rememberChecks(graph.health, state, microg.present, linksChanged)
         MicrogInstall(graph.microg, microg, graph.installer)
-        val update by graph.update.state.collectAsStateWithLifecycle()
-        UpdateInstall(graph.update, update, graph.installer)
         LaunchedEffect(opened) {
             if (opened) {
                 path = listOf(Screen.HOME, Screen.FILE)

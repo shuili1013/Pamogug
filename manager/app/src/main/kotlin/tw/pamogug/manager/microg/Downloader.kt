@@ -22,28 +22,18 @@ enum class Problem {
     CORRUPT,
     /** The pinned file, but not the app, version or signer that was expected. */
     WRONG_APP,
-
-    // Only of this app's own updates:
-    /** GitHub could not be asked for the newest version. */
-    OFFLINE,
-    /** GitHub answers no more questions from this address for a while. */
-    LIMITED,
-    /** What GitHub says about the newest version is not what a release of this app looks like. */
-    ANSWER,
-    /** The right app and version, but this one was signed by somebody else. */
-    SIGNER,
 }
 
 class DownloadException(val problem: Problem, cause: Throwable? = null) : Exception(problem.name, cause)
 
-/** A file to fetch. */
-interface Download {
-    val url: String
-    val size: Long
-}
-
-/** Connects over HTTPS alone, also wherever it is sent on to. */
-abstract class Fetcher(private val timeoutMs: Int, private val connect: (URL) -> HttpURLConnection) {
+/** Fetches one [Release] into [part] and goes on where an earlier attempt stopped. Runs on the calling thread. */
+class Downloader(
+    private val release: Release,
+    private val part: File,
+    private val retryDelayMs: Long = 2000,
+    private val timeoutMs: Int = 20_000,
+    private val connect: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection },
+) {
     @Volatile private var open: HttpURLConnection? = null
     @Volatile private var closed = false
 
@@ -53,48 +43,6 @@ abstract class Fetcher(private val timeoutMs: Int, private val connect: (URL) ->
         open?.disconnect()
     }
 
-    protected fun disconnect() {
-        open?.disconnect()
-        open = null
-    }
-
-    /** Java follows redirects from HTTPS to HTTPS by itself, but would not tell of a refused one. */
-    protected fun follow(from: String, have: Long = 0): HttpURLConnection {
-        var url = URL(from)
-        repeat(REDIRECTS) {
-            if (url.protocol != "https") throw DownloadException(Problem.INSECURE)
-            val connection = connect(url)
-            open = connection
-            if (closed) throw IOException("Closed")
-            connection.instanceFollowRedirects = false
-            connection.connectTimeout = timeoutMs
-            connection.readTimeout = timeoutMs
-            // Android's own names the phone's model and build.
-            connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10; K)")
-            connection.setRequestProperty("Accept-Encoding", "identity")
-            if (have > 0) connection.setRequestProperty("Range", "bytes=$have-")
-            if (connection.responseCode !in REDIRECT_CODES) return connection
-            val location = connection.getHeaderField("Location") ?: throw DownloadException(Problem.REFUSED)
-            connection.disconnect()
-            url = URL(url, location)
-        }
-        throw DownloadException(Problem.REFUSED)
-    }
-
-    private companion object {
-        const val REDIRECTS = 6
-        val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
-    }
-}
-
-/** Fetches one [Download] into [part] and goes on where an earlier attempt stopped. Runs on the calling thread. */
-class Downloader(
-    private val release: Download,
-    private val part: File,
-    private val retryDelayMs: Long = 2000,
-    timeoutMs: Int = 20_000,
-    connect: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection },
-) : Fetcher(timeoutMs, connect) {
     /** Returns when [part] has the full size; what it holds is for [verify] to judge. */
     suspend fun run(progress: (Long) -> Unit) {
         var failures = 0
@@ -109,7 +57,8 @@ class Downloader(
                 if (failures >= ATTEMPTS) throw DownloadException(Problem.CONNECTION, e)
                 delay(retryDelayMs * failures)
             } finally {
-                disconnect()
+                open?.disconnect()
+                open = null
             }
         }
         if (part.length() > release.size) throw DownloadException(Problem.CORRUPT)
@@ -117,7 +66,7 @@ class Downloader(
 
     private suspend fun attempt(progress: (Long) -> Unit) {
         val have = part.length()
-        val connection = follow(release.url, have)
+        val connection = follow(have)
         val resumed = when (val code = connection.responseCode) {
             HttpURLConnection.HTTP_OK -> false
             HttpURLConnection.HTTP_PARTIAL -> connection.getHeaderField("Content-Range").orEmpty().startsWith("bytes $have-")
@@ -146,7 +95,32 @@ class Downloader(
         context.ensureActive()
     }
 
+    /** Java follows redirects from HTTPS to HTTPS by itself, but would not tell of a refused one. */
+    private fun follow(have: Long): HttpURLConnection {
+        var url = URL(release.url)
+        repeat(REDIRECTS) {
+            if (url.protocol != "https") throw DownloadException(Problem.INSECURE)
+            val connection = connect(url)
+            open = connection
+            if (closed) throw IOException("Closed")
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = timeoutMs
+            connection.readTimeout = timeoutMs
+            // Android's own names the phone's model and build.
+            connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10; K)")
+            connection.setRequestProperty("Accept-Encoding", "identity")
+            if (have > 0) connection.setRequestProperty("Range", "bytes=$have-")
+            if (connection.responseCode !in REDIRECT_CODES) return connection
+            val location = connection.getHeaderField("Location") ?: throw DownloadException(Problem.REFUSED)
+            connection.disconnect()
+            url = URL(url, location)
+        }
+        throw DownloadException(Problem.REFUSED)
+    }
+
     private companion object {
         const val ATTEMPTS = 4
+        const val REDIRECTS = 6
+        val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
     }
 }
