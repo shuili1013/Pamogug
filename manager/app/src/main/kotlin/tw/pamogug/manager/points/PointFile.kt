@@ -73,7 +73,9 @@ class PointFile private constructor(val bytes: ByteArray, val made: String, priv
     }
 }
 
-/** All of it, or an [IOException] as soon as there is more than [most]. */
+internal class TooLargeException : IOException("Too large")
+
+/** All of it, or a [TooLargeException] as soon as there is more than [most]. */
 internal fun InputStream.upTo(most: Int): ByteArray {
     val out = ByteArrayOutputStream()
     val buffer = ByteArray(1 shl 14)
@@ -81,6 +83,6 @@ internal fun InputStream.upTo(most: Int): ByteArray {
         val n = read(buffer)
         if (n < 0) return out.toByteArray()
         out.write(buffer, 0, n)
-        if (out.size() > most) throw IOException("Too large")
+        if (out.size() > most) throw TooLargeException()
     }
 }
