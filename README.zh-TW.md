@@ -93,7 +93,9 @@ v2 可直接從 [GitHub Releases](https://github.com/shuili1013/Pamogug/releases
 1. 到 [Releases](https://github.com/shuili1013/Pamogug/releases) 下載 v2 的 `Pamogug-[版本].apk`。
 2. 開啟 APK 並安裝。Android 若要求允許瀏覽器或檔案管理員「安裝不明應用程式」，依畫面指示開啟權限後再試一次。
 
-如果之前用 Morphe Manager 安裝過 v1.0.3 或更早的版本，請先看[從舊版升級](#從舊版升級)，避免遺失地圖資料。
+安裝時，Google Play Protect 可能會說沒檢查過這個 App，並建議掃描。按「**掃描應用程式**」，掃描後再按「**安裝**」。
+
+如果之前安裝過 v2.0.2 或更早的版本，請先看[從舊版升級](#從舊版升級)，避免遺失地圖資料。
 
 ### 2. 安裝 MicroG
 
@@ -158,6 +160,21 @@ adb shell pm set-app-links --package org.ungoogled.android.apps.maps.microg STAT
 安裝完成後，記得[備份簽署金鑰](#更新)。如果日後遺失金鑰，可能無法直接更新地圖，只能解除安裝後重新安裝。
 
 ## 從舊版升級
+
+### 從 v2.0.0、v2.0.1、v2.0.2 升級
+
+這三個版本的包名 `tw.pamogug.manager` 被 Google Play Protect 標記為有害 App，現在會被擋下。v2.0.3 起改用新的包名 `tw.pamogug.app`。Android 會把它當成另一個 App，所以不會蓋過舊版，兩個 Pamogug 會同時出現。
+
+1. 在舊的 Pamogug 開啟「**設定**」→「**進階**」→「**簽署金鑰**」→「**備份**」，建立備份檔。**先不要移除舊的 Pamogug。**
+2. 安裝新的 Pamogug。版本寫 2.0.3 或更新的才是新的。
+3. 在新的 Pamogug 開啟「**簽署金鑰**」→「**匯入**」，選擇剛才的備份檔並輸入密碼。
+4. 重新選擇車種、提示和提示音。測速照相和科技執法預設是關閉的。
+5. 依[修補並安裝地圖](#3-修補並安裝地圖)的步驟，再修補並安裝一次地圖。沒做這一步，地圖讀不到新的 Pamogug。
+6. 確認地圖和提示都正常後，再移除舊的 Pamogug。
+
+不想保留地圖資料的話，也可以把舊的 Pamogug 和修補版地圖都移除，再當作第一次安裝。離線地圖、地圖設定和登入狀態會清除；MicroG 不用移除。
+
+### 從 v1.0.3 或更早的版本升級
 
 v1.0.3 及更早的版本使用 Morphe Manager 修補，簽署金鑰也存在 Morphe Manager 裡。想保留既有地圖資料，升級時必須使用原來的金鑰。
 

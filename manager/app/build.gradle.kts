@@ -10,7 +10,7 @@ android {
     namespace = "tw.pamogug.manager"
     compileSdk = 37
     defaultConfig {
-        applicationId = "tw.pamogug.manager"
+        applicationId = "tw.pamogug.app"
         minSdk = 32
         targetSdk = 36
         versionCode = 20003

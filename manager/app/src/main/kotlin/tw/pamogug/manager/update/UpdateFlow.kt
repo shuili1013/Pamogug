@@ -55,8 +55,7 @@ fun updateIn(answer: String, installed: String): UpdateStep = try {
 }
 
 /**
- * Tells whether GitHub has a newer version of this app, when asked to. It neither downloads nor installs one: Play Protect
- * blocked 2.0.2, which did, as an app that installs others.
+ * Tells whether GitHub has a newer version of this app, when asked to. It neither downloads nor installs one.
  */
 class UpdateFlow(
     val installed: String,

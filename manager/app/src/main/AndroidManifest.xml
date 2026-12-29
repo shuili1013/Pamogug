@@ -82,7 +82,7 @@
         <!-- Read by the patched Maps; holds nothing private and refuses every write. -->
         <provider
             android:name=".settings.SettingsProvider"
-            android:authorities="tw.pamogug.manager.settings"
+            android:authorities="tw.pamogug.app.settings"
             android:exported="true" />
 
         <service
