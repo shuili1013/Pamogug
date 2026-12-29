@@ -13,6 +13,7 @@ import tw.pamogug.manager.install.AndroidPhone
 import tw.pamogug.manager.install.Installer
 import tw.pamogug.manager.microg.MicrogFlow
 import tw.pamogug.manager.points.PointStore
+import tw.pamogug.manager.report.ReportDesk
 import tw.pamogug.manager.settings.AppearanceStore
 import tw.pamogug.manager.settings.SettingsStore
 import tw.pamogug.manager.shizuku.ShizukuShell
@@ -26,6 +27,7 @@ class Graph(context: Context) {
     val installer by lazy { Installer(context) }
     val settings by lazy { SettingsStore(context) }
     val points by lazy { PointStore(context) }
+    val reports by lazy { ReportDesk(context) }
     val appearance by lazy { AppearanceStore(context) }
     val keys by lazy { KeyBackup(context) }
     val health by lazy { HealthProbe(context, phone) }

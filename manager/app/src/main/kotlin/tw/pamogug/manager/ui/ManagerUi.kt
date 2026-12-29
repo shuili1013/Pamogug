@@ -48,6 +48,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tw.pamogug.manager.Graph
 import tw.pamogug.manager.R
 import tw.pamogug.manager.health.Status
+import tw.pamogug.manager.map.MapScreen
+import tw.pamogug.manager.report.MyReportsScreen
+import tw.pamogug.manager.report.ReportScreen
 
 enum class Screen(@param:StringRes val title: Int?) {
     HOME(null),
@@ -60,6 +63,9 @@ enum class Screen(@param:StringRes val title: Int?) {
     ABOUT(R.string.about_title),
     LICENCE(R.string.about_licence_title),
     NOTICE(R.string.about_notice_title),
+    MAP(R.string.map_title),
+    REPORT(R.string.report_title),
+    REPORTS(R.string.reports_title),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -137,6 +143,9 @@ fun ManagerUi(graph: Graph, opened: Boolean, onOpened: () -> Unit) {
                         Screen.ABOUT -> AboutScreen(open)
                         Screen.LICENCE -> DocumentScreen("LICENSE", reflow = true)
                         Screen.NOTICE -> DocumentScreen("NOTICE", reflow = false)
+                        Screen.MAP -> MapScreen(graph, open)
+                        Screen.REPORT -> ReportScreen(graph.reports, back)
+                        Screen.REPORTS -> MyReportsScreen(graph.reports, open)
                     }
                 }
             }
