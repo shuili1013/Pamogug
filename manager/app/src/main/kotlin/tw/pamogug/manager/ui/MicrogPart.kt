@@ -25,6 +25,7 @@ import tw.pamogug.manager.microg.MicrogStep
 import tw.pamogug.manager.microg.Problem
 import tw.pamogug.manager.microg.installable
 import tw.pamogug.manager.microg.megabytes
+import java.io.File
 
 /** What can be done about MicroG as it is: the download with its progress, replacing another one, signing in. [compact] leaves out the way round. */
 @Composable
@@ -61,17 +62,7 @@ fun ColumnScope.MicrogActions(flow: MicrogFlow, state: MicrogState, installer: I
                 Note(stringResource(R.string.microg_verifying))
                 Progress(null)
             }
-            is MicrogStep.Failed -> StatusLine(
-                Status.PROBLEM,
-                when (step.problem) {
-                    Problem.NO_SPACE -> stringResource(R.string.microg_no_space, 2 * MICROG.megabytes)
-                    Problem.CONNECTION -> stringResource(R.string.microg_connection)
-                    Problem.INSECURE -> stringResource(R.string.microg_insecure)
-                    Problem.REFUSED -> stringResource(R.string.microg_refused)
-                    Problem.CORRUPT -> stringResource(R.string.microg_corrupt)
-                    Problem.WRONG_APP -> stringResource(R.string.microg_wrong_app)
-                },
-            )
+            is MicrogStep.Failed -> StatusLine(Status.PROBLEM, problemText(step.problem, 2 * MICROG.megabytes))
             else -> {}
         }
         if (step !is MicrogStep.Downloading && step != MicrogStep.Verifying) {
@@ -97,35 +88,58 @@ fun ColumnScope.MicrogActions(flow: MicrogFlow, state: MicrogState, installer: I
     }
 }
 
-/** Once per app, not per screen: opens Android's installer when a download is ready, then offers the sign-in. */
+/** What went wrong with a download, of MicroG or of this app. */
 @Composable
-fun MicrogInstall(flow: MicrogFlow, state: MicrogState, installer: Installer) {
+fun problemText(problem: Problem, neededMegabytes: Int) = when (problem) {
+    Problem.NO_SPACE -> stringResource(R.string.microg_no_space, neededMegabytes)
+    Problem.CONNECTION -> stringResource(R.string.microg_connection)
+    Problem.INSECURE -> stringResource(R.string.microg_insecure)
+    Problem.REFUSED -> stringResource(R.string.microg_refused)
+    Problem.CORRUPT -> stringResource(R.string.microg_corrupt)
+    Problem.WRONG_APP -> stringResource(R.string.microg_wrong_app)
+    Problem.OFFLINE -> stringResource(R.string.update_offline)
+    Problem.LIMITED -> stringResource(R.string.update_limited)
+    Problem.ANSWER -> stringResource(R.string.update_answer)
+    Problem.SIGNER -> stringResource(R.string.update_signer)
+}
+
+/** Opens Android's installer for [apk] once [now] is set, after asking for the permission to install if that is missing. */
+@Composable
+fun InstallWhen(
+    now: Boolean, apk: File?, installer: Installer, starting: () -> Unit, postponed: () -> Unit, missing: () -> Unit = {}, returned: () -> Unit = {},
+) {
     val context = LocalContext.current
     var allowing by rememberSaveable { mutableStateOf(false) }
-    val result = rememberLauncherForActivityResult(StartActivityForResult()) { flow.refresh() }
+    val result = rememberLauncherForActivityResult(StartActivityForResult()) { returned() }
     val install = {
-        val ready = state.step as? MicrogStep.Ready
         val component = installer.systemInstaller()
-        if (ready != null && component != null) {
-            flow.installStarting()
+        if (component == null) missing() else if (apk != null) {
+            starting()
             try {
-                result.launch(installer.installIntent(installer.uriOf(ready.apk), component, asPlayStore = false))
+                result.launch(installer.installIntent(installer.uriOf(apk), component, asPlayStore = false))
             } catch (e: ActivityNotFoundException) {
                 context.open()
             }
         }
     }
     val permission = rememberLauncherForActivityResult(StartActivityForResult()) { if (installer.allowed()) install() }
-    LaunchedEffect(state.installNow) {
-        if (!state.installNow) return@LaunchedEffect
+    LaunchedEffect(now) {
+        if (!now) return@LaunchedEffect
         if (installer.allowed()) install() else {
-            flow.installPostponed()
+            postponed()
             allowing = true
         }
     }
     if (allowing) Confirm(R.string.allow_title, R.string.allow_text, R.string.allow_open, { allowing = false }) {
         permission.launch(installer.allowIntent())
     }
+}
+
+/** Once per app, not per screen: opens Android's installer when a download is ready, then offers the sign-in. */
+@Composable
+fun MicrogInstall(flow: MicrogFlow, state: MicrogState, installer: Installer) {
+    val context = LocalContext.current
+    InstallWhen(state.installNow, (state.step as? MicrogStep.Ready)?.apk, installer, flow::installStarting, flow::installPostponed, returned = flow::refresh)
     if (state.justInstalled) Confirm(R.string.microg_done_title, R.string.microg_done_text, R.string.microg_done_confirm, flow::signInSeen, R.string.microg_done_later) {
         context.openMicrog(MICROG.packageName)
     }

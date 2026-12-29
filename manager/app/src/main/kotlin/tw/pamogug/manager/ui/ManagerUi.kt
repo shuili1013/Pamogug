@@ -75,6 +75,8 @@ fun ManagerUi(graph: Graph, opened: Boolean, onOpened: () -> Unit) {
         var linksChanged by remember { mutableIntStateOf(0) }
         val checks = rememberChecks(graph.health, state, microg.present, linksChanged)
         MicrogInstall(graph.microg, microg, graph.installer)
+        val update by graph.update.state.collectAsStateWithLifecycle()
+        UpdateInstall(graph.update, update, graph.installer)
         LaunchedEffect(opened) {
             if (opened) {
                 path = listOf(Screen.HOME, Screen.FILE)
@@ -127,7 +129,7 @@ fun ManagerUi(graph: Graph, opened: Boolean, onOpened: () -> Unit) {
                 val screen = shown.last()
                 kept.SaveableStateProvider(screen.name) {
                     when (screen) {
-                        Screen.HOME -> HomeScreen(graph.flow, graph.microg, graph.installer, open)
+                        Screen.HOME -> HomeScreen(graph.flow, graph.microg, graph.update, graph.installer, open)
                         Screen.FILE -> FileScreen(graph.flow, onStarted = { path = listOf(Screen.HOME, Screen.RUN) })
                         Screen.RUN -> RunScreen(graph.flow, graph.installer, open)
                         Screen.HEALTH -> HealthScreen(checks, graph, onLinksChanged = { linksChanged++ }, onPatch = { open(Screen.FILE) }, onInstall = { open(Screen.RUN) }, hasOutput = state.output != null)

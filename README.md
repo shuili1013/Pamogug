@@ -15,7 +15,7 @@ Formerly **Maps-AA-AnyMode-Morphe**, renamed Pamogug as of 27 December 2026.
 - With v2 you do not install Morphe Manager or KingInstaller separately. You patch and install right in Pamogug.
 - For now, the alerts for speed cameras, average-speed zones and technology enforcement only have data for Taiwan.
 
-**[Download Pamogug v2.0.1](https://github.com/shuili1013/Pamogug/releases)** · [Installation](#installation) · [Known limits](#known-limits)
+**[Download Pamogug v2.0.2](https://github.com/shuili1013/Pamogug/releases)** · [Installation](#installation) · [Known limits](#known-limits)
 
 The old version [v1.0.3](https://github.com/shuili1013/Pamogug/releases/tag/v1.0.3) is for Google Maps 26.44, is patched with Morphe Manager, and does not have the speed and enforcement alerts of v2. Its description and source code are kept in [archive/v1.0.3](archive/v1.0.3/README.md).
 
@@ -25,7 +25,7 @@ Unless noted otherwise, everything below is about v2.
 > - Pamogug is an independent project. It is not affiliated with Google and not endorsed by Google.
 > - This project does not provide any Google APK. Download the APKM of the supported Google Maps version yourself from APKMirror.
 > - The position, direction and speed limit of an enforcement point may be wrong. The signs, markings, signals and speed limits on the road decide.
-> - Some features are still experimental. Earlier test versions were used on real roads; v2.0.0 was tested with simulated drives, and what is new in v2.0.1 so far only on an emulator. Try it while parked before you ride or drive, see [What has been tested](#what-has-been-tested). This software comes without any warranty.
+> - Some features are still experimental. Earlier test versions were used on real roads; v2.0.0 was tested with simulated drives, and what is new in v2.0.1 and v2.0.2 so far only on an emulator. Try it while parked before you ride or drive, see [What has been tested](#what-has-been-tested). This software comes without any warranty.
 
 ## Features
 
@@ -188,7 +188,7 @@ Below "Alerts" on the settings page you can see the number of enforcement points
 
 Before updating, we recommend to **back up the signing key**: open **Settings** → **Advanced** → **Signing key** → **Back up**, set a password and tap **Create a backup file**. Keep a copy somewhere other than the phone, and keep the password safe. If you forget it, the backup cannot be restored.
 
-- **Updating Pamogug**: it does not check for updates by itself yet. Download the new version from [Releases](https://github.com/shuili1013/Pamogug/releases) and install it over the old one.
+- **Updating Pamogug**: tap **Check for updates** on the home page. A new version is downloaded, and Android then asks whether to install it. You can also download it from [Releases](https://github.com/shuili1013/Pamogug/releases) and install it over the old one.
 - **Updating Google Maps**: each version of Pamogug only supports one given version of Google Maps. Once a new Pamogug supports a newer one, download that APKM and tap **Update** or **Patch again** on the home page.
 - **Updating the enforcement data**: the data is released with Pamogug. After updating Pamogug, just open Maps once. You do not need to patch again. If you are navigating, Maps waits until the navigation ends before it takes the new data.
 - Pamogug does not download new enforcement data by itself yet. The data in this version was compiled on 2026-12-27.
@@ -200,7 +200,7 @@ To keep the patched Maps of a certain version, use **Save APK** after patching.
 
 "Simulated" in the table below means an Android emulator, or simulated driving positions played on a real phone. It does not mean a test on a real road.
 
-**Before its release, v2.0.0 was tested with motorcycle navigation in a simulated drive on a real phone and a car screen connected by cable.** The alerts for speed cameras, technology enforcement, average-speed zones and speeding all worked, and nothing crashed. Earlier test versions were used on real roads, v2.0.0 itself not yet. What is new in v2.0.1 (where the speed stands on the car screen, limits of the slow lane, points reported by users) was only tested on an emulator, on its phone and Android Auto screens. Some of the other records for the real phone and car screen below come from earlier test versions.
+**Before its release, v2.0.0 was tested with motorcycle navigation in a simulated drive on a real phone and a car screen connected by cable.** The alerts for speed cameras, technology enforcement, average-speed zones and speeding all worked, and nothing crashed. Earlier test versions were used on real roads, v2.0.0 itself not yet. What is new in v2.0.1 (where the speed stands on the car screen, limits of the slow lane, points reported by users) was only tested on an emulator, on its phone and Android Auto screens, and so was the update button of v2.0.2. Some of the other records for the real phone and car screen below come from earlier test versions.
 
 | Item | Real phone (Galaxy S25, Android 16) | Real car screen | Emulator |
 |---|---|---|---|
@@ -300,7 +300,7 @@ Please do not. The patched APK still contains Google's software. Let them downlo
 
 ## Privacy
 
-- **Pamogug** does not collect user data. It only goes online when you download MicroG through it, and then only to GitHub.
+- **Pamogug** does not collect user data. It only goes online when you download MicroG or check for updates through it, and then only to GitHub.
 - Pamogug provides the enforcement data for the patched Maps to read. This does not send data to any outside server.
 - Pamogug's four settings (kind of motorcycle, the two alert switches, speeding tone) can be read by other apps on the phone, but not changed. They contain no personal data.
 - **The patched Maps** still connects to Google's servers as usual, for example for routes and location services. Google's policies apply to that.

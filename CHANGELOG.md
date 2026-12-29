@@ -1,5 +1,15 @@
 # 變更紀錄 / Changelog
 
+## 2.0.2（2026-12-30）
+
+**新增**
+
+- 首頁的「檢查更新」：從 GitHub 下載最新版的 Pamogug，核對檔案和簽章後交給 Android 安裝。只有按下時才會連線。
+
+**Added**
+
+- "Check for updates" on the home page: downloads the newest Pamogug from GitHub, checks the file and its signature, and hands it to Android to install. It only goes online when tapped.
+
 ## 2.0.1（2026-12-28）
 
 **修正**

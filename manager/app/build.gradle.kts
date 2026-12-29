@@ -13,8 +13,8 @@ android {
         applicationId = "tw.pamogug.manager"
         minSdk = 32
         targetSdk = 36
-        versionCode = 20001
-        versionName = "2.0.1"
+        versionCode = 20002
+        versionName = "2.0.2"
         ndk { abiFilters += "arm64-v8a" }
     }
     buildTypes {

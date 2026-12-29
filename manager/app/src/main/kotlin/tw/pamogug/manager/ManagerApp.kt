@@ -16,6 +16,7 @@ import tw.pamogug.manager.points.PointStore
 import tw.pamogug.manager.settings.AppearanceStore
 import tw.pamogug.manager.settings.SettingsStore
 import tw.pamogug.manager.shizuku.ShizukuShell
+import tw.pamogug.manager.update.UpdateFlow
 import tw.pamogug.runner.AndroidPatchRunner
 import tw.pamogug.runner.KeyBackup
 
@@ -32,6 +33,9 @@ class Graph(context: Context) {
     val shizuku by lazy { ShizukuShell(context) }
     val microg by lazy {
         MicrogFlow(context.filesDir.resolve("microg"), context.getSharedPreferences("flow", Context.MODE_PRIVATE), phone, scope)
+    }
+    val update by lazy {
+        UpdateFlow(context.filesDir.resolve("update"), context.getSharedPreferences("flow", Context.MODE_PRIVATE), phone, context.packageName, scope)
     }
     val flow by lazy {
         val saved = context.getSharedPreferences("flow", Context.MODE_PRIVATE)
