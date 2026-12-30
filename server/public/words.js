@@ -61,9 +61,10 @@ export function arrow(x, y, degrees, length, colour, from = 0, grows = false) {
 }
 
 /** The same on a map of the review page. */
-export function way(lat, lng, degrees, colour) {
+export const LEVELS = { surface: "平面", elevated: "高架" };
+export function way(lat, lng, degrees, colour, grows = true) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "-80 -80 160 160"); svg.setAttribute("width", 160); svg.setAttribute("height", 160);
-  svg.append(arrow(0, 0, degrees, 66, colour, 14, true));
+  svg.append(arrow(0, 0, degrees, 66, colour, 14, grows));
   return L.marker([lat, lng], { icon: L.divIcon({ html: svg, className: "", iconSize: [160, 160], iconAnchor: [80, 80] }), interactive: false, keyboard: false });
 }

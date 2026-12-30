@@ -47,8 +47,8 @@ test("from sending to the export", async () => {
   assert.equal(seen.point.limit, 50); assert.deepEqual(seen.near.map((p: any) => p.id), ["tw-bbbb"]);
   assert.equal((await act(one.id, "approve", {}, "https://evil.example")).status, 403);
   // The reviewer may change all of the point, not only what the report was about.
-  const all = { address: "  忠孝西路一段 ", items: ["speed", "red"], limit: 55, limit_slow: null, lane: null, to: [90], lat: 25.0001, lng: 121.5, gone: false };
-  for (const bad of [{ limit: 57 }, { items: [] }, { lat: null }, { address: " " }, { to: [0, 90, 180] }, { limit_slow: 60 }]) assert.equal((await act(one.id, "approve", { changed: { ...all, ...bad } })).status, 400, JSON.stringify(bad));
+  const all = { address: "  忠孝西路一段 ", items: ["speed", "red"], limit: 55, limit_slow: null, lane: null, to: [90], lat: 25.0001, lng: 121.5, level: "elevated", gone: false };
+  for (const bad of [{ limit: 57 }, { items: [] }, { lat: null }, { address: " " }, { to: [0, 90, 180] }, { limit_slow: 60 }, { level: "tunnel" }]) assert.equal((await act(one.id, "approve", { changed: { ...all, ...bad } })).status, 400, JSON.stringify(bad));
   assert.equal((await act(one.id, "approve", { changed: { ...all, extra: 1 } })).status, 200);
   assert.equal((await act(one.id, "approve")).status, 409, "only once");
   const [out] = (await get("/admin/api/export")).reports;
