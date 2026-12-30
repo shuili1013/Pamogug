@@ -1,6 +1,8 @@
 import { allowed } from "./access.ts";
 import { type Gate, household } from "./gate.ts";
 import { human } from "./human.ts";
+import { applied, decide, digest, due, open as suggestions, undo, type Mind } from "./digest.ts";
+import { taps } from "./taps.ts";
 import { MAX_PHOTO, MOST_PHOTOS, plain, toBytes, toText } from "./photo.ts";
 import { check, contact, MAX_BODY, today, whole, Wrong, type Report } from "./check.ts";
 
@@ -16,6 +18,8 @@ interface Env {
   LOOK: RateLimit;
   /** Kept at Cloudflare: npx wrangler secret put TURNSTILE_SECRET. Without it nothing can be sent. */
   TURNSTILE_SECRET?: string;
+  /** Only to put into words what was counted. Not there on this computer. */
+  AI?: Mind;
   ACCESS_TEAM: string;
   ACCESS_AUD: string;
   /** Only in .dev.vars, which is never deployed. */
@@ -26,6 +30,8 @@ interface Env {
 const MOST_WAITING = 3000;
 /** So many photos fit into the database. */
 const MOST_KEPT = 500;
+/** So many answers from Google Maps are kept. They are gone after 60 days. */
+const MOST_TAPS = 20_000;
 /** Days after the decision that photos and addresses are kept, as the privacy page says. */
 const KEEP = 30;
 const HERE = ["localhost", "127.0.0.1"];
@@ -66,6 +72,7 @@ export default {
       env.DB.prepare(`DELETE FROM photos WHERE report IN (${old})`).bind(before),
       env.DB.prepare(`UPDATE reports SET contact = NULL WHERE contact IS NOT NULL AND id IN (${old})`).bind(before),
     ]);
+    if (await due(env.DB)) await digest(env.DB, env.AI);
   },
 } satisfies ExportedHandler<Env>;
 
@@ -105,6 +112,17 @@ async function open(request: Request, env: Env, url: URL): Promise<Response> {
   if (what === "points" && id && request.method === "GET") {
     const point = await env.DB.prepare("SELECT json FROM points WHERE id = ?").bind(id).first<{ json: string }>();
     return point ? say(JSON.parse(point.json)) : no(404, "point", "沒有這個執法點");
+  }
+  // No bot check, as there is nowhere to show one inside of Google Maps. So nothing follows from them until the reviewer says so.
+  if (what === "taps" && !id && request.method === "POST") {
+    const all = taps(await read(request));
+    if (!(await env.GATE.get(env.GATE.idFromName(household(address))).take())) return no(429, "often", "送得太頻繁，請過一分鐘再試");
+    if ((await env.DB.prepare("SELECT count(*) AS n FROM taps").first<{ n: number }>())!.n >= MOST_TAPS) return no(503, "full", "資料太多，請過幾天再試");
+    // Those about a point that is not there any more are left out.
+    const done = await env.DB.prepare(`INSERT INTO taps (id, answer, point, lat, lng, heading, kind, day, app)
+      SELECT value ->> 'id', value ->> 'answer', value ->> 'point', value ->> 'lat', value ->> 'lng', value ->> 'heading', value ->> 'kind', value ->> 'day', value ->> 'app' FROM json_each(?)
+      WHERE value ->> 'point' IS NULL OR value ->> 'point' IN (SELECT id FROM points) ON CONFLICT DO NOTHING`).bind(JSON.stringify(all)).run();
+    return say({ kept: done.meta.changes }, 201);
   }
   if (what !== "reports") return no(404, "address", "沒有這個網址");
 
@@ -157,10 +175,20 @@ async function admin(request: Request, env: Env, url: URL): Promise<Response> {
   }
   const [, , , what, id, action, more] = url.pathname.split("/");
 
+  if (what === "taps") {
+    if (request.method === "GET" && !id) return say(await suggestions(env.DB));
+    if (request.method !== "POST") return no(405, "method", "不能這樣用");
+    if (request.headers.get("Origin") !== url.origin) return no(403, "origin", "只能從審核頁操作");
+    const said = await read(request) as { digest?: unknown; apply?: unknown; drop?: unknown; undo?: unknown };
+    if (id === "decide") return await decide(env.DB, said) ? say({}) : no(409, "digest", "清單已經重新整理過，請再看一次");
+    if (id === "undo") { await undo(env.DB, said.undo); return say({}); }
+    if (id === "digest") { await digest(env.DB, env.AI); return say({}); }
+    return no(404, "address", "沒有這個網址");
+  }
   if (request.method === "GET" && what === "reports" && !id) {
     const status = url.searchParams.get("status") ?? "pending";
     const { results } = await env.DB.prepare("SELECT reports.*, points.json AS now, (SELECT count(*) FROM photos WHERE report = reports.id) AS photos FROM reports LEFT JOIN points ON points.id = reports.point WHERE status = ? ORDER BY received, reports.rowid LIMIT 200").bind(status).all<Row & { now: string | null; photos: number }>();
-    const counts = await env.DB.prepare("SELECT status, count(*) AS n FROM reports GROUP BY status").all<{ status: string; n: number }>();
+    const counts = await env.DB.prepare("SELECT status, count(*) AS n FROM reports GROUP BY status UNION ALL SELECT 'taps', count(*) FROM suggestions WHERE status = 'open'").all<{ status: string; n: number }>();
     return say({ reports: results.map(r => ({ ...JSON.parse(r.body), status: r.status, received: r.received, contact: r.contact, photos: r.photos, now: r.now && JSON.parse(r.now) })), counts: Object.fromEntries(counts.results.map(c => [c.status, c.n])) });
   }
   if (request.method === "GET" && what === "reports" && id && !action) {
@@ -187,7 +215,7 @@ async function admin(request: Request, env: Env, url: URL): Promise<Response> {
     const { results } = await env.DB.prepare(
       "SELECT body, received, (SELECT changed FROM reviews WHERE report = reports.id AND action = 'approve' ORDER BY n DESC LIMIT 1) AS changed FROM reports WHERE status = 'approved' ORDER BY received, id",
     ).all<{ body: string; received: string; changed: string | null }>();
-    return say({ reports: results.map(r => ({ ...JSON.parse(r.body), received: r.received, whole: r.changed && JSON.parse(r.changed) })) });
+    return say({ reports: results.map(r => ({ ...JSON.parse(r.body), received: r.received, whole: r.changed && JSON.parse(r.changed) })), taps: await applied(env.DB) });
   }
   if (request.method === "POST" && what === "reports" && id && action) {
     // Another site must not be able to press the buttons of somebody who is signed in.

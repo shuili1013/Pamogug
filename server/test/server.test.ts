@@ -14,14 +14,14 @@ registerHooks({ resolve: (what, context, next) => what === "cloudflare:workers" 
 
 // The real Worker with a database of its own, once as on this computer and once as it is without a sign-in.
 const root = join(import.meta.dirname, ".."), wrangler = join(root, "node_modules/wrangler/bin/wrangler.js"), kept = mkdtempSync(join(tmpdir(), "reports-"));
-const at = "http://127.0.0.1:8798", shut = "http://127.0.0.1:8799", running: ChildProcess[] = [];
+const at = "http://127.0.0.1:8798", shut = "http://127.0.0.1:8795", running: ChildProcess[] = [];
 const run = (...args: string[]) => execFileSync(process.execPath, [wrangler, ...args, "--persist-to", kept], { cwd: root, stdio: "pipe", env: { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false" } });
 
 before(async () => {
   run("d1", "migrations", "apply", "DB", "--local");
   run("d1", "execute", "DB", "--local", "--command", `INSERT INTO points VALUES ('tw-aaaa', 25, 121.5, '{"id":"tw-aaaa","lat":25,"lng":121.5,"limit":50}'), ('tw-bbbb', 25.0005, 121.5, '{"id":"tw-bbbb","lat":25.0005,"lng":121.5}'), ('tw-cccc', 25.1, 121.5, '{"id":"tw-cccc","lat":25.1,"lng":121.5}')`);
-  for (const [port, admin] of [["8798", "yes"], ["8799", "no"]]) {
-    running.push(spawn(process.execPath, [wrangler, "dev", "--port", port, "--inspector-port", `${+port + 100}`, "--persist-to", admin === "yes" ? kept : join(kept, "shut"), "--var", `LOCAL_ADMIN:${admin}`, "--var", `TURNSTILE_SECRET:${admin === "yes" ? "1x0000000000000000000000000000000AA" : ""}`], { cwd: root, stdio: "ignore", env: { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false" } }));
+  for (const [port, admin] of [["8798", "yes"], ["8795", "no"]]) {
+    running.push(spawn(process.execPath, [wrangler, "dev", "--local", "--port", port, "--inspector-port", `${+port + 100}`, "--persist-to", admin === "yes" ? kept : join(kept, "shut"), "--var", `LOCAL_ADMIN:${admin}`, "--var", `TURNSTILE_SECRET:${admin === "yes" ? "1x0000000000000000000000000000000AA" : ""}`], { cwd: root, stdio: "ignore", env: { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false" } }));
   }
   for (const address of [at, shut]) for (let i = 0; ; i++) {
     try { await fetch(address); break; } catch (e) { if (i > 150) throw e; await new Promise(r => setTimeout(r, 200)); }
@@ -114,7 +114,7 @@ test("photos and an address are only for the reviewer", async () => {
 
 test("thirty days after the decision photos and addresses are gone", async () => {
   const { default: worker } = await import("../src/index.ts"), asked: [string, string][] = [];
-  const DB = { prepare: (sql: string) => ({ bind: (day: string) => asked.push([sql, day]) }), batch: async () => [] };
+  const DB = { prepare: (sql: string) => ({ bind: (day: string) => asked.push([sql, day]), first: async () => ({ day: today() }) }), batch: async () => [] };
   await worker.scheduled({} as any, { DB } as any);
   assert.deepEqual(asked.map(a => a[0].split(" ").slice(0, 2).join(" ")), ["DELETE FROM", "UPDATE reports"]);
   for (const [, day] of asked) assert.ok(Math.abs(Date.now() - Date.parse(day) - 30 * 86400e3) < 60e3);

@@ -2,7 +2,7 @@ import { LEVELS, TYPES, SORTS, itemName, KINDS, LANES, el, limits, heading, thin
 import { calm, fade } from "/report/motion.js";
 
 const $ = id => document.getElementById(id);
-const STATES = { pending: "待審", approved: "已核准", rejected: "已退回", published: "已發布" }, ACTS = { approve: "核准", reject: "退回", undo: "復原" };
+const STATES = { pending: "待審", approved: "已核准", rejected: "已退回", published: "已發布" }, ON_THE_WAY = "taps", ACTS = { approve: "核准", reject: "退回", undo: "復原" };
 const REASONS = ["看不出是哪一支", "內容不完整", "和現場不符", "已經有了"], NEW = "#d45e00", OLD = "#8430ce", OTHER = "#7a8784", SPOT = "#0a84c6";
 let state = "pending", groups = [], chosen = null, chart = null, marks = null, told = null, fading = 0;
 
@@ -64,10 +64,17 @@ function together(reports) {
   return [...found.values()].sort((a, b) => places.indexOf(a.place) - places.indexOf(b.place));
 }
 
+/** The states of what people wrote, and apart from them what was pressed inside of Google Maps. */
+function tabs(counts) {
+  $("tabs").replaceChildren(...Object.entries({ ...STATES, [ON_THE_WAY]: "行車中回報" }).map(([key, word]) => el("button", { type: "button", class: key === ON_THE_WAY && "apart", "aria-current": key === state && "true", onclick: () => { state = key; $("desk").classList.remove("open"); list().catch(wrong); } }, word, el("span", {}, `${counts[key] ?? 0}`))));
+}
+
 async function list(next = 0) {
+  if (state === ON_THE_WAY) return ways();
   const back = await ask(`reports?status=${state}`);
   groups = together(back.reports);
-  $("tabs").replaceChildren(...Object.entries(STATES).map(([key, word]) => el("button", { type: "button", "aria-current": key === state && "true", onclick: () => { state = key; $("desk").classList.remove("open"); list().catch(wrong); } }, word, el("span", {}, `${back.counts[key] ?? 0}`))));
+  if (state === ON_THE_WAY) return;
+  tabs(back.counts);
   chosen = groups[next] ?? groups.at(-1) ?? null;
   names();
   if (chosen) return show();
@@ -174,6 +181,50 @@ function draw(r, point, close) {
   if (point) dot(point.lat, point.lng, OLD).addTo(marks);
   if (r.lat != null) dot(r.lat, r.lng, NEW).addTo(told);
   $("legend").replaceChildren(...[[r.lat != null || r.to.length, NEW, "回報的"], [point, OLD, "現在的"], [close.length, OTHER, "附近的"]].filter(l => l[0]).map(([, colour, word]) => el("span", { style: `--dot:${colour}` }, word)), el("em", {}, "點地圖，街景就跳到那裡"));
+}
+
+const TAKES = { speed: "測速", red: "闖紅燈", both: "測速和闖紅燈" };
+/** What the presses inside of Google Maps come to. All that is ticked is applied at once. */
+async function ways() {
+  const [{ suggestions: all, digest }, { counts }] = await Promise.all([ask("taps"), ask("reports?status=pending")]);
+  if (state !== ON_THE_WAY) return;
+  tabs(counts); chosen = null; editing?.stop();
+  const ticked = new Set(all.filter(s => s.facts.sure).map(s => s.n));
+  const act = (path, body, after) => async e => { const all = [...$("acts").querySelectorAll("button"), e.currentTarget]; for (const b of all) b.disabled = true; try { await ask(`taps/${path}`, body); await list(); after?.(); } catch (x) { for (const b of all) b.disabled = false; wrong(x); } };
+  const anew = () => el("button", { type: "button", class: "link", onclick: act("digest", {}, () => tell("整理好了")) }, "現在整理");
+  const told = el("section", { class: "told" }, digest ? [digest.words && el("p", {}, digest.words), el("small", {}, `${day(digest.day)}整理，共 ${digest.facts.taps} 次，其中 ${digest.facts.still} 次說還在。`, digest.words && "上面的文字是 AI 寫的，次數是程式算的。")] : el("p", { class: "quiet" }, "還沒有整理過。每兩天會自動整理一次。"), anew());
+  if (!all.length) {
+    $("desk").classList.add("empty"); $("desk").classList.remove("open"); $("acts").replaceChildren(); $("facts").replaceChildren();
+    return $("list").replaceChildren(told, el("p", { class: "quiet none" }, "沒有要決定的。"));
+  }
+  const name = s => s.what === "gone" ? "可能已拆除" : "少一支", times = ({ what, facts: f }) => `${f.yes} 次${what === "gone" ? "說不在了" : "回報"}${f.no ? `，${f.no} 次說還在` : ""}，分布 ${f.days} 天`;
+  function decide() {
+    const apply = [...ticked], drop = all.map(s => s.n).filter(n => !ticked.has(n));
+    $("acts").replaceChildren(...[
+      drop.length > 0 && el("button", { type: "button", class: "plain", onclick: act("decide", { digest: digest.n, drop }, () => tell(`丟掉了 ${drop.length} 個`, false, async () => { await ask("taps/undo", { undo: drop }); await list(); })) }, `丟掉沒勾的 ${drop.length} 個`),
+      el("button", { type: "button", class: "main", disabled: !apply.length, onclick: act("decide", { digest: digest.n, apply }, () => tell(`套用了 ${apply.length} 個`, false, async () => { await ask("taps/undo", { undo: apply }); await list(); })) }, `套用勾選的 ${apply.length} 個`)].filter(Boolean));
+  }
+  function pick(s) {
+    for (const row of $("list").children) row.querySelector("button")?.toggleAttribute("aria-current", row.dataset.n === `${s.n}`);
+    const f = s.facts, at = s.now ?? f, fact = (what, is) => el("div", {}, el("dt", {}, what), el("dd", {}, is));
+    const close = s.near.map(p => ({ ...p, metres: Math.round(L.latLng(p).distanceTo([at.lat, at.lng])) })).sort((a, b) => a.metres - b.metres);
+    $("facts").replaceChildren(...[
+      el("button", { class: "back", type: "button", onclick: () => $("desk").classList.remove("open") }, "回到清單"),
+      el("div", { class: "title" }, el("p", {}, name(s)), el("h1", {}, s.now?.address ?? "新的點")),
+      el("p", { class: "change alone" }, s.what === "gone" ? "套用後標成「可能已拆除」" : "套用後加進資料，標成「網友回報」"),
+      f.mixed && el("p", { class: "careful" }, "有人說不在了，也有人說還在。"),
+      close[0] && el("p", { class: "careful" }, `${close[0].metres} 公尺外已經有一支${KINDS[close[0].kind]?.[0]}，先看看是不是同一支。`),
+      el("dl", { class: "plainly" }, fact(s.what === "gone" ? "說不在了" : "回報", `${f.yes} 次，分布 ${f.days} 天`), s.what === "gone" && fact("說還在", `${f.no} 次`), fact("最近", day(f.last)),
+        f.kinds && fact("拍什麼", Object.entries(f.kinds).map(([k, n]) => `${TAKES[k]} ${n} 次`).join("、")), f.heading != null && fact("方向", winds([f.heading])), s.now && fact("種類", KINDS[s.now.kind]?.[0] ?? s.now.kind), s.now && fact("速限", limit(s.now)), s.point && fact("編號", s.point)),
+    ].filter(Boolean));
+    $("facts").scrollTop = 0; $("desk").classList.remove("empty");
+    draw(s.now ? { lat: null, lng: null, to: [] } : { ...f, to: [f.heading] }, s.now, close);
+    street(at, s.now?.dir?.to?.[0] ?? f.heading ?? 0);
+  }
+  $("list").replaceChildren(told, ...all.map(s => el("div", { class: "tap", "data-n": s.n },
+    el("label", {}, el("input", { type: "checkbox", checked: ticked.has(s.n), "aria-label": `套用：${s.now?.address ?? "新的點"}`, onchange: e => { if (e.currentTarget.checked) ticked.add(s.n); else ticked.delete(s.n); decide(); } })),
+    el("button", { type: "button", onclick: () => { $("desk").classList.add("open"); pick(s); } }, el("b", {}, name(s)), el("span", {}, s.now?.address ?? "新的點"), el("span", {}, times(s)), s.facts.mixed && el("span", { class: "said" }, "說法不一"), el("small", {}, day(s.facts.last))))));
+  decide(); $("desk").classList.remove("empty"); pick(all[0]);
 }
 
 /** Approve, change or send back, always at the same place. */
