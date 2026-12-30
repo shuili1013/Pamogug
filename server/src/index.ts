@@ -2,7 +2,7 @@ import { allowed } from "./access.ts";
 import { type Gate, household } from "./gate.ts";
 import { human } from "./human.ts";
 import { MAX_PHOTO, MOST_PHOTOS, plain, toBytes, toText } from "./photo.ts";
-import { check, contact, MAX_BODY, today, Wrong, type Report } from "./check.ts";
+import { check, contact, MAX_BODY, today, whole, Wrong, type Report } from "./check.ts";
 
 export { Gate } from "./gate.ts";
 
@@ -182,11 +182,12 @@ async function admin(request: Request, env: Env, url: URL): Promise<Response> {
     const photo = await env.DB.prepare("SELECT jpeg FROM photos WHERE report = ? AND n = ?").bind(id, Number(more)).first<{ jpeg: string }>();
     return photo ? new Response(toBytes(photo.jpeg), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'" } }) : no(404, "photo", "沒有這張照片");
   }
+  // Where "whole" is given, that is the point; otherwise only what the report says changes.
   if (request.method === "GET" && what === "export") {
     const { results } = await env.DB.prepare(
       "SELECT body, received, (SELECT changed FROM reviews WHERE report = reports.id AND action = 'approve' ORDER BY n DESC LIMIT 1) AS changed FROM reports WHERE status = 'approved' ORDER BY received, id",
     ).all<{ body: string; received: string; changed: string | null }>();
-    return say({ reports: results.map(r => ({ ...JSON.parse(r.changed ?? r.body), received: r.received })) });
+    return say({ reports: results.map(r => ({ ...JSON.parse(r.body), received: r.received, whole: r.changed && JSON.parse(r.changed) })) });
   }
   if (request.method === "POST" && what === "reports" && id && action) {
     // Another site must not be able to press the buttons of somebody who is signed in.
@@ -199,7 +200,7 @@ async function admin(request: Request, env: Env, url: URL): Promise<Response> {
     const reason = typeof said.reason === "string" ? said.reason.trim().slice(0, 200) : "";
     if (action === "reject" && !reason) return no(400, "reason", "要寫退回的原因");
     const old: Report = JSON.parse(row.body);
-    const changed = action === "approve" && said.changed ? JSON.stringify(check({ ...old, ...said.changed, id, point: old.point, type: old.type, seen: old.seen }, Date.parse(row.received))) : null;
+    const changed = action === "approve" && said.changed ? JSON.stringify(whole(said.changed, old, Date.parse(row.received))) : null;
     // Both or neither, and only if nobody was faster.
     const done = await env.DB.batch([
       env.DB.prepare("INSERT INTO reviews (report, action, changed, reason, at) SELECT id, ?, ?, ?, ? FROM reports WHERE id = ? AND status = ?").bind(action, changed, reason || null, new Date().toISOString(), id, from),

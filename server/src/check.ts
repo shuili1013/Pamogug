@@ -21,6 +21,17 @@ const DAY = /^\d{4}-\d\d-\d\d$/;
 
 export const today = (now = Date.now()) => new Date(now + 8 * 3600_000).toISOString().slice(0, 10);
 
+/** All of a point as the reviewer wants it, whatever the report was about. */
+export type Whole = Pick<Report, "lat" | "lng" | "to" | "limit" | "limit_slow" | "lane" | "items"> & { address: string; gone: boolean };
+
+export function whole(raw: unknown, report: Report, now = Date.now()): Whole {
+  const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  // One that is missing is the one that is asked for everything.
+  const { lat, lng, to, limit, limit_slow, lane, items, note: address } = check({ ...r, id: report.id, type: "missing", seen: report.seen, note: r.address }, now);
+  if (!address) throw new Wrong("address", "要填地址或路名");
+  return { items, limit, limit_slow, lane, to, lat, lng, address, gone: r.gone === true };
+}
+
 /** An address to write back to, or null. It is kept apart from the report, which becomes public. */
 export function contact(raw: unknown): string | null {
   const said = typeof raw === "string" ? raw.trim() : "";

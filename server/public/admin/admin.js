@@ -34,6 +34,21 @@ function changes(r, now) {
   if (r.type === "position") return [["位置", null, now ? `移動 ${Math.round(L.latLng(now).distanceTo(r))} 公尺` : "新的位置"]];
   return [];
 }
+/** What the reviewer made of it, all that differs. */
+function edits(p, now) {
+  const rows = [["地址", now?.address, p.address], ["拍什麼", now && things(now.items, 0), things(p.items, 0)], ["速限", now && limit(now), limit(p)], ["方向", now && winds(now.dir?.to), winds(p.to)]].filter(([, a, b]) => a !== b).map(([what, a, b]) => [what, a ?? null, b]);
+  const far = now ? Math.round(L.latLng(now).distanceTo(p)) : 0;
+  return [...rows, ...far ? [["位置", null, `移動 ${far} 公尺`]] : [], ...p.gone ? [["狀態", null, "已經拆除"]] : []];
+}
+/** The point as it would be if the report is right. */
+function start(r, now) {
+  const p = { address: now?.address ?? "", items: now?.items ?? [], limit: now?.limit, limit_slow: now?.limit_slow, lane: now?.lane, to: now?.dir?.to ?? [], lat: now?.lat, lng: now?.lng, gone: r.type === "gone" }, all = r.type === "missing";
+  if (all || r.type === "limit") Object.assign(p, { limit: r.limit, limit_slow: r.limit_slow, lane: r.lane });
+  if (all || r.type === "kind") p.items = r.items;
+  if (all || r.type === "direction") p.to = r.to;
+  if (all || r.type === "position") Object.assign(p, { lat: r.lat, lng: r.lng });
+  return p;
+}
 const brief = (r, now) => ({ ok: "資料正確", gone: "已經拆除", missing: ["少一支", things(r.items, 0), r.limit && limit(r)].filter(Boolean).join(" · ") })[r.type] ?? changes(r, now).map(([what, a, b]) => a === null ? b : `${what} ${a} → ${b}`).join("");
 
 /** Reports of one point that say the same are looked at once. */
@@ -77,8 +92,10 @@ async function show() {
   const mine = chosen, ids = mine.rows.map(r => r.id), { report, status, point, near, same, reviews } = await ask(`reports/${ids[0]}`);
   if (mine !== chosen) return;
   // What was approved is what it was changed to.
-  const r = reviews.findLast(v => v.action === "approve")?.changed ?? report, at = r.lat != null ? r : point, metres = p => Math.round(L.latLng(p).distanceTo([at.lat, at.lng]));
-  const rows = changes(r, point), known = rows.map(c => c[0]), others = same.filter(s => !ids.includes(s.id)), close = at ? near.map(p => ({ ...p, metres: metres(p) })).sort((a, b) => a.metres - b.metres) : [];
+  const edited = reviews.findLast(v => v.action === "approve")?.changed, r = edited && status !== "pending" ? { ...report, ...edited } : report;
+  if (r !== report && point && point.lat === r.lat && point.lng === r.lng) r.lat = r.lng = null;
+  const at = r.lat != null ? r : point, metres = p => Math.round(L.latLng(p).distanceTo([at.lat, at.lng]));
+  const rows = r === report ? changes(r, point) : edits({ ...r, lat: at.lat, lng: at.lng }, point), known = rows.map(c => c[0]), others = same.filter(s => !ids.includes(s.id)), close = at ? near.map(p => ({ ...p, metres: metres(p) })).sort((a, b) => a.metres - b.metres) : [];
   const osm = p => el("a", { href: `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=19/${p.lat}/${p.lng}`, target: "_blank", rel: "noreferrer" }, `${(+p.lat).toFixed(6)}, ${(+p.lng).toFixed(6)}`);
   const fact = (what, ...is) => el("div", {}, el("dt", {}, what), el("dd", {}, ...is));
 
@@ -101,7 +118,7 @@ async function show() {
   ].flat().filter(Boolean));
   $("facts").scrollTop = 0;
   $("desk").classList.remove("empty");
-  buttons(mine, r, status);
+  buttons(mine, edited?.address !== undefined ? edited : start(report, point), status);
   if (at) draw(r, point, close);
   street(at, r.to[0] ?? point?.dir?.to?.[0] ?? 0);
 }
@@ -110,7 +127,7 @@ async function show() {
  * What Google has photographed there, looking the way the cars go. Only to look at: no position is taken from it. It does not
  * tell where one walks to, so the mark on the map is where it was opened, by a press on the map.
  */
-let seen = "", home = null, spot = null;
+let seen = "", home = null, spot = null, editing = null;
 function street(at, to) {
   const key = at ? `${at.lat},${at.lng}/${to}` : "";
   // Another report of the same place leaves it as it is.
@@ -121,9 +138,13 @@ function street(at, to) {
 }
 const view = p => el("iframe", { title: "Google 街景", allowfullscreen: true, referrerpolicy: "no-referrer", src: `https://www.google.com/maps?layer=c&cbll=${p.lat},${p.lng}&cbp=11,${home.to},0,0,0&hl=zh-TW&output=svembed` });
 function walk({ latlng }) {
+  editing?.place(latlng);
   if (!home) return;
-  spot ??= dot(latlng.lat, latlng.lng, SPOT).bindTooltip("街景在這裡打開");
-  spot.setLatLng(latlng).addTo(chart).bringToFront();
+  // While a point is edited its pin is there already.
+  if (editing) { spot?.remove(); spot = null; } else {
+    spot ??= dot(latlng.lat, latlng.lng, SPOT).bindTooltip("街景在這裡打開");
+    spot.setLatLng(latlng).addTo(chart).bringToFront();
+  }
   $("street").replaceChildren(view({ lat: latlng.lat.toFixed(6), lng: latlng.lng.toFixed(6) }), again());
 }
 function back() {
@@ -154,7 +175,8 @@ function draw(r, point, close) {
 }
 
 /** Approve, change or send back, always at the same place. */
-function buttons(mine, r, status) {
+function buttons(mine, now, status) {
+  editing?.stop();
   const many = mine.rows.length > 1 ? ` ${mine.rows.length} 筆` : "", put = (...parts) => $("acts").replaceChildren(...parts.flat().filter(Boolean));
   const button = (word, look, press) => el("button", { type: "button", class: look, onclick: press }, word);
   const act = (action, body = {}) => async () => {
@@ -166,7 +188,7 @@ function buttons(mine, r, status) {
     tell(`${ACTS[action]}了${many || "這一筆"}`, false, action !== "undo" && (async () => { for (const id of ids) await ask(`reports/${id}/undo`, {}); await list(state === "pending" ? at : 0); }));
     await list(at).catch(wrong);
   };
-  const first = () => put(button("退回", "plain", back), !["ok", "gone"].includes(r.type) && button("修改", "plain", change), button(`核准${many}`, "main", act("approve")));
+  const first = () => { editing?.stop(); put(button("退回", "plain", back), button("修改", "plain", change), button(`核准${many}`, "main", act("approve"))); chart?.invalidateSize({ pan: false }); };
   function back() {
     const why = el("input", { type: "text", maxlength: 200, placeholder: "其他原因", "aria-label": "退回的原因", oninput: () => { send.disabled = !why.value.trim(); for (const c of quick.querySelectorAll("input")) c.checked = c.value === why.value; } });
     const quick = el("div", { class: "chips" }, REASONS.map(word => el("label", {}, el("input", { type: "radio", name: "why", value: word, onchange: () => { why.value = word; send.disabled = false; } }), el("span", {}, word))));
@@ -176,9 +198,12 @@ function buttons(mine, r, status) {
     quick.querySelector("input").focus();
   }
   function change() {
-    const [inside, read] = form(r);
-    put(el("div", { class: "more" }, el("h2", {}, "改成對的再核准"), el("p", { class: "quiet" }, $("facts").querySelector("h1").textContent), inside), button("取消", "plain", first), button(`用改過的核准${many}`, "main", () => act("approve", { changed: read() })()));
-    inside.querySelector("input")?.focus();
+    const { inside, pin, put: place, read } = form(now);
+    editing = { place, stop() { pin?.remove(); editing = null; } };
+    if (chart) pin?.addTo(chart);
+    put(el("div", { class: "more" }, el("h2", {}, "改成對的再核准"), inside), button("取消", "plain", first), button(`用改過的核准${many}`, "main", () => act("approve", { changed: read() })()));
+    // On a phone the map has another height now.
+    chart?.invalidateSize({ pan: false }); if (pin) chart?.panTo(pin.getLatLng(), { animate: false });
   }
   if (status === "pending") first(); else put(status !== "published" && button("放回待審", "plain", act("undo")));
 }
@@ -190,24 +215,33 @@ async function leave(at) {
   await line.animate({ opacity: 0 }, { duration: 120, fill: "forwards" }).finished.catch(() => {});
 }
 
-/** Only what this kind of report can say. */
-function form(r) {
-  const all = r.type === "missing", box = {}, field = (name, word, value) => el("label", {}, word, box[name] = el("input", { type: "text", inputmode: "decimal", value: value ?? "" }));
+/** All of the point, as it is with what the report says put in. */
+function form(p) {
+  const box = {}, field = (name, word, value) => el("label", {}, word, box[name] = el("input", { type: "text", inputmode: "decimal", value: value ?? "" }));
   const only = keys => Object.fromEntries(keys.map(k => [k, [itemName(k, 0)]]));
   const ticks = (name, words, now) => el("div", { class: "chips" }, Object.entries(words).map(([k, w]) => el("label", {}, el("input", { type: "checkbox", name, value: k, checked: now.includes(k) }), el("span", {}, w[0]))));
   const eight = Object.fromEntries(WINDS.map((w, i) => [i * 45, w]));
-  // One that was drawn more exactly than the eight winds stays as it is.
-  for (const d of r.to) if (!(d in eight)) eight[d] = [`畫的（${wind(d)[0]} ${d}°）`];
+  // One that is more exact than the eight winds stays as it is.
+  for (const d of p.to) if (!(d in eight)) eight[d] = [`${wind(d)[0]} ${d}°`];
+  const gone = el("input", { type: "checkbox", checked: p.gone });
   const inside = el("div", { class: "change-form" },
-    (all || r.type === "kind") && Object.entries(SORTS).map(([k, items]) => [el("h3", {}, KINDS[k][0]), ticks("items", only(items), r.items)]).flat(), (all || r.type === "direction") && [el("h3", {}, "車子往哪裡開"), ticks("to", eight, r.to.map(String))],
-    (all || r.type === "limit") && el("div", { class: "row" }, field("limit", "速限", r.limit), field("limit_slow", "慢車道速限", r.limit_slow), el("label", {}, "車道", box.lane = el("select", {}, el("option", { value: "" }, "都拍"), Object.entries(LANES).map(([k, w]) => el("option", { value: k, selected: r.lane === k }, w[0]))))),
-    (all || r.type === "position") && el("div", { class: "row" }, field("lat", "緯度", r.lat), field("lng", "經度", r.lng)));
-  return [inside, () => {
-    const changed = {};
-    for (const [k, b] of Object.entries(box)) changed[k] = b.value.trim() === "" ? null : k === "lane" ? b.value : Number(b.value);
-    for (const name of ["to", "items"]) if (inside.querySelector(`[name=${name}]`)) changed[name] = [...inside.querySelectorAll(`[name=${name}]:checked`)].map(b => name === "to" ? +b.value : b.value);
-    return changed;
-  }];
+    el("label", {}, "地址或路名", box.address = el("input", { type: "text", maxlength: 200, value: p.address })),
+    Object.entries(SORTS).map(([k, items]) => [el("h3", {}, KINDS[k][0]), ticks("items", only(items), p.items)]).flat(),
+    el("h3", {}, "速限"), el("div", { class: "row" }, field("limit", "速限", p.limit), field("limit_slow", "慢車道速限", p.limit_slow), el("label", {}, "車道", box.lane = el("select", {}, el("option", { value: "" }, "都拍"), Object.entries(LANES).map(([k, w]) => el("option", { value: k, selected: p.lane === k }, w[0]))))),
+    el("h3", {}, "車子往哪裡開"), ticks("to", eight, p.to.map(String)),
+    el("h3", {}, "位置"), el("p", { class: "quiet" }, "點地圖，或拖曳橘色的點。"), el("div", { class: "row" }, field("lat", "緯度", p.lat), field("lng", "經度", p.lng)),
+    el("label", { class: "tick" }, gone, "這一支已經拆除"));
+  const pin = p.lat == null ? null : L.marker([p.lat, p.lng], { draggable: true, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: "pin", iconSize: [30, 30] }) });
+  const put = ({ lat, lng }) => { box.lat.value = (+lat).toFixed(6); box.lng.value = (+lng).toFixed(6); pin?.setLatLng([lat, lng]); };
+  pin?.on("dragend", () => { const at = pin.getLatLng(); put(at); walk({ latlng: at }); });
+  // Typed in, the pin goes there as well.
+  for (const b of [box.lat, box.lng]) b.addEventListener("change", () => { const at = [+box.lat.value, +box.lng.value]; if (at.every(Number.isFinite) && at[0] && at[1]) { pin?.setLatLng(at); chart?.panTo(at); } });
+  return { inside, pin, put, read() {
+    const number = v => v.trim() === "" ? null : Number.isNaN(Number(v)) ? v : Number(v), all = { address: box.address.value.trim(), lane: box.lane.value || null, gone: gone.checked };
+    for (const k of ["limit", "limit_slow", "lat", "lng"]) all[k] = number(box[k].value);
+    for (const name of ["to", "items"]) all[name] = [...inside.querySelectorAll(`[name=${name}]:checked`)].map(b => name === "to" ? +b.value : b.value);
+    return all;
+  } };
 }
 
 list().catch(wrong);
