@@ -1,7 +1,9 @@
 import { TYPES, ITEMS, KINDS, WINDS, LANES, el, limits, heading, things, map, dot, way, wind } from "/words.js";
 
-const $ = id => document.getElementById(id), STATES = { pending: "待審", approved: "已核准", rejected: "已退回", published: "已發布" }, ACTS = { approve: "核准", reject: "退回", undo: "復原" };
-let state = "pending", rows = [], chosen = null, chart = null;
+const $ = id => document.getElementById(id), calm = matchMedia("(prefers-reduced-motion: reduce)");
+const STATES = { pending: "待審", approved: "已核准", rejected: "已退回", published: "已發布" }, ACTS = { approve: "核准", reject: "退回", undo: "復原" };
+const REASONS = ["看不出是哪一支", "內容不完整", "和現場不符", "已經有了"], NEW = "#d45e00", OLD = "#8430ce", OTHER = "#7a8784";
+let state = "pending", groups = [], chosen = null, chart = null, marks = null, fading = 0;
 
 async function ask(path, body) {
   const answer = await fetch(`/admin/api/${path}`, body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -9,78 +11,170 @@ async function ask(path, body) {
   if (!answer.ok) throw new Error(back.message);
   return back;
 }
-const wrong = e => $("one").prepend(el("p", { class: "bad", role: "alert" }, e.message || "連不上，請重新整理。"));
 
-async function list(next) {
-  const back = await ask(`reports?status=${state}`);
-  rows = back.reports;
-  $("tabs").replaceChildren(...Object.entries(STATES).map(([key, word]) => el("button", { type: "button", "aria-current": key === state && "true", onclick: () => { state = key; list().catch(wrong); } }, `${word} ${back.counts[key] ?? 0}`)));
-  chosen = rows[next ?? 0]?.id ?? rows.at(-1)?.id ?? null;
-  $("desk").classList.remove("open");
-  names();
-  if (chosen) await show(); else { chart?.remove(); chart = null; $("one").replaceChildren(el("p", { class: "quiet" }, state === "pending" ? "沒有待審的回報。" : "這裡沒有回報。")); }
+/** Says it at the bottom for a while, with a way back if there is one. */
+function tell(text, bad, back) {
+  clearTimeout(fading);
+  $("toast").className = `toast on${bad ? " wrong" : ""}`;
+  $("toast").replaceChildren(text, back ? el("button", { type: "button", onclick: () => { $("toast").classList.remove("on"); back().catch(wrong); } }, "復原") : "");
+  fading = setTimeout(() => $("toast").classList.remove("on"), bad || back ? 8000 : 4000);
 }
-const names = () => $("list").replaceChildren(...rows.map(r => el("button", { type: "button", "aria-current": r.id === chosen && "true", onclick: () => { chosen = r.id; $("desk").classList.add("open"); names(); show().catch(wrong); } },
-  el("b", {}, TYPES[r.type][0]), el("div", { class: "quiet" }, `${r.received} · ${r.app === "web" ? "網頁" : "App " + r.app}${r.point ? " · " + r.point : ""}`), r.note && el("div", {}, r.note.slice(0, 40)))));
+const wrong = e => tell(e instanceof TypeError ? "連不上，請檢查網路再試一次。" : e.message, true);
+
+const day = date => { const days = Math.round((Date.parse(new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10)) - Date.parse(date)) / 864e5); return days <= 0 ? "今天" : days === 1 ? "昨天" : days < 7 ? `${days} 天前` : date; };
+const limit = p => p?.limit ? limits(p, 0) : "不明", winds = to => to?.length ? `往${to.map(d => wind(d)[0]).join("、")}` : "不明";
+
+/** What would change, as [what, now, then]. Then alone for a point that is new. */
+function changes(r, now) {
+  if (r.type === "missing") return [["拍什麼", null, things(r.items, 0)], ["速限", null, limit(r)], ["方向", null, winds(r.to)]];
+  if (r.type === "limit") return [["速限", limit(now), limit(r)]];
+  if (r.type === "direction") return [["方向", winds(now?.dir?.to), winds(r.to)]];
+  if (r.type === "kind") return [["拍什麼", things(now?.items, 0) || "不明", things(r.items, 0)]];
+  if (r.type === "position") return [["位置", null, now ? `移動 ${Math.round(L.latLng(now).distanceTo(r))} 公尺` : "新的位置"]];
+  return [];
+}
+const brief = (r, now) => ({ ok: "資料正確", gone: "已經拆除", missing: ["少一支", things(r.items, 0), r.limit && limit(r)].filter(Boolean).join(" · ") })[r.type] ?? changes(r, now).map(([what, a, b]) => a === null ? b : `${what} ${a} → ${b}`).join("");
+
+/** Reports of one point that say the same are looked at once. */
+function together(reports) {
+  const found = new Map();
+  for (const r of reports) {
+    const key = r.point ? JSON.stringify([r.point, r.type, r.to, r.limit, r.limit_slow, r.lane, r.items, r.lat, r.lng]) : r.id;
+    if (!found.has(key)) found.set(key, { key, rows: [], place: r.point ?? r.id });
+    found.get(key).rows.push(r);
+  }
+  // Those of one point below each other, in the order in which the first of them came.
+  const places = [...new Set([...found.values()].map(g => g.place))];
+  return [...found.values()].sort((a, b) => places.indexOf(a.place) - places.indexOf(b.place));
+}
+
+async function list(next = 0) {
+  const back = await ask(`reports?status=${state}`);
+  groups = together(back.reports);
+  $("tabs").replaceChildren(...Object.entries(STATES).map(([key, word]) => el("button", { type: "button", "aria-current": key === state && "true", onclick: () => { state = key; $("desk").classList.remove("open"); list().catch(wrong); } }, word, el("span", {}, `${back.counts[key] ?? 0}`))));
+  chosen = groups[next] ?? groups.at(-1) ?? null;
+  names();
+  if (chosen) return show();
+  $("desk").classList.add("empty"); $("desk").classList.remove("open"); $("acts").replaceChildren(); $("facts").replaceChildren();
+  $("list").replaceChildren(el("p", { class: "quiet none" }, state === "pending" ? "都看完了，沒有待審的回報。" : `沒有${STATES[state]}的回報。`));
+}
+
+function names() {
+  let place = null;
+  $("list").replaceChildren(...groups.map(g => {
+    const [r] = g.rows, same = g.place === place, note = g.rows.find(x => x.note)?.note; place = g.place;
+    return el("button", { type: "button", class: same && "same", "aria-current": g === chosen && "true", onclick: e => { chosen = g; for (const b of $("list").children) b.toggleAttribute("aria-current", b === e.currentTarget); $("desk").classList.add("open"); show().catch(wrong); } },
+      el("b", {}, brief(r, r.now), g.rows.length > 1 && el("span", { class: "many" }, `${g.rows.length} 筆`)),
+      !same && el("span", {}, r.now?.address ?? "新的點"),
+      note && el("span", { class: "said" }, note),
+      el("small", {}, day(r.received)));
+  }));
+}
 
 async function show() {
-  const { report: r, status, point, near, same, reviews, received } = await ask(`reports/${chosen}`);
-  if (r.id !== chosen) return;
-  const has = { lat: r.lat, to: r.to.length, limit: r.limit, items: r.items.length };
-  const lines = [
-    ["種類", point && `${KINDS[point.kind]?.[0]}（${things(point.items, 0)}）`, has.items ? things(r.items, 0) : null],
-    ["速限", point && limits(point, 0), has.limit ? limits(r, 0) : null],
-    ["方向", point && heading(point.dir?.to, point.dir?.way === "both", 0), has.to ? heading(r.to, false, 0) : null],
-    ["位置", point && `${point.lat}, ${point.lng}`, has.lat ? `${r.lat}, ${r.lng}${point ? `（差 ${Math.round(L.latLng(point).distanceTo(r))} 公尺）` : ""}${r.at_pole ? "，人在桿子旁" : ""}${r.accuracy != null ? `，誤差約 ${r.accuracy} 公尺` : ""}` : null],
-  ];
-  const lat = r.lat ?? point?.lat, lng = r.lng ?? point?.lng, reason = el("input", { type: "text", maxlength: 200, placeholder: "退回的原因", "aria-label": "退回的原因" });
-  const act = (action, body = {}) => async e => {
-    e.target.disabled = true;
-    try { const at = rows.findIndex(x => x.id === r.id); await ask(`reports/${r.id}/${action}`, body); await list(at); } catch (x) { e.target.disabled = false; wrong(x); }
-  };
-  const edit = el("details", { class: "card" }, el("summary", {}, "改過再核准"), form(r, changed => act("approve", { changed })));
-  $("one").replaceChildren(...[
-    el("button", { class: "plain back", type: "button", onclick: () => $("desk").classList.remove("open") }, "回到清單"),
-    el("div", {}, el("h1", {}, TYPES[r.type][0]), el("p", {}, point?.address ?? "新的點"), el("p", { class: "quiet" }, `看到的日期 ${r.seen} · 收到 ${received} · ${r.point ?? "沒有編號"}`)),
-    r.note && el("div", { class: "card" }, el("h3", {}, "備註"), el("p", {}, r.note)),
-    el("table", {}, el("thead", {}, el("tr", {}, el("th", {}), point && el("th", {}, "現在的資料"), el("th", {}, "回報的內容"))), el("tbody", {}, lines.map(([name, old, now]) => el("tr", {}, el("th", {}, name), point && el("td", {}, old ?? ""), el("td", { class: now && now !== old && "other" }, now ?? "沒有提到"))))),
-    lat != null && el("div", { class: "map", id: "map" }),
-    lat != null && el("p", { class: "quiet" }, "橘色是回報的內容，紫色是現在的資料，灰色是附近的其他點。箭頭是車子開的方向。", el("a", { href: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=19/${lat}/${lng}`, target: "_blank", rel: "noreferrer" }, "在 OpenStreetMap 打開")),
-    near.length > 0 && el("div", {}, el("h3", {}, "附近的其他點，看看是不是重複"), near.map(p => el("p", {}, `${KINDS[p.kind]?.[0]} · ${p.address} · 速限 ${limits(p, 0)} · ${heading(p.dir?.to, p.dir?.way === "both", 0)} · ${Math.round(L.latLng(p).distanceTo([lat, lng]))} 公尺 · ${p.id}`))),
-    same.length > 0 && el("div", {}, el("h3", {}, "同一點的其他回報"), same.map(s => el("p", {}, `${s.received} · ${TYPES[s.type][0]} · ${STATES[s.status]}${s.limit ? " · 速限 " + limits(s, 0) : ""}${s.to.length ? " · " + heading(s.to, false, 0) : ""}${s.note ? " · " + s.note : ""}`))),
-    reviews.length > 0 && el("div", {}, el("h3", {}, "審核紀錄"), reviews.map(v => el("p", { class: "quiet" }, `${new Date(v.at).toLocaleString("zh-TW", { timeZone: "Asia/Taipei" })} ${ACTS[v.action]}${v.changed ? "（有修改）" : ""}${v.reason ? "：" + v.reason : ""}`))),
-    status === "pending" ? [el("div", { class: "acts" }, el("button", { class: "main", type: "button", onclick: act("approve") }, "核准")), edit, el("div", { class: "acts" }, reason, el("button", { class: "plain", type: "button", onclick: e => act("reject", { reason: reason.value })(e) }, "退回"))]
-      : status !== "published" && el("div", { class: "acts" }, el("button", { class: "plain", type: "button", onclick: act("undo") }, "復原成待審")),
+  const mine = chosen, ids = mine.rows.map(r => r.id), { report, status, point, near, same, reviews } = await ask(`reports/${ids[0]}`);
+  if (mine !== chosen) return;
+  // What was approved is what it was changed to.
+  const r = reviews.findLast(v => v.action === "approve")?.changed ?? report, at = r.lat != null ? r : point, metres = p => Math.round(L.latLng(p).distanceTo([at.lat, at.lng]));
+  const rows = changes(r, point), known = rows.map(c => c[0]), others = same.filter(s => !ids.includes(s.id)), close = at ? near.map(p => ({ ...p, metres: metres(p) })).sort((a, b) => a.metres - b.metres) : [];
+  const osm = p => el("a", { href: `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=19/${p.lat}/${p.lng}`, target: "_blank", rel: "noreferrer" }, `${(+p.lat).toFixed(6)}, ${(+p.lng).toFixed(6)}`);
+  const fact = (what, ...is) => el("div", {}, el("dt", {}, what), el("dd", {}, ...is));
+
+  $("facts").replaceChildren(...[
+    el("button", { class: "back", type: "button", onclick: () => $("desk").classList.remove("open") }, "回到清單"),
+    el("div", { class: "title" }, el("p", {}, TYPES[r.type][0], mine.rows.length > 1 && el("span", { class: "many" }, `${mine.rows.length} 筆一樣`)), el("h1", {}, point?.address ?? "新的點")),
+    rows.length > 0 ? el("dl", { class: "change" }, rows.map(([what, a, b]) => fact(what, a !== null && [el("s", {}, a), el("i", { "aria-label": "改成" }, "→")], el("strong", {}, b))))
+      : el("p", { class: "change alone" }, r.type === "gone" ? "這一支已經不在了" : "現在的資料沒有錯"),
+    ...mine.rows.filter(x => x.note).map(x => el("blockquote", {}, x.note)),
+    close[0]?.metres <= 100 && r.type === "missing" && el("p", { class: "careful" }, `${close[0].metres} 公尺外已經有一支${KINDS[close[0].kind]?.[0]}，先看看是不是同一支。`),
+    el("dl", { class: "plainly" },
+      point && [fact("種類", KINDS[point.kind]?.[0] ?? point.kind), !known.includes("拍什麼") && fact("拍什麼", things(point.items, 0) || "不明"), !known.includes("速限") && fact("速限", limit(point)), !known.includes("方向") && fact("方向", winds(point.dir?.to))],
+      at && fact("位置", osm(at), r.lat != null && (r.at_pole ? el("span", {}, `人在桿子旁${r.accuracy != null ? `，誤差約 ${r.accuracy} 公尺` : ""}`) : el("span", {}, "在地圖上指的"))),
+      fact("看到", day(report.seen)), fact("來自", report.app === "web" ? "網頁" : `App ${report.app}`), report.point && fact("編號", report.point)),
+    close.length > 0 && el("details", { open: r.type === "missing" }, el("summary", {}, `附近還有 ${close.length} 支`), el("ul", {}, close.map(p => el("li", {}, el("button", { type: "button", onclick: () => { chart.panTo([p.lat, p.lng]); p.mark.openTooltip(); } }, el("b", {}, `${p.metres} 公尺 · ${KINDS[p.kind]?.[0]}`), el("span", {}, p.address), el("small", {}, `速限${p.limit ? " " : ""}${limit(p)} · ${p.dir?.to?.length ? winds(p.dir.to) : "方向不明"}`)))))),
+    others.length > 0 && el("details", {}, el("summary", {}, `這一支還有 ${others.length} 筆回報`), el("ul", {}, others.map(s => el("li", {}, el("b", {}, brief(s, point)), s.note && el("span", {}, s.note), el("small", {}, `${STATES[s.status]} · ${day(s.received)}`))))),
+    reviews.length > 0 && el("details", {}, el("summary", {}, "審核紀錄"), el("ul", {}, reviews.map(v => el("li", {}, el("b", {}, ACTS[v.action], v.changed && "（改過）"), v.reason && el("span", {}, v.reason), el("small", {}, new Date(v.at).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", dateStyle: "short", timeStyle: "short" })))))),
   ].flat().filter(Boolean));
-  chart?.remove(); chart = null;
-  if (lat != null) {
-    chart = map("map", lat, lng, 18);
-    for (const p of near) dot(p.lat, p.lng, "#7a8784", 7).bindTooltip(p.address).addTo(chart);
-    for (const d of point?.dir?.to ?? []) way(point.lat, point.lng, d, "#8430ce").addTo(chart);
-    for (const d of r.to) way(lat, lng, d, "#d45e00").addTo(chart);
-    if (point) dot(point.lat, point.lng, "#8430ce").bindTooltip("現在的資料").addTo(chart);
-    if (r.lat != null) dot(r.lat, r.lng, "#d45e00").bindTooltip("回報的位置").addTo(chart);
+  $("facts").scrollTop = 0;
+  $("desk").classList.remove("empty");
+  buttons(mine, r, status);
+  if (at) draw(r, point, close);
+}
+
+/** One map for all of them, so that it only has to move. */
+function draw(r, point, close) {
+  const at = r.lat != null ? r : point, fresh = !chart;
+  chart ??= map("map", at.lat, at.lng, 18);
+  marks ??= L.layerGroup().addTo(chart);
+  marks.clearLayers();
+  chart.invalidateSize({ pan: false });
+  const look = r.lat != null && point ? L.latLngBounds([[r.lat, r.lng], [point.lat, point.lng]]).pad(.6) : null, far = !fresh && chart.getCenter().distanceTo([at.lat, at.lng]) > 1500;
+  const move = { animate: !fresh && !far && !calm.matches };
+  if (look) chart.fitBounds(look, { maxZoom: 18, ...move }); else chart.setView([at.lat, at.lng], 18, move);
+  for (const p of close) p.mark = dot(p.lat, p.lng, OTHER, 7).bindTooltip(p.address).addTo(marks);
+  // Where only the way is wrong both arrows start at the same place.
+  for (const d of point?.dir?.to ?? []) way(point.lat, point.lng, d, OLD).addTo(marks);
+  if (point && r.lat != null) L.polyline([point, r], { color: NEW, weight: 3, dashArray: "2 8", lineCap: "round" }).addTo(marks);
+  for (const d of r.to) way(at.lat, at.lng, d, NEW).addTo(marks);
+  if (point) dot(point.lat, point.lng, OLD).addTo(marks);
+  if (r.lat != null) dot(r.lat, r.lng, NEW).addTo(marks);
+  $("legend").replaceChildren(...[[r.lat != null || r.to.length, NEW, "回報的"], [point, OLD, "現在的"], [close.length, OTHER, "附近的"]].filter(l => l[0]).map(([, colour, word]) => el("span", { style: `--dot:${colour}` }, word)));
+}
+
+/** Approve, change or send back, always at the same place. */
+function buttons(mine, r, status) {
+  const many = mine.rows.length > 1 ? ` ${mine.rows.length} 筆` : "", put = (...parts) => $("acts").replaceChildren(...parts.flat().filter(Boolean));
+  const button = (word, look, press) => el("button", { type: "button", class: look, onclick: press }, word);
+  const act = (action, body = {}) => async () => {
+    const all = [...$("acts").querySelectorAll("button")], ids = mine.rows.map(x => x.id), at = groups.indexOf(mine);
+    for (const b of all) b.disabled = true;
+    try { for (const id of ids) await ask(`reports/${id}/${action}`, body); }
+    catch (e) { for (const b of all) b.disabled = false; return wrong(e); }
+    await leave(at);
+    tell(`${ACTS[action]}了${many || "這一筆"}`, false, action !== "undo" && (async () => { for (const id of ids) await ask(`reports/${id}/undo`, {}); await list(state === "pending" ? at : 0); }));
+    await list(at).catch(wrong);
+  };
+  const first = () => put(button("退回", "plain", back), !["ok", "gone"].includes(r.type) && button("修改", "plain", change), button(`核准${many}`, "main", act("approve")));
+  function back() {
+    const why = el("input", { type: "text", maxlength: 200, placeholder: "其他原因", "aria-label": "退回的原因", oninput: () => { send.disabled = !why.value.trim(); for (const c of quick.querySelectorAll("input")) c.checked = c.value === why.value; } });
+    const quick = el("div", { class: "chips" }, REASONS.map(word => el("label", {}, el("input", { type: "radio", name: "why", value: word, onchange: () => { why.value = word; send.disabled = false; } }), el("span", {}, word))));
+    const send = button(`退回${many}`, "main", () => act("reject", { reason: why.value })());
+    send.disabled = true;
+    put(el("div", { class: "more" }, el("h2", {}, "為什麼退回？"), quick, why), button("取消", "plain", first), send);
+    quick.querySelector("input").focus();
   }
+  function change() {
+    const [inside, read] = form(r);
+    put(el("div", { class: "more" }, el("h2", {}, "改成對的再核准"), inside), button("取消", "plain", first), button(`用改過的核准${many}`, "main", () => act("approve", { changed: read() })()));
+    inside.querySelector("input")?.focus();
+  }
+  if (status === "pending") first(); else put(status !== "published" && button("放回待審", "plain", act("undo")));
+}
+
+/** The line that is done closes up before the list is written anew. */
+async function leave(at) {
+  const line = $("list").children[at];
+  if (!line || calm.matches) return;
+  await line.animate([{ height: `${line.offsetHeight}px`, opacity: 1 }, { height: 0, paddingBlock: 0, opacity: 0 }], { duration: 200, easing: "ease-in-out" }).finished.catch(() => {});
 }
 
 /** Only what this kind of report can say. */
-function form(r, done) {
+function form(r) {
   const all = r.type === "missing", box = {}, field = (name, word, value) => el("label", {}, word, box[name] = el("input", { type: "text", inputmode: "decimal", value: value ?? "" }));
   const ticks = (name, words, now) => el("div", { class: "chips" }, Object.entries(words).map(([k, w]) => el("label", {}, el("input", { type: "checkbox", name, value: k, checked: now.includes(k) }), el("span", {}, w[0]))));
-  const winds = Object.fromEntries(WINDS.map((w, i) => [i * 45, w]));
-  // One that the app measured more exactly than the eight winds stays as it is.
-  for (const d of r.to) if (!(d in winds)) winds[d] = [`畫的方向（${wind(d)[0]}，${d}°）`];
-  const inside = el("div", {},
-    (all || r.type === "position") && el("div", { class: "row" }, field("lat", "緯度", r.lat), field("lng", "經度", r.lng)),
+  const eight = Object.fromEntries(WINDS.map((w, i) => [i * 45, w]));
+  // One that was drawn more exactly than the eight winds stays as it is.
+  for (const d of r.to) if (!(d in eight)) eight[d] = [`畫的（${wind(d)[0]} ${d}°）`];
+  const inside = el("div", { class: "change-form" },
+    (all || r.type === "kind") && [el("h3", {}, "拍什麼"), ticks("items", ITEMS, r.items)], (all || r.type === "direction") && [el("h3", {}, "車子往哪裡開"), ticks("to", eight, r.to.map(String))],
     (all || r.type === "limit") && el("div", { class: "row" }, field("limit", "速限", r.limit), field("limit_slow", "慢車道速限", r.limit_slow), el("label", {}, "車道", box.lane = el("select", {}, el("option", { value: "" }, "都拍"), Object.entries(LANES).map(([k, w]) => el("option", { value: k, selected: r.lane === k }, w[0]))))),
-    (all || r.type === "direction") && ticks("to", winds, r.to.map(String)), (all || r.type === "kind") && ticks("items", ITEMS, r.items));
-  const read = () => {
+    (all || r.type === "position") && el("div", { class: "row" }, field("lat", "緯度", r.lat), field("lng", "經度", r.lng)));
+  return [inside, () => {
     const changed = {};
     for (const [k, b] of Object.entries(box)) changed[k] = b.value.trim() === "" ? null : k === "lane" ? b.value : Number(b.value);
     for (const name of ["to", "items"]) if (inside.querySelector(`[name=${name}]`)) changed[name] = [...inside.querySelectorAll(`[name=${name}]:checked`)].map(b => name === "to" ? +b.value : b.value);
     return changed;
-  };
-  return el("div", {}, inside.childElementCount ? inside : el("p", { class: "quiet" }, "這種回報沒有可以改的內容。"), inside.childElementCount > 0 && el("p", {}, el("button", { class: "plain", type: "button", onclick: e => done(read())(e) }, "用改過的內容核准")));
+  }];
 }
 
 list().catch(wrong);

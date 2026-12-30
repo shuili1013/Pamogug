@@ -95,9 +95,9 @@ async function admin(request: Request, env: Env, url: URL): Promise<Response> {
 
   if (request.method === "GET" && what === "reports" && !id) {
     const status = url.searchParams.get("status") ?? "pending";
-    const { results } = await env.DB.prepare("SELECT * FROM reports WHERE status = ? ORDER BY received, point LIMIT 200").bind(status).all<Row>();
+    const { results } = await env.DB.prepare("SELECT reports.*, points.json AS now FROM reports LEFT JOIN points ON points.id = reports.point WHERE status = ? ORDER BY received, reports.rowid LIMIT 200").bind(status).all<Row & { now: string | null }>();
     const counts = await env.DB.prepare("SELECT status, count(*) AS n FROM reports GROUP BY status").all<{ status: string; n: number }>();
-    return say({ reports: results.map(r => ({ ...JSON.parse(r.body), status: r.status, received: r.received })), counts: Object.fromEntries(counts.results.map(c => [c.status, c.n])) });
+    return say({ reports: results.map(r => ({ ...JSON.parse(r.body), status: r.status, received: r.received, now: r.now && JSON.parse(r.now) })), counts: Object.fromEntries(counts.results.map(c => [c.status, c.n])) });
   }
   if (request.method === "GET" && what === "reports" && id && !action) {
     const row = await env.DB.prepare("SELECT * FROM reports WHERE id = ?").bind(id).first<Row>();

@@ -42,14 +42,16 @@ export const dot = (lat, lng, colour, size = 9) => L.circleMarker([lat, lng], { 
 /** The way from one place on a map with north above to another, 0 is north. */
 export const bearing = (dx, dy) => (Math.round(Math.atan2(dx, -dy) * 180 / Math.PI) + 360) % 360;
 
-/** An arrow of so many pixels from x, y, as SVG. */
-export function arrow(x, y, degrees, length, colour, from = 0) {
-  const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+/** An arrow of so many pixels from x, y, as SVG. One that grows comes out of its place. */
+export function arrow(x, y, degrees, length, colour, from = 0, grows = false) {
+  const g = document.createElementNS("http://www.w3.org/2000/svg", "g"), inside = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  if (grows) inside.setAttribute("class", "grows");
+  g.append(inside);
   g.setAttribute("transform", `translate(${x} ${y}) rotate(${degrees})`);
   for (const [paint, width] of [["#fff", 12], [colour, 7]]) {
     const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
     for (const [k, v] of Object.entries({ d: `M0 ${-from}V${-length}M-15 ${16 - length}L0 ${-length}L15 ${16 - length}`, fill: "none", stroke: paint, "stroke-width": width, "stroke-linecap": "round", "stroke-linejoin": "round" })) p.setAttribute(k, v);
-    g.append(p);
+    inside.append(p);
   }
   return g;
 }
@@ -58,6 +60,6 @@ export function arrow(x, y, degrees, length, colour, from = 0) {
 export function way(lat, lng, degrees, colour) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "-80 -80 160 160"); svg.setAttribute("width", 160); svg.setAttribute("height", 160);
-  svg.append(arrow(0, 0, degrees, 66, colour, 14));
+  svg.append(arrow(0, 0, degrees, 66, colour, 14, true));
   return L.marker([lat, lng], { icon: L.divIcon({ html: svg, className: "", iconSize: [160, 160], iconAnchor: [80, 80] }), interactive: false, keyboard: false });
 }
