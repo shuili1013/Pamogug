@@ -7,7 +7,20 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PointF
 import android.graphics.RectF
+import androidx.compose.material3.ColorScheme
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas as ComposeCanvas
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.core.graphics.createBitmap
 import com.google.gson.JsonObject
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
@@ -18,7 +31,6 @@ import org.maplibre.android.style.expressions.Expression.exponential
 import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.expressions.Expression.has
 import org.maplibre.android.style.expressions.Expression.interpolate
-import org.maplibre.android.style.expressions.Expression.literal
 import org.maplibre.android.style.expressions.Expression.match
 import org.maplibre.android.style.expressions.Expression.not
 import org.maplibre.android.style.expressions.Expression.stop
@@ -34,6 +46,7 @@ import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
 import org.maplibre.android.style.layers.PropertyFactory.fillColor
 import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
+import org.maplibre.android.style.layers.PropertyFactory.iconAnchor
 import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
 import org.maplibre.android.style.layers.PropertyFactory.iconImage
 import org.maplibre.android.style.layers.PropertyFactory.iconRotate
@@ -56,12 +69,9 @@ import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
 import tw.pamogug.manager.points.MapPoint
 import tw.pamogug.manager.report.Fix
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
-/** What this app draws on a base map that has been loaded. The colours are those of the signs in Maps. */
-class PointsMap(private val map: MapLibreMap, private val style: Style, private val density: Float, dark: Boolean, chinese: Boolean) {
+/** What this app draws on a base map that has been loaded. Points have the colours of the signs in Maps, all else those of the [theme]. */
+class PointsMap(private val map: MapLibreMap, private val style: Style, private val density: Float, dark: Boolean, chinese: Boolean, theme: ColorScheme) {
     init {
         // The base map writes names twice, in Latin letters too. "name" is the one on the road signs.
         if (chinese) style.layers.filterIsInstance<SymbolLayer>().filter { it.textField.expression.toString().contains("name") }.forEach { it.setProperties(textField(get("name"))) }
@@ -77,23 +87,26 @@ class PointsMap(private val map: MapLibreMap, private val style: Style, private 
         style.addSource(GeoJsonSource(POINTS, NOTHING, GeoJsonOptions().withCluster(true).withClusterMaxZoom(CLUSTERED).withClusterRadius(46)))
         style.addSource(GeoJsonSource(WAYS, NOTHING))
         style.addSource(GeoJsonSource(CHOSEN, NOTHING))
+        style.addImage(PIN, pin(theme))
+        style.addSource(GeoJsonSource(PIN, NOTHING))
         val halo = if (dark) Color.BLACK else Color.WHITE
         val colour = match(get(KIND), color(ENFORCEMENT), stop("speed", color(SPEED)), stop("zone", color(ZONE)))
         style.addLayer(FillLayer(NEAR, NEAR).withProperties(fillColor(0x2E1A73E8)))
         style.addLayer(
             CircleLayer("many", POINTS).withFilter(has(COUNT)).withProperties(
-                circleColor(if (dark) 0xFF3B4700.toInt() else 0xFF526100.toInt()), circleStrokeColor(halo), circleStrokeWidth(2f),
-                circleRadius(interpolate(exponential(1f), get(COUNT), stop(2, 15f), stop(50, 21f), stop(500, 28f))),
+                circleColor(theme.primaryContainer.toArgb()), circleStrokeColor(theme.primary.toArgb()), circleStrokeWidth(1.5f),
+                // Grows ever slower: there are groups of two and of more than a thousand.
+                circleRadius(interpolate(exponential(1f), get(COUNT), stop(2, 11f), stop(10, 13f), stop(100, 17f), stop(1000, 22f))),
             ),
         )
         style.addLayer(
             SymbolLayer("many-count", POINTS).withFilter(has(COUNT)).withProperties(
-                textField(toString(get(COUNT))), textFont(FONT), textSize(13f), textColor(Color.WHITE), textAllowOverlap(true), textIgnorePlacement(true),
+                textField(toString(get(COUNT))), textFont(FONT), textSize(12f), textColor(theme.onPrimaryContainer.toArgb()), textAllowOverlap(true), textIgnorePlacement(true),
             ),
         )
         style.addLayer(
             CircleLayer(CHOSEN, CHOSEN).withProperties(
-                circleColor(Color.TRANSPARENT), circleRadius(21f), circleStrokeWidth(3f), circleStrokeColor(if (dark) 0xFFD3EE5C.toInt() else 0xFF526100.toInt()),
+                circleColor(Color.TRANSPARENT), circleRadius(21f), circleStrokeWidth(3f), circleStrokeColor(theme.primary.toArgb()),
             ),
         )
         style.addLayer(
@@ -113,6 +126,9 @@ class PointsMap(private val map: MapLibreMap, private val style: Style, private 
             ).apply { minZoom = DETAILED },
         )
         style.addLayer(CircleLayer(ME, ME).withProperties(circleColor(0xFF1A73E8.toInt()), circleRadius(8f), circleStrokeColor(Color.WHITE), circleStrokeWidth(3f)))
+        style.addLayer(
+            SymbolLayer(PIN, PIN).withProperties(iconImage(PIN), iconAnchor(Property.ICON_ANCHOR_BOTTOM), iconAllowOverlap(true), iconIgnorePlacement(true)),
+        )
     }
 
     fun show(points: List<MapPoint>) {
@@ -129,6 +145,9 @@ class PointsMap(private val map: MapLibreMap, private val style: Style, private 
     }
 
     fun choose(point: MapPoint?) = style.source(CHOSEN).setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(point?.let { Feature.fromGeometry(it.place()) })))
+
+    /** Puts a pin at [at], where nothing is yet, or takes it away. */
+    fun mark(at: LatLng?) = style.source(PIN).setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(at?.let { Feature.fromGeometry(Point.fromLngLat(it.longitude, it.latitude)) })))
 
     fun locate(fix: Fix?) {
         style.source(ME).setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(fix?.let { Feature.fromGeometry(Point.fromLngLat(it.lng, it.lat)) })))
@@ -173,6 +192,15 @@ class PointsMap(private val map: MapLibreMap, private val style: Style, private 
         return bitmap
     }
 
+    /** The same as in the middle of the PositionPicker, down to its tip. */
+    private fun pin(theme: ColorScheme): Bitmap {
+        val bitmap = createBitmap((PIN_WIDTH * density).toInt(), (PIN_HEIGHT * density).toInt())
+        CanvasDrawScope().draw(Density(density), LayoutDirection.Ltr, ComposeCanvas(bitmap.asImageBitmap()), Size(bitmap.width.toFloat(), bitmap.height.toFloat())) {
+            pin(Offset(center.x, size.height), theme.primary, theme.surface)
+        }
+        return bitmap
+    }
+
     companion object {
         const val SPEED = 0xFFD45E00.toInt()
         const val ENFORCEMENT = 0xFF8430CE.toInt()
@@ -183,6 +211,7 @@ class PointsMap(private val map: MapLibreMap, private val style: Style, private 
         private const val CHOSEN = "pamogug-chosen"
         private const val ME = "pamogug-me"
         private const val NEAR = "pamogug-near"
+        private const val PIN = "pamogug-pin"
         private const val ARROW = "pamogug-arrow"
         private const val COUNT = "point_count"
         private const val ID = "id"

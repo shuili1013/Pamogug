@@ -52,5 +52,5 @@ data class Report(
 /** Where the phone is. */
 data class Fix(val lat: Double, val lng: Double, val accuracy: Int)
 
-/** What a report begins with: a [point] from the data made at [data], or a place where one is missing. */
-data class ReportStart(val point: MapPoint?, val lat: Double, val lng: Double, val data: String?)
+/** What a report begins with: a [point] from the data made at [data], or a place where one is missing, which may be [placed] already. */
+data class ReportStart(val point: MapPoint?, val lat: Double, val lng: Double, val data: String?, val placed: Boolean = false)

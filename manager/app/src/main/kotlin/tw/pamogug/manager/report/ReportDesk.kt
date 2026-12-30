@@ -1,5 +1,6 @@
 package tw.pamogug.manager.report
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -7,12 +8,16 @@ import androidx.compose.runtime.setValue
 import org.json.JSONException
 import org.json.JSONObject
 import tw.pamogug.manager.BuildConfig
+import tw.pamogug.manager.R
 import tw.pamogug.manager.points.upTo
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
+
+/** The form, and the two things that are said on a map, which then has the whole screen. */
+enum class Step(@param:StringRes val title: Int) { FORM(R.string.report_title), PLACE(R.string.report_where), WAY(R.string.report_to) }
 
 sealed interface Answer {
     data object Done : Answer
@@ -39,7 +44,13 @@ class ReportDesk(
         set(value) {
             photos.clear()
             begun = value
+            // One that is missing has to be placed before anything else can be said of it.
+            step = if (value == null || value.point != null) Step.FORM else if (value.placed) Step.WAY else Step.PLACE
         }
+    var step by mutableStateOf(Step.FORM)
+
+    /** For the bar at the top. */
+    val title get() = if (step == Step.FORM && begun != null && begun?.point == null) R.string.report_missing else step.title
 
     /** What goes with the report, from [smaller]. Too large to be saved with the form when Android ends the app. */
     val photos = mutableStateListOf<ByteArray>()
