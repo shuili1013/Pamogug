@@ -623,6 +623,45 @@ public final class NativeCameraUi {
         message.getClass().getField("e").set(message, first);
     }
 
+    /** What makes labels (aiob) for the phone's map, as Maps makes one itself (aamw). */
+    static Object maker(Context context, Object pictures, Object labels, Object... rest) throws ReflectiveOperationException {
+        for (java.lang.reflect.Constructor<?> c : Class.forName("aiob").getConstructors()) {
+            if (c.getParameterTypes().length == 9) return c.newInstance(context, pictures, labels, false, false, null, rest[0], rest[1], rest[2]);
+        }
+        throw new NoSuchMethodException("aiob");
+    }
+
+    /** Puts [picture] on the map with its middle at a place, whatever is there. Returns what takes it away again (blid), or null if there is no map yet. */
+    static Object place(Object maker, Object holder, double lat, double lng, Bitmap picture) throws ReflectiveOperationException {
+        Object label = method(maker, "a").invoke(maker);
+        if (label == null) return null;
+        Class<?> places = Class.forName("bkaz"), side = Class.forName("cigr"), sides = Class.forName("com.google.common.collect.ImmutableList");
+        Object place = places.getMethod("F", double.class, double.class).invoke(null, lat, lng), middle = side.getMethod("a", int.class).invoke(null, 1);
+        // First as Maps fills in one of its own, which also says where it is, then with our picture alone.
+        Object part = method(label, "b", Class.forName("bkhy")).invoke(label, Class.forName("bfsd").getMethod("dk", Bitmap.class).invoke(null, picture));
+        method(maker, "i", Class.forName("bkhz"), Class.forName("cnrb"), String.class, String.class, places, Class.forName("cjqg"), Boolean.class)
+                .invoke(maker, label, part, null, null, place, null, Boolean.FALSE);
+        fill(label, Collections.singletonList(picture));
+        // With no rules it is there whatever is around.
+        Object rules = Class.forName("bkdp").getConstructor().newInstance();
+        Object rule = Class.forName("aiol").getConstructor(places, Float.class, Class.forName("bkdd"), boolean.class).newInstance(place, null, NativeCameraEvents.call(rules, "a"), false);
+        Object all = Class.forName("blhy").getMethod("a").invoke(null);
+        Object made = method(label, "a").invoke(label);
+        // So that its middle is measured too, see [measured].
+        synchronized (callouts) { callouts.add(made); }
+        method(all, "c", Class.forName("bkia")).invoke(all, made);
+        method(all, "f", Class.forName("blhv")).invoke(all, rule);
+        all.getClass().getField("h").set(all, place);
+        method(all, "i", Class.forName("blhw")).invoke(all, Class.forName("blhw").getField("q").get(null));
+        method(all, "g", int.class).invoke(all, 0);
+        method(all, "h", sides).invoke(all, sides.getMethod("of", Object.class).invoke(null, middle));
+        method(all, "e", side).invoke(all, middle);
+        marking.remove();
+        Object shown = Class.forName("blid").getConstructor(holder.getClass(), Class.forName("blhy"), Class.forName("aiml"), Class.forName("aimn")).newInstance(holder, method(all, "a").invoke(all), null, null);
+        method(shown, "e").invoke(shown);
+        return shown;
+    }
+
     /** A label (blid) has been made, [tapped] (aiod) being what a tap on it does, which knows the event. */
     public static void labelled(Object label, Object tapped) {
         Marker marker = marking.get();

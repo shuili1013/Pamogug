@@ -136,6 +136,9 @@ public final class SpeedCameraAlerts {
 
     static synchronized boolean running() { return run != null; }
 
+    /** Whether there is a destination. */
+    static synchronized boolean navigating() { return guiding; }
+
     /** A camera or the end of an average speed zone has been passed. Both at about the same time are one. */
     static synchronized void passed() {
         if (run != null) run.passed(SystemClock.elapsedRealtime());

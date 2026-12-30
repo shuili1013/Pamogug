@@ -204,6 +204,7 @@ val nativeSpeedCamerasPatch = bytecodePatch(
         }
         appearance()
         zoneRouteColour()
+        phoneMap()
     }
 }
 
@@ -211,6 +212,18 @@ private fun BytecodePatchContext.method(type: String, name: String, vararg param
     mutableClassDefBy(type).methods.singleOrNull {
         it.name == name && it.parameterTypes.map(CharSequence::toString) == parameters.toList()
     } ?: throw PatchException("$type$name not found; Maps changed")
+
+/** The screen with the map gets all its parts from ndg: tw.maps.PhoneMapPoints takes from it what makes labels. */
+private fun BytecodePatchContext.phoneMap() {
+    val made = method("Lndg;", "<init>", "Lnht;", "Lnvr;", "Landroid/app/Activity;")
+    val steps = made.implementation!!.instructions.toList()
+    val begun = steps.indexOfFirst { it.opcode in setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE) && it.method()?.endsWith("-><init>()V") == true }
+    if (begun < 0 || begun > 10) throw PatchException("ndg is made differently; Maps changed")
+    made.addInstructions(
+        begun + 1,
+        "invoke-static/range { p0 .. p3 }, Ltw/maps/PhoneMapPoints;->made(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Landroid/app/Activity;)V",
+    )
+}
 
 private fun BytecodePatchContext.appearance() {
     method("Laipu;", "pF", "Lblzj;").addInstructions(0, "invoke-static { p0, p1 }, $UI->at(Ljava/lang/Object;Ljava/lang/Object;)V")
@@ -441,6 +454,9 @@ private fun BytecodePatchContext.checkFields() {
         "Lbloz;" to mapOf("a" to "Ljava/util/HashMap;", "b" to "Lbkie;", "c" to "Z"),
         "Lbkie;" to mapOf("a" to "Lbxcn;"),
         "Lbkif;" to mapOf("a" to "F", "b" to "F", "c" to "F", "d" to "F"),
+        "Lndg;" to listOf("aa", "J", "ah", "lD", "kW").associateWith { "Lcrng;" }, "Lnht;" to listOf("J", "f", "iR").associateWith { "Lcrng;" },
+        "Lbkii;" to mapOf("a" to "Lbkas;", "h" to "F"), "Lbkas;" to mapOf("a" to "D", "b" to "D"), "Lbkvc;" to mapOf("F" to "Lbkvu;"),
+        "Lblhx;" to mapOf("h" to "Ljava/lang/Object;"), "Lblhw;" to mapOf("q" to "Lblhw;"),
         "Lciup;" to mapOf("f" to "Lcnry;"), "Lcium;" to mapOf("e" to "Lcitb;"),
         "Lcitb;" to mapOf("c" to "Lcivm;", "d" to "Lcivm;"), "Lcivm;" to mapOf("b" to "I", "c" to "F", "d" to "F"),
         "Lcikj;" to mapOf("e" to "Lcikf;"),
@@ -469,6 +485,9 @@ private fun BytecodePatchContext.checkFields() {
         "Lcnrh;" to "toBuilder()Lcnqz;", "Lcnqz;" to "copyOnWrite()V", "Lcnqz;" to "build()Lcnrh;",
         "Laiml;" to "a(Lbkia;)V", "Lbkaz;" to "v()Lbkas;", "Lbkia;" to "f(Lbkas;Ljava/lang/Float;Lcigr;)V",
         "Lcnqz;" to "mergeFrom(Lcnrh;)Lcnqz;",
+        "Lbkcg;" to "a()Lbkii;", "Lbkig;" to "d()Lbkii;", "Lbjzn;" to "c()Lbjzl;", "Lbkaz;" to "F(DD)Lbkaz;",
+        "Lblhy;" to "a()Lblhx;", "Lblhx;" to "i(Lblhw;)V", "Lblhx;" to "g(I)V", "Lblid;" to "b()V", "Lblid;" to "<init>(Lcwms;Lblhy;Laiml;Laimn;)V",
+        "Laiob;" to "<init>(Landroid/content/Context;Lbkha;Lbkid;ZZLbagn;Laxlv;Lbhrb;Laocv;)V",
         "Lbkhz;" to "b(Lbkhy;)Lcnrb;", "Lbkhz;" to "d()Lcnrb;",
         "Lbfry;" to "be(Landroid/graphics/Bitmap;)Lbifc;", "Lpay;" to "<init>(Lbifc;Lbifc;)V",
         "Lbhwx;" to "a(Lbhys;)V", "Lfzx;" to "A(Landroid/content/Context;)Z",
