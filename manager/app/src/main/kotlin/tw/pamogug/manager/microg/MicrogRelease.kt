@@ -4,15 +4,15 @@ import tw.pamogug.manager.install.AppRecord
 
 /** One exact file. A newer MicroG comes with a newer manager, never by itself. */
 data class Release(
-    override val url: String,
-    override val size: Long,
+    val url: String,
+    val size: Long,
     val sha256: String,
     val packageName: String,
     val versionCode: Long,
     val versionName: String,
     /** SHA-256 of the signing certificate. */
     val signer: String,
-) : Download {
+) {
     val megabytes get() = megabytes(size)
 }
 

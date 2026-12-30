@@ -282,17 +282,12 @@
     <string name="update_check">%1$s · Check for updates</string>
     <string name="update_checking">Asking GitHub</string>
     <string name="update_newest">This is the newest version</string>
-    <string name="update_downloading">Downloading Pamogug %1$s: %2$d of %3$d MB</string>
-    <string name="update_closes">This app closes during the installation. Settings and the patched Maps stay.</string>
-    <string name="update_install">Install Pamogug %1$s</string>
-    <string name="update_done">Updated to Pamogug %1$s</string>
-    <string name="update_done_maps">If the new version changes something in Maps, patch Maps again for it to take effect.</string>
     <string name="update_offline">Cannot reach GitHub, check the network</string>
     <string name="update_limited">GitHub accepts no more requests from this network for now, try again in about an hour</string>
-    <string name="update_answer">The details of the new version on GitHub are not right, try later</string>
-    <string name="update_signer">Signed differently from the version on GitHub, cannot update directly</string>
-    <string name="update_signer_more">The Pamogug on this phone and the one on GitHub were signed with different keys, as with a test version, and Android does not allow a direct update. The downloaded file was deleted.\n\nTo switch to the version on GitHub, the present Pamogug has to be uninstalled first. That also deletes the signing key of the patched Maps, so back it up first under \"Settings\" → \"Signing key\".</string>
-    <string name="update_page">Open the downloads page</string>
+    <string name="update_newer">Version %1$s is available</string>
+    <string name="update_how">Download it from GitHub and install it over this one. Settings and the patched Maps stay.</string>
+    <string name="update_unclear">GitHub gave an answer that makes no sense, try later</string>
+    <string name="update_page">Open the download on GitHub</string>
 
     <string name="about_title">About</string>
     <string name="about_entry_note">Version, licence and credits</string>

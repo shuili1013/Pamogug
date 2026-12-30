@@ -52,7 +52,7 @@ class InstallerTest {
 
     @Test fun `the intent names Play and grants only reading`() {
         val component = ComponentName("com.google.android.packageinstaller", "Start")
-        val apk = Uri.parse("content://tw.pamogug.manager.files/files/patched.apk")
+        val apk = Uri.parse("content://tw.pamogug.app.files/files/patched.apk")
         val intent = installer.installIntent(apk, component)
         assertEquals(component, intent.component)
         assertEquals("com.android.vending", intent.getStringExtra(Intent.EXTRA_INSTALLER_PACKAGE_NAME))
@@ -63,7 +63,7 @@ class InstallerTest {
         assertEquals(0, intent.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
     }
 
-    @Test fun `MicroG or an update is installed without naming Play`() {
+    @Test fun `MicroG is installed without naming Play`() {
         val intent = installer.installIntent(Uri.parse("content://a/b"), ComponentName("a", "b"), asPlayStore = false)
         assertEquals(false, intent.hasExtra(Intent.EXTRA_INSTALLER_PACKAGE_NAME))
         assertEquals(false, intent.hasExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE))
