@@ -3,7 +3,7 @@ import { calm, fade } from "/report/motion.js";
 
 const $ = id => document.getElementById(id);
 const STATES = { pending: "待審", approved: "已核准", rejected: "已退回", published: "已發布" }, ACTS = { approve: "核准", reject: "退回", undo: "復原" };
-const REASONS = ["看不出是哪一支", "內容不完整", "和現場不符", "已經有了"], NEW = "#d45e00", OLD = "#8430ce", OTHER = "#7a8784";
+const REASONS = ["看不出是哪一支", "內容不完整", "和現場不符", "已經有了"], NEW = "#d45e00", OLD = "#8430ce", OTHER = "#7a8784", SPOT = "#0a84c6";
 let state = "pending", groups = [], chosen = null, chart = null, marks = null, fading = 0;
 
 async function ask(path, body) {
@@ -106,20 +106,37 @@ async function show() {
   street(at, r.to[0] ?? point?.dir?.to?.[0] ?? 0);
 }
 
-/** What Google has photographed there, looking the way the cars go. Only to look at: no position is taken from it. */
-let seen = "";
+/**
+ * What Google has photographed there, looking the way the cars go. Only to look at: no position is taken from it. It does not
+ * tell where one walks to, so the mark on the map is where it was opened, by a press on the map.
+ */
+let seen = "", home = null, spot = null;
 function street(at, to) {
-  const where = at ? `${at.lat},${at.lng}` : "", key = `${where}/${to}`;
-  if (key === seen) return;
-  seen = key;
-  const view = () => el("iframe", { title: "Google 街景", allowfullscreen: true, referrerpolicy: "no-referrer", src: `https://www.google.com/maps?layer=c&cbll=${where}&cbp=11,${to},0,0,0&hl=zh-TW&output=svembed` });
-  $("street").replaceChildren(...where ? [view(), el("button", { type: "button", onclick: () => $("street").firstChild.replaceWith(view()) }, "回到回報的位置")] : [el("p", { class: "quiet none" }, "沒有座標，看不到街景。")]);
+  const key = at ? `${at.lat},${at.lng}/${to}` : "";
+  // Another report of the same place leaves it as it is.
+  if (at && key === seen) return;
+  seen = key; home = at && { lat: at.lat, lng: at.lng, to };
+  spot?.remove(); spot = null;
+  $("street").replaceChildren(...at ? [view(home), again()] : [el("p", { class: "quiet none" }, "沒有座標，看不到街景。")]);
 }
+const view = p => el("iframe", { title: "Google 街景", allowfullscreen: true, referrerpolicy: "no-referrer", src: `https://www.google.com/maps?layer=c&cbll=${p.lat},${p.lng}&cbp=11,${home.to},0,0,0&hl=zh-TW&output=svembed` });
+function walk({ latlng }) {
+  if (!home) return;
+  spot ??= dot(latlng.lat, latlng.lng, SPOT).bindTooltip("街景在這裡打開");
+  spot.setLatLng(latlng).addTo(chart).bringToFront();
+  $("street").replaceChildren(view({ lat: latlng.lat.toFixed(6), lng: latlng.lng.toFixed(6) }), again());
+}
+function back() {
+  spot?.remove(); spot = null;
+  $("street").replaceChildren(view(home), again());
+}
+const again = () => el("button", { type: "button", onclick: back }, "回到回報的位置");
 
 /** One map for all of them, so that it only has to move. */
 function draw(r, point, close) {
   const at = r.lat != null ? r : point, fresh = !chart;
   chart ??= map("map", at.lat, at.lng, 18);
+  if (fresh) chart.on("click", walk);
   marks ??= L.layerGroup().addTo(chart);
   marks.clearLayers();
   chart.invalidateSize({ pan: false });
@@ -133,7 +150,7 @@ function draw(r, point, close) {
   for (const d of r.to) way(at.lat, at.lng, d, NEW).addTo(marks);
   if (point) dot(point.lat, point.lng, OLD).addTo(marks);
   if (r.lat != null) dot(r.lat, r.lng, NEW).addTo(marks);
-  $("legend").replaceChildren(...[[r.lat != null || r.to.length, NEW, "回報的"], [point, OLD, "現在的"], [close.length, OTHER, "附近的"]].filter(l => l[0]).map(([, colour, word]) => el("span", { style: `--dot:${colour}` }, word)));
+  $("legend").replaceChildren(...[[r.lat != null || r.to.length, NEW, "回報的"], [point, OLD, "現在的"], [close.length, OTHER, "附近的"]].filter(l => l[0]).map(([, colour, word]) => el("span", { style: `--dot:${colour}` }, word)), el("em", {}, "點地圖，街景就跳到那裡"));
 }
 
 /** Approve, change or send back, always at the same place. */
