@@ -123,7 +123,7 @@ final class SpeedCameraAlerter {
     }
 
     /** Those on the line being driven that watch this direction, the nearest first. */
-    private static List<Camera> ahead(SpeedCameraData data, double lat, double lng, double heading, double reach) {
+    static List<Camera> ahead(SpeedCameraData data, double lat, double lng, double heading, double reach) {
         List<Camera> out = new ArrayList<>();
         if (data == null) return out;
         double sin = Math.sin(Math.toRadians(heading)), cos = Math.cos(Math.toRadians(heading));
@@ -139,9 +139,14 @@ final class SpeedCameraAlerter {
         return out;
     }
 
-    private static double apart(Camera a, Camera b) {
-        return Math.hypot(north(a.lat, b.lat), east(a.lat, a.lng, b.lng));
+    /** The metres to [c] along the line being driven. */
+    static double ahead(Camera c, double lat, double lng, double heading) {
+        return east(lat, lng, c.lng) * Math.sin(Math.toRadians(heading)) + north(lat, c.lat) * Math.cos(Math.toRadians(heading));
     }
+
+    static double metres(double lat, double lng, double toLat, double toLng) { return Math.hypot(north(lat, toLat), east(lat, lng, toLng)); }
+
+    private static double apart(Camera a, Camera b) { return metres(a.lat, a.lng, b.lat, b.lng); }
 
     private static double north(double from, double to) { return (to - from) * 110_750; }
 

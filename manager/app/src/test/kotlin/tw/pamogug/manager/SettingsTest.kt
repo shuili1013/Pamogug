@@ -41,18 +41,18 @@ class SettingsTest {
     }
 
     @Test fun `the defaults are the safe ones`() =
-        assertEquals(mapOf("vehicle_class" to "ordinary", "speed_cameras" to "false", "tech_enforcement" to "false", "speeding_sound" to "5"), read())
+        assertEquals(mapOf("vehicle_class" to "ordinary", "speed_cameras" to "false", "tech_enforcement" to "false", "speeding_sound" to "5", "cruise_car" to "false", "cruise_phone" to "false"), read())
 
     @Test fun `a change is served, announced and kept`() {
         var told = 0
         resolver.registerContentObserver(uri, true, object : ContentObserver(null) {
             override fun onChange(self: Boolean) { told++; assertEquals("large", read()["vehicle_class"]) }
         })
-        val large = ManagerSettings(VehicleClass.LARGE, speedCameras = true, techEnforcement = true, SpeedingSound.UNTIL_SLOWER)
+        val large = ManagerSettings(VehicleClass.LARGE, speedCameras = true, techEnforcement = true, SpeedingSound.UNTIL_SLOWER, cruiseCar = true)
         store.set(large)
         store.set(large)
         assertEquals(1, told)
-        assertEquals(mapOf("vehicle_class" to "large", "speed_cameras" to "true", "tech_enforcement" to "true", "speeding_sound" to "until_slower"), read())
+        assertEquals(mapOf("vehicle_class" to "large", "speed_cameras" to "true", "tech_enforcement" to "true", "speeding_sound" to "until_slower", "cruise_car" to "true", "cruise_phone" to "false"), read())
         assertEquals(large, SettingsStore(context).settings.value)
     }
 

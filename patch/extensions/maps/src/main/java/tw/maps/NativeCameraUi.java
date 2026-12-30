@@ -47,9 +47,11 @@ public final class NativeCameraUi {
     private static final int TITLE_SP = 24, BESIDE_TITLE_DP = 152;
     private static final float SMALLEST_TITLE = 0.75f, TWO_LINE_TITLE = 0.85f, TWO_LINES = 1.8f;
 
-    /** These three only while holding the first. */
+    /** These only while holding the first. */
     private static final CameraAhead ahead = new CameraAhead();
     private static final ZoneWatch zones = new ZoneWatch();
+    private static final Cruise cruise = new Cruise();
+    private static WeakReference<Object> cruisedAt = new WeakReference<>(null);
     private static RouteZones.Match driven;
     private static final Set<String> warned = Collections.synchronizedSet(new HashSet<>());
     /** The limit of ours that each speedometer (aipv) last asked for. */
@@ -101,9 +103,15 @@ public final class NativeCameraUi {
             Object progress = guidance == null ? null : NativeCameraEvents.call(guidance, "e");
             Context app = NativeCameraEvents.application();
             if (progress == null || app == null) {
-                clear();
+                Object free = app == null || guidance != null ? null : NativeCameraEvents.get(state, "d");
+                if (free == null || !cruise(NativeCameraEvents.get(free, "a"), app)) {
+                    cruise.clear();
+                    SpeedCameraAlerts.cruising(false);
+                    clear();
+                }
                 return;
             }
+            SpeedCameraAlerts.cruising(false);
             boolean cameras = ManagerSettings.speedCameras(app), enforcement = ManagerSettings.techEnforcement(app);
             RouteZones through = cameras ? NativeCameraEvents.zones(NativeCameraEvents.get(progress, "b")) : null;
             if (!(boolean) NativeCameraEvents.get(progress, "q")) {
@@ -141,6 +149,35 @@ public final class NativeCameraUi {
             clear();
             warn("progress not read", t);
         }
+    }
+
+    /** Without a destination, being [at] (ajua). Whether there is to be anything then. */
+    private static boolean cruise(Object at, Context app) throws ReflectiveOperationException {
+        if (at == null || !ManagerSettings.cruiseInCar(app) || !CarConnection.projecting(app, SystemClock.elapsedRealtime())) return false;
+        boolean speedCameras = ManagerSettings.speedCameras(app), enforcement = ManagerSettings.techEnforcement(app);
+        if (!speedCameras && !enforcement) return false;
+        SpeedCameraAlerts.cruising(true);
+        Points all = PointsStore.get(app);
+        double speed = speed(at);
+        synchronized (ahead) {
+            // Both screens tell it the same.
+            if (at == cruisedAt.get()) return true;
+            cruisedAt = new WeakReference<>(at);
+            List<CameraAhead.Item> items = cruise.update(
+                    speedCameras ? SpeedCameraAlerts.listed(all, false) : null, enforcement ? SpeedCameraAlerts.listed(all, true) : null,
+                    ((Number) NativeCameraEvents.get(at, "c")).doubleValue(), ((Number) NativeCameraEvents.get(at, "d")).doubleValue(),
+                    speed, optional(at, "h"), SystemClock.elapsedRealtime());
+            ahead.update(items, cruise.driven, speed);
+            if (ahead.passed) {
+                Log.i(TAG, "camera passed without a route");
+                SpeedCameraAlerts.passed();
+            }
+            zone(null, Double.NaN, app);
+            speeding(speed);
+        }
+        onRoute = Collections.emptyList();
+        show();
+        return true;
     }
 
     private static void clear() {
@@ -223,9 +260,13 @@ public final class NativeCameraUi {
 
     /** In m/s, from Maps' location (ajua), or NaN. */
     private static double speed(Object location) throws ReflectiveOperationException {
-        Object speed = location == null ? null : NativeCameraEvents.get(location, "j");
-        if (speed == null || !(boolean) NativeCameraEvents.call(speed, "isPresent")) return Double.NaN;
-        return (double) NativeCameraEvents.call(speed, "getAsDouble");
+        return optional(location, "j");
+    }
+
+    private static double optional(Object location, String field) throws ReflectiveOperationException {
+        Object value = location == null ? null : NativeCameraEvents.get(location, field);
+        if (value == null || !(boolean) NativeCameraEvents.call(value, "isPresent")) return Double.NaN;
+        return (double) NativeCameraEvents.call(value, "getAsDouble");
     }
 
     /**

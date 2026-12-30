@@ -53,6 +53,10 @@ object SettingsContract {
     const val KEY_TECH_ENFORCEMENT = "tech_enforcement"
     /** [SpeedingSound.wire], or any whole number of seconds up to 60; missing means 5. */
     const val KEY_SPEEDING_SOUND = "speeding_sound"
+    /** Warnings on Android Auto without a destination as well: "true" or "false"; missing means false. */
+    const val KEY_CRUISE_CAR = "cruise_car"
+    /** The points on the phone's map without navigation: "true" or "false"; missing means false. */
+    const val KEY_CRUISE_PHONE = "cruise_phone"
 }
 
 /**

@@ -95,6 +95,11 @@ fun SettingsScreen(store: SettingsStore, look: AppearanceStore, points: PointSto
             Note(stringResource(R.string.points_held, it.count, it.reported, it.pending, it.day(), taken), Modifier.padding(horizontal = 8.dp))
         }
 
+        val cruise = stringResource(R.string.cruise_title)
+        Divided(R.string.cruise_title) { Info(cruise, stringResource(R.string.cruise_more)) }
+        Toggle(R.drawable.ic_map, R.string.cruise_phone_title, R.string.cruise_phone_note, settings.cruisePhone) { store.set(settings.copy(cruisePhone = it)) }
+        Toggle(R.drawable.ic_car, R.string.cruise_car_title, R.string.cruise_car_note, settings.cruiseCar) { store.set(settings.copy(cruiseCar = it)) }
+
         Divided(R.string.look_title)
         Link(R.drawable.ic_theme, stringResource(R.string.theme_title), stringResource(appearance.theme.label)) { theming = true }
         Toggle(R.drawable.ic_palette, R.string.dynamic_title, R.string.dynamic_note, appearance.dynamicColour) { look.set(appearance.copy(dynamicColour = it)) }

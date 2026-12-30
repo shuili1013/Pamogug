@@ -15,6 +15,8 @@ data class ManagerSettings(
     val speedCameras: Boolean = false,
     val techEnforcement: Boolean = false,
     val speedingSound: SpeedingSound = SpeedingSound.DEFAULT,
+    val cruiseCar: Boolean = false,
+    val cruisePhone: Boolean = false,
 ) {
     /** The rows the patched Maps reads, see [SettingsContract]. */
     fun rows(): List<Pair<String, String>> = listOf(
@@ -22,6 +24,8 @@ data class ManagerSettings(
         SettingsContract.KEY_SPEED_CAMERAS to speedCameras.toString(),
         SettingsContract.KEY_TECH_ENFORCEMENT to techEnforcement.toString(),
         SettingsContract.KEY_SPEEDING_SOUND to speedingSound.wire,
+        SettingsContract.KEY_CRUISE_CAR to cruiseCar.toString(),
+        SettingsContract.KEY_CRUISE_PHONE to cruisePhone.toString(),
     )
 }
 
@@ -33,6 +37,8 @@ class SettingsStore(private val context: Context) {
             saved.getBoolean(SettingsContract.KEY_SPEED_CAMERAS, false),
             saved.getBoolean(SettingsContract.KEY_TECH_ENFORCEMENT, false),
             SpeedingSound.of(saved.getString(SettingsContract.KEY_SPEEDING_SOUND, null)),
+            saved.getBoolean(SettingsContract.KEY_CRUISE_CAR, false),
+            saved.getBoolean(SettingsContract.KEY_CRUISE_PHONE, false),
         ),
     )
     val settings: StateFlow<ManagerSettings> = current.asStateFlow()
@@ -45,6 +51,8 @@ class SettingsStore(private val context: Context) {
             putBoolean(SettingsContract.KEY_SPEED_CAMERAS, new.speedCameras)
             putBoolean(SettingsContract.KEY_TECH_ENFORCEMENT, new.techEnforcement)
             putString(SettingsContract.KEY_SPEEDING_SOUND, new.speedingSound.wire)
+            putBoolean(SettingsContract.KEY_CRUISE_CAR, new.cruiseCar)
+            putBoolean(SettingsContract.KEY_CRUISE_PHONE, new.cruisePhone)
         }
         current.value = new
         context.contentResolver.notifyChange(SettingsContract.URI.toUri(), null)

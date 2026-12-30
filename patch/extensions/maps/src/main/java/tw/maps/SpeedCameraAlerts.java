@@ -54,7 +54,7 @@ public final class SpeedCameraAlerts {
     private static final int MIN_BYTES = 50_000, MAX_BYTES = 2_000_000, TIMEOUT_MS = 15_000;
 
     private static Context service;
-    private static boolean guiding;
+    private static boolean guiding, cruising;
     private static Run run;
 
     /** Kept between runs: a new route is a new session, and must not repeat the last camera. */
@@ -92,7 +92,12 @@ public final class SpeedCameraAlerts {
     }
 
     public static void sessionStopped() {
-        update(() -> guiding = false);
+        update(() -> guiding = cruising = false);
+    }
+
+    /** Whether it drives without a destination and is to be warned, about once a second. */
+    static void cruising(boolean now) {
+        if (now != cruising) update(() -> cruising = now);
     }
 
     public static void serviceCreated(Context navigationService) {
@@ -112,10 +117,12 @@ public final class SpeedCameraAlerts {
     private static synchronized void update(Runnable change) {
         try {
             change.run();
-            boolean want = guiding && service != null;
+            // Without a destination that service need not be there.
+            Context app = service != null ? service.getApplicationContext() : cruising ? NativeCameraEvents.application() : null;
+            boolean want = (guiding || cruising) && app != null;
             if (want == (run != null)) return;
             if (want) {
-                run = new Run(service.getApplicationContext());
+                run = new Run(app);
             } else {
                 Run ending = run;
                 run = null;

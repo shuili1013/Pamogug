@@ -186,12 +186,18 @@
     <string name="points_held">%1$d enforcement points, %2$d of them reported by users (%3$d more are unconfirmed and not announced). Official data of %4$s. %5$s</string>
     <string name="points_taken">Maps has them.</string>
     <string name="points_not_taken">Maps does not have them yet; opening Maps once updates it.</string>
-    <string name="alerts_more">Only during navigation.\n\nTurned on during navigation, they start with the next one; turning them off works at once.\n\nThe data may be outdated or incomplete. Always follow the signs, signals and speed limits on the road.</string>
+    <string name="alerts_more">During navigation. To be alerted without a destination, turn on Cruise below.\n\nTurned on during navigation, they start with the next one; turning them off works at once.\n\nThe data may be outdated or incomplete. Always follow the signs, signals and speed limits on the road.</string>
 
     <string name="cameras_title">Speed cameras</string>
     <string name="cameras_note">About 30 s before fixed cameras</string>
     <string name="cameras_more">• Fixed speed cameras are shown on the map.\n\n• During navigation, a badge at the lower left shows the distance to the next one. Below it are the limit and your speed; the lower part turns red above the limit.\n\n• A card and a sound come about 30 seconds before.\n\n• Average-speed zones show your average speed and the remaining distance. Two long rising notes sound when you enter one.\n\n• Leaving a zone, like passing a camera or an enforcement place, sounds two long falling notes.\n\n• Near a camera or inside a zone, a speeding tone sounds when you are more than 5 km/h over the limit. Set how long under “Speeding tone” below.\n\nIf Maps cannot show them this way, spare tones are used instead: two rising notes about 20 seconds before, or a faster alternating sound when clearly over the limit. “Ahead” and “Too fast” play them; the alternating one is also the speeding tone.\n\nThe data is open data on speed enforcement sites by Taiwan\'s National Police Agency, refreshed weekly. It may be outdated or incomplete. For reference only.</string>
 
+    <string name="cruise_title">Cruise</string>
+    <string name="cruise_more">For driving without a destination. Which points are shown and announced depends on Alerts above.\n\nWithout a route, only your position and direction are used. Where an elevated road runs above a street, you may be alerted to a point on the other level.\n\nFor average-speed zones only the start is announced; your average is not calculated.</string>
+    <string name="cruise_phone_title">Phone</string>
+    <string name="cruise_phone_note">Show nearby points as soon as Google Maps opens</string>
+    <string name="cruise_car_title">Android Auto</string>
+    <string name="cruise_car_note">Alert without a destination on the car screen</string>
     <string name="speeding_title">Speeding tone</string>
     <string name="speeding_off">Off</string>
     <string name="speeding_3">For 3 seconds</string>

@@ -31,6 +31,8 @@ public final class ManagerSettings {
     public static final String SPEED_CAMERAS = "speed_cameras";
     public static final String TECH_ENFORCEMENT = "tech_enforcement";
     public static final String SPEEDING_SOUND = "speeding_sound";
+    public static final String CRUISE_CAR = "cruise_car";
+    public static final String CRUISE_PHONE = "cruise_phone";
     private static final long FIRST_READ_MS = 400;
 
     static volatile Map<String, String> values;
@@ -49,6 +51,16 @@ public final class ManagerSettings {
 
     public static boolean techEnforcement(Context context) {
         return "true".equals(get(context, TECH_ENFORCEMENT));
+    }
+
+    /** Whether to warn on Android Auto without a destination as well. */
+    public static boolean cruiseInCar(Context context) {
+        return "true".equals(get(context, CRUISE_CAR));
+    }
+
+    /** Whether the phone's map shows the points when there is no navigation. */
+    public static boolean cruiseOnPhone(Context context) {
+        return "true".equals(get(context, CRUISE_PHONE));
     }
 
     /** For how many ms the tone for going too fast sounds, see {@link Speeding}. */
