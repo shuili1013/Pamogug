@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -72,6 +73,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
@@ -82,7 +84,7 @@ import tw.pamogug.manager.install.packageUri
 
 /** Scrolls, and stays readable on a wide screen. */
 @Composable
-fun Page(content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Alignment.TopCenter) {
+fun Page(content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()), Alignment.TopCenter) {
     Column(
         Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 24.dp + bottomInset()),
         Arrangement.spacedBy(12.dp),
@@ -99,15 +101,24 @@ fun Arrives(content: @Composable () -> Unit) = Fades(true, content = content)
 fun Fades(shown: Boolean, from: Boolean = false, content: @Composable () -> Unit) = AnimatedVisibility(
     remember { MutableTransitionState(from) }.apply { targetState = shown },
     enter = fadeIn(tween(200)), exit = fadeOut(tween(120)) + shrinkVertically(snap(), Alignment.Top, clip = false),
-) { Stack(content) }
+) { Stack(content = content) }
 
 /** One below the other, without a gap for what is only fading out. */
 @Composable
-fun Stack(content: @Composable () -> Unit) = Layout(content) { parts, room ->
+fun Stack(space: Dp = 12.dp, content: @Composable () -> Unit) = Layout(content) { parts, room ->
     val placed = parts.map { it.measure(room.copy(minWidth = 0, minHeight = 0)) }
-    val gap = 12.dp.roundToPx()
+    val gap = space.roundToPx()
     val tops = placed.runningFold(0) { top, part -> if (part.height > 0) top + part.height + gap else top }
     layout(placed.maxOfOrNull { it.width } ?: 0, (tops.last() - gap).coerceAtLeast(0)) { placed.forEachIndexed { i, part -> part.placeRelative(0, tops[i]) } }
+}
+
+/** In columns of the same width, and as high as the highest beside it. */
+@Composable
+fun <T> Grid(columns: Int, all: List<T>, space: Arrangement.HorizontalOrVertical = Arrangement.spacedBy(8.dp), cell: @Composable (T, Modifier) -> Unit) = Column(Modifier.fillMaxWidth(), space) {
+    for (row in all.chunked(columns)) Row(Modifier.height(IntrinsicSize.Min), space) {
+        for (each in row) cell(each, Modifier.weight(1f).fillMaxHeight())
+        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+    }
 }
 
 /** Room for the gesture bar at the end of what scrolls behind it. */
@@ -217,11 +228,13 @@ fun Status.color(): Color {
 }
 
 @Composable
-fun MainButton(@DrawableRes icon: Int, label: String, enabled: Boolean = true, onClick: () -> Unit) = Button(
+fun MainButton(@DrawableRes icon: Int?, label: String, enabled: Boolean = true, onClick: () -> Unit) = Button(
     onClick, Modifier.fillMaxWidth().heightIn(min = 60.dp), enabled, CARD, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
 ) {
-    Icon(painterResource(icon), null, Modifier.size(22.dp))
-    Spacer(Modifier.size(10.dp))
+    if (icon != null) {
+        Icon(painterResource(icon), null, Modifier.size(22.dp))
+        Spacer(Modifier.size(10.dp))
+    }
     Text(label, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
 }
 
