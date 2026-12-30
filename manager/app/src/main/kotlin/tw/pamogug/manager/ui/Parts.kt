@@ -10,9 +10,14 @@ import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -89,9 +94,23 @@ fun Page(content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize
 
 /** Something that was not there before comes in softly. */
 @Composable
-fun Arrives(content: @Composable ColumnScope.() -> Unit) = AnimatedVisibility(
-    remember { MutableTransitionState(false).apply { targetState = true } }, enter = fadeIn(tween(240)) + slideInVertically(tween(280)) { minOf(it / 4, 60) },
+fun Arrives(content: @Composable ColumnScope.() -> Unit) = Unfolds(true, content = content)
+
+/** Folds out and in again, and what is below moves along. What is there [from] the start does not come in. */
+@Composable
+fun Unfolds(open: Boolean, from: Boolean = false, content: @Composable ColumnScope.() -> Unit) = AnimatedVisibility(
+    remember { MutableTransitionState(from) }.apply { targetState = open },
+    enter = expandVertically(tween(320, easing = GLIDE)) + fadeIn(tween(260, 50)) + slideInVertically(tween(320, easing = GLIDE)) { -minOf(it / 4, 60) },
+    exit = shrinkVertically(tween(240, easing = GLIDE)) + fadeOut(tween(130)),
 ) { Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content) }
+
+/** One of several that come up one after the other. */
+@Composable
+fun Pops(place: Int, content: @Composable () -> Unit) = AnimatedVisibility(
+    remember { MutableTransitionState(false) }.apply { targetState = true }, enter = fadeIn(tween(200, 40 + place * 30)) + scaleIn(tween(260, 40 + place * 30, GLIDE), .8f),
+) { content() }
+
+private val GLIDE = CubicBezierEasing(.2f, .8f, .2f, 1f)
 
 /** Room for the gesture bar at the end of what scrolls behind it. */
 @Composable

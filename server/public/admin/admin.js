@@ -1,6 +1,7 @@
 import { TYPES, ITEMS, KINDS, WINDS, LANES, el, limits, heading, things, map, dot, way, wind } from "/words.js";
+import { calm, glide, unfold } from "/motion.js";
 
-const $ = id => document.getElementById(id), calm = matchMedia("(prefers-reduced-motion: reduce)");
+const $ = id => document.getElementById(id);
 const STATES = { pending: "待審", approved: "已核准", rejected: "已退回", published: "已發布" }, ACTS = { approve: "核准", reject: "退回", undo: "復原" };
 const REASONS = ["看不出是哪一支", "內容不完整", "和現場不符", "已經有了"], NEW = "#d45e00", OLD = "#8430ce", OTHER = "#7a8784";
 let state = "pending", groups = [], chosen = null, chart = null, marks = null, fading = 0;
@@ -51,7 +52,7 @@ function together(reports) {
 async function list(next = 0) {
   const back = await ask(`reports?status=${state}`);
   groups = together(back.reports);
-  $("tabs").replaceChildren(...Object.entries(STATES).map(([key, word]) => el("button", { type: "button", "aria-current": key === state && "true", onclick: () => { state = key; $("desk").classList.remove("open"); list().catch(wrong); } }, word, el("span", {}, `${back.counts[key] ?? 0}`))));
+  glide($("tabs"), () => $("tabs").replaceChildren(...Object.entries(STATES).map(([key, word]) => el("button", { type: "button", "aria-current": key === state && "true", onclick: () => { state = key; $("desk").classList.remove("open"); list().catch(wrong); } }, key === state && el("i", { "data-k": "here" }), word, el("span", {}, `${back.counts[key] ?? 0}`)))));
   chosen = groups[next] ?? groups.at(-1) ?? null;
   names();
   if (chosen) return show();
@@ -61,14 +62,14 @@ async function list(next = 0) {
 
 function names() {
   let place = null;
-  $("list").replaceChildren(...groups.map(g => {
+  glide($("list"), () => $("list").replaceChildren(...groups.map(g => {
     const [r] = g.rows, same = g.place === place, note = g.rows.find(x => x.note)?.note; place = g.place;
-    return el("button", { type: "button", class: same && "same", "aria-current": g === chosen && "true", onclick: e => { chosen = g; for (const b of $("list").children) b.toggleAttribute("aria-current", b === e.currentTarget); $("desk").classList.add("open"); show().catch(wrong); } },
+    return el("button", { type: "button", "data-k": g.key, class: same && "same", "aria-current": g === chosen && "true", onclick: e => { chosen = g; for (const b of $("list").children) b.toggleAttribute("aria-current", b === e.currentTarget); $("desk").classList.add("open"); show().catch(wrong); } },
       el("b", {}, brief(r, r.now), g.rows.length > 1 && el("span", { class: "many" }, `${g.rows.length} 筆`)),
       !same && el("span", {}, r.now?.address ?? "新的點"),
       note && el("span", { class: "said" }, note),
       el("small", {}, day(r.received)));
-  }));
+  })));
 }
 
 async function show() {
@@ -123,7 +124,7 @@ function draw(r, point, close) {
 
 /** Approve, change or send back, always at the same place. */
 function buttons(mine, r, status) {
-  const many = mine.rows.length > 1 ? ` ${mine.rows.length} 筆` : "", put = (...parts) => $("acts").replaceChildren(...parts.flat().filter(Boolean));
+  const many = mine.rows.length > 1 ? ` ${mine.rows.length} 筆` : "", put = (...parts) => unfold($("acts"), () => $("acts").replaceChildren(...parts.flat().filter(Boolean)));
   const button = (word, look, press) => el("button", { type: "button", class: look, onclick: press }, word);
   const act = (action, body = {}) => async () => {
     const all = [...$("acts").querySelectorAll("button")], ids = mine.rows.map(x => x.id), at = groups.indexOf(mine);

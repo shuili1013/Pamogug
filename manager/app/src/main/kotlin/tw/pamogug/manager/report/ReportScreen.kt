@@ -1,11 +1,17 @@
 package tw.pamogug.manager.report
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -80,6 +86,8 @@ import tw.pamogug.manager.ui.Block
 import tw.pamogug.manager.ui.MainButton
 import tw.pamogug.manager.ui.Note
 import tw.pamogug.manager.ui.Page
+import tw.pamogug.manager.ui.Pops
+import tw.pamogug.manager.ui.Unfolds
 import tw.pamogug.manager.ui.color
 
 private const val MAX_NOTE = 200
@@ -129,7 +137,7 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
         }
     }
 
-    if (sent) return Page {
+    if (sent) return Page { Arrives {
         Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
             Tick()
             Text(stringResource(R.string.report_thanks), Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
@@ -143,7 +151,7 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
             }
         }, Modifier.fillMaxWidth(), !busy) { Text(stringResource(R.string.report_take_back)) }
         Problem(problem)
-    }
+    } }
 
     Page {
         Note(stringResource(R.string.report_park))
@@ -166,12 +174,19 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
         }
         val chosen = type ?: return@Page
         val all = chosen == ReportType.MISSING
-        val draws = chosen == ReportType.DIRECTION || all && drawing
         val to = way?.let { if (both) listOf(it, (it + 180) % 360) else listOf(it) }.orEmpty()
-        // The map stays while what it is for changes.
-        if (chosen.placed || draws) key(chosen) { Arrives {
-            Heading(if (draws) R.string.report_to else R.string.report_where)
-            Text(stringResource(if (!draws) R.string.report_where_how else if (way == null) R.string.report_to_how else R.string.report_to_again))
+        // What the map was for last, which it still shows while it folds in.
+        val mapped = chosen.placed || chosen == ReportType.DIRECTION
+        var use by remember { mutableStateOf(chosen) }
+        if (mapped) use = chosen
+        Unfolds(mapped) { key(use) {
+            val draws = use == ReportType.DIRECTION || use == ReportType.MISSING && drawing
+            AnimatedContent(if (!draws) 0 else if (way == null) 1 else 2, transitionSpec = { (fadeIn(tween(220, 80)) + slideInVertically(tween(260, 60)) { it / 5 }) togetherWith fadeOut(tween(100)) }, label = "question") { step ->
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Heading(if (step > 0) R.string.report_to else R.string.report_where)
+                    Text(stringResource(listOf(R.string.report_where_how, R.string.report_to_how, R.string.report_to_again)[step]))
+                }
+            }
             val context = LocalContext.current
             val where = remember { Whereabouts(context.applicationContext) }
             LifecycleResumeEffect(Unit) {
@@ -207,7 +222,7 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
                     Text(stringResource(R.string.report_here, fix.accuracy))
                 }
             }
-            if (draws && way != null) Row(
+            Unfolds(draws && way != null) { Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(both, role = Role.Checkbox) { both = it },
                 Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
             ) {
@@ -218,20 +233,22 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
                     way = null
                     both = false
                 }
-            }
+            } }
             if (all && drawing) More(R.string.report_place_again, adds = false) { drawing = false }
         } }
-        if (all && !drawing) return@Page
-        if (all || chosen == ReportType.KIND) Arrives {
+        Unfolds(!all || drawing) {
+        Unfolds(all || chosen == ReportType.KIND) {
             Question(R.string.report_items, R.string.report_items_how) {
-                for ((item, name) in ITEMS) if (moreItems || item in COMMON || item in items)
-                    Choice(item in items, stringResource(name), many = true) { items = if (item in items) items - item else items + item }
+                val one = @Composable { item: String, name: Int -> Choice(item in items, stringResource(name), many = true) { items = if (item in items) items - item else items + item } }
+                for ((item, name) in ITEMS) if (item in COMMON) one(item, name)
+                if (moreItems) ITEMS.entries.filter { it.key !in COMMON }.forEachIndexed { place, (item, name) -> Pops(place) { one(item, name) } }
             }
-            if (!moreItems) More(R.string.report_more) { moreItems = true }
+            Unfolds(!moreItems, from = true) { More(R.string.report_more) { moreItems = true } }
         }
-        if (all || chosen == ReportType.LIMIT) Arrives {
+        Unfolds(all || chosen == ReportType.LIMIT) {
             Question(R.string.report_speed, R.string.report_skip.takeIf { all }) { Speeds(limit) { limit = it } }
-            if (!moreLimits) More(R.string.report_speed_more) { moreLimits = true } else Arrives {
+            Unfolds(!moreLimits, from = true) { More(R.string.report_speed_more) { moreLimits = true } }
+            Unfolds(moreLimits) {
                 Question(R.string.report_speed_slow) {
                     Speeds(limitSlow) {
                         limitSlow = it
@@ -246,8 +263,8 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
                 }
             }
         }
-        if (noted) Arrives { OutlinedTextField(note, { note = it.take(MAX_NOTE) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.report_note)) }, minLines = 2) }
-        else More(R.string.report_note_add) { noted = true }
+        Unfolds(noted) { OutlinedTextField(note, { note = it.take(MAX_NOTE) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.report_note)) }, minLines = 2) }
+        Unfolds(!noted, from = true) { More(R.string.report_note_add) { noted = true } }
         Problem(problem)
         MainButton(R.drawable.ic_share, stringResource(if (busy) R.string.report_sending else R.string.report_send), !busy) {
             val slow = limitSlow
@@ -267,6 +284,7 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
             }
         }
         Note(stringResource(if (chosen.placed) R.string.report_sends_place else R.string.report_sends))
+        }
     }
 }
 
@@ -288,7 +306,7 @@ private fun Problem(@StringRes text: Int?) {
 private fun Question(@StringRes title: Int?, @StringRes how: Int? = null, answers: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     if (title != null) Heading(title)
     if (how != null) Note(stringResource(how))
-    FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { answers() }
+    FlowRow(Modifier.padding(top = 4.dp).animateContentSize(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { answers() }
 }
 
 /** One answer. [many] of them can be true. */

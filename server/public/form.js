@@ -1,4 +1,5 @@
 import { TYPES, ITEMS, KINDS, LANES, el, limits, heading, things, map, dot, bearing, arrow } from "./words.js";
+import { glide, reword } from "./motion.js";
 
 const asked = new URLSearchParams(location.search), main = document.getElementById("main"), NEW = "#d45e00";
 let n = (asked.get("lang") ?? navigator.language).startsWith("zh") ? 0 : 1;
@@ -7,13 +8,20 @@ const COMMON = ["speed", "red", "average"], SPEEDS = [30, 40, 50, 60, 70, 80, 90
 const said = { type: null, way: null, both: false, items: [], limit: null, limit_slow: null, lane: "", note: "", lat: null, lng: null, accuracy: null, at_pole: false };
 // What is folded out, and whether the pole is being placed or the way being drawn.
 const ui = { drawing: false, items: false, slow: false, note: false };
-let before = new Set(), now = new Set();
-/** Lets a part come in when it was not there before; the page is written anew each time. */
-const part = (key, e) => { now.add(key); if (before.size && !before.has(key)) e.classList.add("arrives"); return e; };
+/** Names a part, by which it is known again when the page is written anew. */
+const part = (key, e) => { e.dataset.k = key; return e; };
 // The same when it is sent again, so that a lost answer does not make two of it.
 let id = crypto.randomUUID(), point = null, problem = null, sent = false, busy = false;
 
-document.getElementById("language").onclick = () => { n = 1 - n; draw(); };
+const language = document.getElementById("language");
+let wants = n, turning = false;
+language.onclick = async () => {
+  wants = 1 - wants;
+  if (turning) return;
+  turning = true;
+  while (wants !== n) await reword(main, language, () => { n = wants; draw(); });
+  turning = false;
+};
 
 const wanted = asked.get("point");
 if (wanted) try {
@@ -71,50 +79,50 @@ const ways = () => said.way === null ? [] : said.both ? [said.way, (said.way + 1
 
 function chips(name, words, many, now, change) {
   return el("div", { class: "chips" }, words.map(([key, word]) =>
-    el("label", {}, el("input", { type: many ? "checkbox" : "radio", name, value: key, checked: many ? now.includes(key) : now === key, onchange: e => { problem = null; change(key, e.target.checked); } }), el("span", {}, word))));
+    el("label", { "data-k": `${name}=${key}` }, el("input", { type: many ? "checkbox" : "radio", name, value: key, checked: many ? now.includes(key) : now === key, onchange: e => { problem = null; change(key, e.target.checked); } }), el("span", {}, word))));
 }
 /** Something to do, which must not look like something to choose. */
-const link = (word, press, look = "") => el("button", { class: `link ${look}`, type: "button", onclick: () => { problem = null; press(); draw(); } }, word);
+const link = (key, word, press, look = "") => el("button", { class: `link ${look}`, "data-k": key, type: "button", onclick: () => { problem = null; press(); draw(); } }, word);
 const speeds = (name, now, change) => { const c = chips(name, SPEEDS.map(s => [s, `${s}`]), false, now, change); c.classList.add("speeds"); return c; };
-const bad = () => problem && el("p", { class: "bad arrives", role: "alert" }, problem[n]);
+const bad = () => problem && el("p", { class: "bad", "data-k": `bad ${problem[1]}`, role: "alert" }, problem[n]);
 
 function draw() {
-  document.documentElement.lang = t("zh-Hant", "en"); document.getElementById("language").textContent = t("English", "中文"); document.title = t("回報執法點 · Pamogug", "Report a point · Pamogug");
-  const put = (...parts) => { main.replaceChildren(...parts.flat().filter(Boolean)); before = now; now = new Set(); };
+  document.documentElement.lang = t("zh-Hant", "en"); language.textContent = t("English", "中文"); document.title = t("回報執法點 · Pamogug", "Report a point · Pamogug");
+  const put = (...parts) => glide(main, () => main.replaceChildren(...parts.flat().filter(Boolean)));
   if (sent) return put(part("sent", el("div", { class: "thanks" }, tick(), el("h1", {}, t("收到了，謝謝", "Received, thank you")), el("p", {}, t("我們看過之後才會更新到地圖上。", "It goes on the map after we have looked at it.")), el("button", { class: "link", type: "button", onclick: takeBack }, t("撤回這筆回報", "Take this report back")))), bad());
 
   const missing = said.type === "missing", placed = missing || said.type === "position", directed = missing || said.type === "direction", { type } = said;
   put(
-    el("div", {}, el("h1", {}, point ? t("這一支的資料對嗎？", "Is this point correct?") : t("這裡少一支", "One is missing here")), el("p", { class: "quiet" }, t("請停好車再填。", "Please stop before you fill this in."))),
-    point && el("div", { class: "card" }, el("h2", {}, KINDS[point.kind]?.[n] ?? ""), el("p", {}, point.address), el("p", {}, t("速限 ", "Limit "), limits(point, n), " · ", heading(point.dir?.to, point.dir?.way === "both", n)), el("p", { class: "quiet" }, things(point.items, n))),
-    point && el("fieldset", {}, chips("type", Object.entries(TYPES).filter(([k]) => k !== "missing").map(([k, w]) => [k, w[n]]), false, type, key => {
+    part("top", el("div", {}, el("h1", {}, point ? t("這一支的資料對嗎？", "Is this point correct?") : t("這裡少一支", "One is missing here")), el("p", { class: "quiet" }, t("請停好車再填。", "Please stop before you fill this in.")))),
+    point && el("div", { class: "card", "data-k": "card" }, el("h2", {}, KINDS[point.kind]?.[n] ?? ""), el("p", {}, point.address), el("p", {}, t("速限 ", "Limit "), limits(point, n), " · ", heading(point.dir?.to, point.dir?.way === "both", n)), el("p", { class: "quiet" }, things(point.items, n))),
+    point && el("fieldset", { "data-k": "type" }, chips("type", Object.entries(TYPES).filter(([k]) => k !== "missing").map(([k, w]) => [k, w[n]]), false, type, key => {
       said.type = key; ui.drawing = key === "direction"; id = crypto.randomUUID();
       if (key === "direction") { said.lat = point.lat; said.lng = point.lng; }
       draw(); if (key === "direction") board.to(point.lat, point.lng); document.querySelector(`[value=${key}]`).focus();
     })),
     (placed || directed) && part("board", el("fieldset", {},
-      el("h2", {}, ui.drawing ? t("車子往哪裡開會被拍？", "Which way do the cars go that it watches?") : t("桿子在哪裡？", "Where is the pole?")),
-      el("p", {}, ui.drawing ? (said.way === null ? t("用手指順著車子開的方向畫一條線。", "Draw a line with your finger, the way the cars go.") : t("畫錯了就再畫一次。", "If it is wrong, draw it again.")) : t("移動地圖，讓十字對準桿子。", "Move the map until the cross is on the pole.")),
-      board.box,
+      el("h2", { "data-k": `ask ${ui.drawing}` }, ui.drawing ? t("車子往哪裡開會被拍？", "Which way do the cars go that it watches?") : t("桿子在哪裡？", "Where is the pole?")),
+      el("p", { "data-k": `how ${ui.drawing} ${said.way === null}` }, ui.drawing ? (said.way === null ? t("用手指順著車子開的方向畫一條線。", "Draw a line with your finger, the way the cars go.") : t("畫錯了就再畫一次。", "If it is wrong, draw it again.")) : t("移動地圖，讓十字對準桿子。", "Move the map until the cross is on the pole.")),
+      part("map", el("div", {}, board.box)),
       ui.drawing && said.way !== null && part("both", el("label", { class: "tick" }, el("input", { type: "checkbox", checked: said.both, onchange: e => { said.both = e.target.checked; board.show(); } }), t("對向的車也拍", "It watches the other way too"))),
       el("div", { class: "does" },
-        !ui.drawing && missing && el("button", { class: "main wide", type: "button", onclick: () => { problem = board.near() ? null : ["請把地圖放大，對準桿子的位置。", "Zoom in and put the cross on the pole."]; ui.drawing = !problem; draw(); } }, t("位置對了", "This is the place")),
-        !ui.drawing && navigator.geolocation && el("button", { class: "link here", type: "button", onclick: locate }, t("我就在桿子旁邊", "I am next to the pole")),
+        !ui.drawing && missing && el("button", { class: "main wide", "data-k": "right", type: "button", onclick: () => { problem = board.near() ? null : ["請把地圖放大，對準桿子的位置。", "Zoom in and put the cross on the pole."]; ui.drawing = !problem; draw(); } }, t("位置對了", "This is the place")),
+        !ui.drawing && navigator.geolocation && el("button", { class: "link here", "data-k": "here", type: "button", onclick: locate }, t("我就在桿子旁邊", "I am next to the pole")),
         // A finger that only wanted to scroll draws too.
-        ui.drawing && said.way !== null && link(t("清掉箭頭", "Remove the arrow"), () => { said.way = null; said.both = false; }),
-        ui.drawing && missing && link(t("改位置", "Change the place"), () => { ui.drawing = false; })))),
+        ui.drawing && said.way !== null && link("clear", t("清掉箭頭", "Remove the arrow"), () => { said.way = null; said.both = false; }),
+        ui.drawing && missing && link("again", t("改位置", "Change the place"), () => { ui.drawing = false; })))),
     // One thing after the other: the rest comes when the place is set.
     (missing && ui.drawing || type === "kind") && part("items", el("fieldset", {}, el("h2", {}, t("拍什麼？", "What does it watch?")), el("p", { class: "quiet" }, t("可以選多個。", "Choose all that apply.")),
       chips("items", Object.entries(ITEMS).filter(([k]) => ui.items || COMMON.includes(k) || said.items.includes(k)).map(([k, w]) => [k, w[n]]), true, said.items, (key, on) => { said.items = on ? [...said.items, key] : said.items.filter(i => i !== key); }),
-      !ui.items && link(t("其他違規", "Other things"), () => { ui.items = true; }, "add"))),
+      !ui.items && link("more", t("其他違規", "Other things"), () => { ui.items = true; }, "add"))),
     (missing && ui.drawing || type === "limit") && part("limit", el("fieldset", {}, el("h2", {}, t("速限多少？", "What is the limit?")), missing && el("p", { class: "quiet" }, t("不知道就跳過。", "Skip it if you do not know.")),
       speeds("limit", said.limit, key => { said.limit = key; }),
-      ui.slow ? [el("h3", {}, t("慢車道速限", "Slow lane")), speeds("limit_slow", said.limit_slow, key => { said.limit_slow = key; said.lane = ""; draw(); }), chips("lane", [["", t("快慢車道都拍", "All lanes")], ...Object.entries(LANES).map(([k, w]) => [k, w[n]])], false, said.lane, key => { said.lane = key; if (key) said.limit_slow = null; draw(); })]
-        : link(t("慢車道不一樣", "The slow lane differs"), () => { ui.slow = true; }, "add"))),
+      ui.slow ? part("slow", el("div", {}, el("h3", {}, t("慢車道速限", "Slow lane")), speeds("limit_slow", said.limit_slow, key => { said.limit_slow = key; said.lane = ""; draw(); }), chips("lane", [["", t("快慢車道都拍", "All lanes")], ...Object.entries(LANES).map(([k, w]) => [k, w[n]])], false, said.lane, key => { said.lane = key; if (key) said.limit_slow = null; draw(); })))
+        : link("slower", t("慢車道不一樣", "The slow lane differs"), () => { ui.slow = true; }, "add"))),
     type && (!missing || ui.drawing) && [
-      ui.note ? el("label", {}, el("h3", {}, t("備註", "Note")), el("textarea", { maxlength: 200, oninput: e => { said.note = e.target.value; } }, said.note)) : el("div", {}, link(t("加備註", "Add a note"), () => { ui.note = true; }, "add")),
-      bad(), el("div", {}, el("button", { class: "main wide", type: "button", disabled: busy, onclick: send }, busy ? t("送出中", "Sending") : t("送出", "Send"))),
-      el("p", { class: "quiet" }, t("只送出你選的內容和今天的日期", "Only what you chose and today's date are sent") + (placed ? t("，還有桿子的位置。", ", and the place of the pole.") : t("，不會送出你的位置。", ", not where you are.")) + t("不用留名字。", " No name is needed.")),
+      ui.note ? el("label", { "data-k": "note" }, el("h3", {}, t("備註", "Note")), el("textarea", { maxlength: 200, oninput: e => { said.note = e.target.value; } }, said.note)) : el("div", { "data-k": "noting" }, link("add", t("加備註", "Add a note"), () => { ui.note = true; }, "add")),
+      bad(), el("div", { "data-k": "send" }, el("button", { class: "main wide", type: "button", disabled: busy, onclick: send }, busy ? t("送出中", "Sending") : t("送出", "Send"))),
+      el("p", { class: "quiet", "data-k": "sends" }, t("只送出你選的內容和今天的日期", "Only what you chose and today's date are sent") + (placed ? t("，還有桿子的位置。", ", and the place of the pole.") : t("，不會送出你的位置。", ", not where you are.")) + t("不用留名字。", " No name is needed.")),
     ],
     !(type && (!missing || ui.drawing)) && bad(),
   );
