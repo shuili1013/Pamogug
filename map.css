@@ -28,6 +28,10 @@ body.whole :where(main) :focus-visible { outline-offset: 1px; }
 #body section:not([hidden]) { animation: arrive .3s ease; }
 #body h2 { font-size: 1rem; margin: 20px 0 6px; }
 #body p { font-size: .9375rem; line-height: 1.65; margin-bottom: 12px; }
+/* The way to the form, at the end of the panel and of a point. */
+.report { display: block; flex: none; padding: 10px 16px; border: 2px solid var(--zone); border-radius: 24px; color: var(--zone-text); font-weight: 700; text-align: center; text-decoration: none; transition: background-color .16s ease; }
+.report:hover { background: color-mix(in srgb, var(--zone) 12%, transparent); }
+#missing { margin: 4px 20px 14px; } #card .report { margin-top: 18px; }
 #count { color: var(--quiet); font-size: .875rem; padding: 8px 20px; border-top: 1px solid var(--rule); flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
 /* Buttons that read as links behave as links. */
 :is(#count, #card .warn) button { border: 0; background: none; color: var(--link); padding: 4px 0; text-decoration: underline 1px; text-underline-offset: .24em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); transition: text-decoration-color .16s ease; }
@@ -105,6 +109,8 @@ html[lang="en"] #card dl { grid-template-columns: 6.6em 1fr; }
   @keyframes rise { from { transform: translateY(60%); opacity: 0; } }
   #count { grid-area: map; align-self: start; justify-self: center; z-index: 2; margin-top: 10px; background: var(--ground); border: 0; border-radius: 18px; box-shadow: 0 1px 6px rgb(0 0 0 / .4); padding: 3px 16px; min-height: 0; }
   body:not(.open) #body { display: none; }
+  #missing { grid-area: map; align-self: end; justify-self: center; z-index: 2; margin: 0 0 34px; padding: 9px 20px; background: var(--ground); box-shadow: 0 1px 6px rgb(0 0 0 / .4); }
+  body.open #missing, main:has(#card:not([hidden])) #missing { display: none; }
   /* What one has searched for comes first, the filters after it. */
   .finding #filter:not([hidden]) { display: flex; flex-direction: column; }
   .finding #results { order: -1; margin-bottom: 22px; }

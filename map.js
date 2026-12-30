@@ -322,8 +322,11 @@ function choose(p) {
   add(T("編號", "Number"), p.id);
   const doubts = p.problems.filter(q => PROBLEM[q.code]).map(q => { const [name, about] = say(PROBLEM[q.code]); return make("div", { class: "warn" }, make("b", null, name), about, byId.has(q.with) ? [" ", make("button", { type: "button", onclick: () => goTo(byId.get(q.with)) }, T("看另一筆", "See the other one"))] : null); });
   const inside = make("div"), source = make("details", { ontoggle: e => { if (e.currentTarget.open) rows(p, inside); } }, make("summary", null, T("查看原始資料", "View the original data")), inside);
-  appear(make("header", null, icon(p.kind, 32), make("h2", null, title(p), p.limit ? [p.slow ? null : " ", make("span", { class: p.slow ? "limit lanes" : "limit" }, limits(p))] : null, tag(p)), close()), ...doubts, list, source);
+  appear(make("header", null, icon(p.kind, 32), make("h2", null, title(p), p.limit ? [p.slow ? null : " ", make("span", { class: p.slow ? "limit lanes" : "limit" }, limits(p))] : null, tag(p)), close()), ...doubts, list, source, p.known ? make("a", { class: "report", href: reportOf(p) }, T("回報這一支有問題", "Report a problem with this point")) : "");
 }
+// The form is in the language of this page.
+const reportOf = p => "/report/?" + new URLSearchParams({ ...p && { point: p.id }, lang: zh() ? "zh" : "en" });
+$("missing").addEventListener("click", e => { e.currentTarget.href = reportOf(); });
 function goTo(p) {
   if (!shown.includes(p)) reset();
   choose(p);
