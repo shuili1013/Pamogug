@@ -1,6 +1,7 @@
 package tw.pamogug.manager.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -94,12 +95,14 @@ fun ManagerUi(graph: Graph, opened: Boolean, onOpened: () -> Unit) {
             }
         }
         BackHandler(path.size > 1, back)
+        // The arrow at the top goes the same way, also where a screen has steps of its own.
+        val system = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
         Scaffold(
             contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
             topBar = {
                 TopAppBar(
-                    title = { path.last().title?.let { Text(stringResource(it), Modifier.semantics { heading() }) } },
-                    navigationIcon = { if (path.size > 1) BarButton(R.drawable.ic_back, stringResource(R.string.back), onClick = back) },
+                    title = { (if (path.last() == Screen.REPORT) graph.reports.title else path.last().title)?.let { Text(stringResource(it), Modifier.semantics { heading() }) } },
+                    navigationIcon = { if (path.size > 1) BarButton(R.drawable.ic_back, stringResource(R.string.back), onClick = { system?.onBackPressed() }) },
                     actions = {
                         when (path.last()) {
                             Screen.HOME -> {

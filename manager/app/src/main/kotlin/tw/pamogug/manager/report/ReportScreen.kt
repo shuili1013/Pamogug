@@ -2,14 +2,13 @@ package tw.pamogug.manager.report
 
 import android.graphics.BitmapFactory
 import android.util.Patterns
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -17,23 +16,30 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,11 +59,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -66,15 +71,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import java.net.URL
 import java.time.LocalDate
 import java.time.ZoneId
@@ -86,15 +89,16 @@ import tw.pamogug.manager.BuildConfig
 import tw.pamogug.manager.R
 import tw.pamogug.manager.health.Status
 import tw.pamogug.manager.map.ITEMS
-import tw.pamogug.manager.map.PositionPicker
-import tw.pamogug.manager.map.Whereabouts
-import tw.pamogug.manager.map.heading
-import tw.pamogug.manager.map.laneOnly
-import tw.pamogug.manager.map.limits
-import tw.pamogug.manager.map.title
+import tw.pamogug.manager.map.PointFacts
+import tw.pamogug.manager.map.PointName
+import tw.pamogug.manager.map.away
+import tw.pamogug.manager.map.metres
+import tw.pamogug.manager.map.way
 import tw.pamogug.manager.ui.Arrives
 import tw.pamogug.manager.ui.Block
 import tw.pamogug.manager.ui.Fades
+import tw.pamogug.manager.ui.Grid
+import tw.pamogug.manager.ui.Link
 import tw.pamogug.manager.ui.MainButton
 import tw.pamogug.manager.ui.Note
 import tw.pamogug.manager.ui.Page
@@ -105,13 +109,12 @@ private const val MAX_NOTE = 200
 private const val MAX_CONTACT = 120
 /** The two sorts of enforcement, and what each of them can watch. */
 private val SORTS = listOf(
-    Triple("speed", R.string.map_speed, listOf("speed", "average")),
-    Triple("enforcement", R.string.map_enforcement, ITEMS.keys - setOf("speed", "average")),
+    Triple("speed", R.string.point_speed, listOf("speed", "average")),
+    Triple("enforcement", R.string.point_enforcement, ITEMS.keys.toList() - setOf("speed", "average")),
 )
 private val SPEEDS = 30..110 step 10
 
 /** The form for the report that was begun. [done] leaves it. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
     val start = desk.start
@@ -122,12 +125,11 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
     }
     val scope = rememberCoroutineScope()
     val point = start.point
+    val first = Place(start.lat, start.lng)
     var id by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
     var type by rememberSaveable { mutableStateOf(if (point == null) ReportType.MISSING else null) }
-    var lat by rememberSaveable { mutableStateOf(start.lat) }
-    var lng by rememberSaveable { mutableStateOf(start.lng) }
-    var accuracy by rememberSaveable { mutableStateOf<Int?>(null) }
-    var atPole by rememberSaveable { mutableStateOf(false) }
+    var place by rememberSaveable { mutableStateOf(first) }
+    var placed by rememberSaveable { mutableStateOf(start.placed) }
     var sorts by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var items by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var way by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -135,18 +137,17 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
     var limit by rememberSaveable { mutableStateOf<Int?>(null) }
     var limitSlow by rememberSaveable { mutableStateOf<Int?>(null) }
     var lane by rememberSaveable { mutableStateOf<String?>(null) }
-    // For one that is missing, first the pole is placed and then the rest is asked.
-    var drawing by rememberSaveable { mutableStateOf(false) }
     var moreLimits by rememberSaveable { mutableStateOf(false) }
-    var noted by rememberSaveable { mutableStateOf(false) }
     var note by rememberSaveable { mutableStateOf("") }
-    var mailed by rememberSaveable { mutableStateOf(false) }
     var contact by rememberSaveable { mutableStateOf("") }
+    // One that is missing is placed and given its way first. After that the map is only for changing them.
+    var reached by rememberSaveable { mutableStateOf(point != null) }
     var sent by rememberSaveable { mutableStateOf(false) }
     var problem by rememberSaveable { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
     // The report that waits for the check.
     var waits by remember { mutableStateOf<Report?>(null) }
+    val scroll = rememberScrollState()
     val resolver = LocalContext.current.contentResolver
     val links = LocalUriHandler.current
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MOST_PHOTOS)) { chosen ->
@@ -172,189 +173,185 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
         Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
             Tick()
             Text(stringResource(R.string.report_thanks), Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-            Text(stringResource(R.string.report_thanks_why), textAlign = TextAlign.Center)
+            Note(stringResource(R.string.report_thanks_why))
         }
-        MainButton(R.drawable.ic_ok, stringResource(R.string.report_done), !busy, done)
+        MainButton(null, stringResource(R.string.report_done), !busy, done)
         TextButton({
             ask({ desk.takeBack(id) }) {
                 sent = false
                 desk.photos.clear()
                 id = UUID.randomUUID().toString()
             }
-        }, Modifier.fillMaxWidth(), !busy) { Text(stringResource(R.string.report_take_back)) }
+        }, Modifier.fillMaxWidth().heightIn(min = 48.dp), !busy) { Text(stringResource(R.string.report_take_back)) }
         Problem(problem)
     } }
 
-    Page {
-        Note(stringResource(R.string.report_park))
-        if (point != null) {
-            Block {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(point.title(), style = MaterialTheme.typography.titleMedium)
-                    Note(point.address)
-                    Text(listOfNotNull(point.limits(), point.laneOnly(), point.heading()).joinToString(" · "))
-                }
-            }
-            Question(R.string.report_what) {
-                for (each in ReportType.entries) if (each != ReportType.MISSING) Choice(type == each, stringResource(each.title)) {
-                    type = each
-                    problem = null
-                    lat = start.lat
-                    lng = start.lng
-                }
-            }
-        }
-        val chosen = type ?: return@Page
+    val to = ways(way, both)
+    fun send() {
+        val chosen = type ?: return
         val all = chosen == ReportType.MISSING
-        val to = way?.let { if (both) listOf(it, (it + 180) % 360) else listOf(it) }.orEmpty()
-        // What the map was for last, which it still shows while it folds in.
-        val mapped = chosen.placed || chosen == ReportType.DIRECTION
-        var use by remember { mutableStateOf(chosen) }
-        if (mapped) use = chosen
-        Stack {
-        Fades(mapped) { key(use) {
-            val draws = use == ReportType.DIRECTION || use == ReportType.MISSING && drawing
-            AnimatedContent(if (!draws) 0 else if (way == null) 1 else 2, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) using SizeTransform { _, _ -> snap() } }, label = "question") { step ->
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Heading(if (step > 0) R.string.report_to else R.string.report_where)
-                    Text(stringResource(listOf(R.string.report_where_how, R.string.report_to_how, R.string.report_to_again)[step]))
+        val slow = limitSlow
+        problem = when {
+            (all || chosen == ReportType.KIND) && sorts.isEmpty() -> R.string.report_needs_items
+            (all || chosen == ReportType.KIND) && SORTS.any { (sort, _, below) -> sort in sorts && below.none { it in items } } -> R.string.report_needs_below
+            chosen == ReportType.POSITION && !placed -> R.string.report_needs_place
+            chosen == ReportType.DIRECTION && to.isEmpty() -> R.string.report_needs_to
+            chosen == ReportType.LIMIT && limit == null -> R.string.report_needs_limit
+            slow != null && slow > (limit ?: 0) -> R.string.report_wrong_limit
+            contact.isNotBlank() && !Patterns.EMAIL_ADDRESS.matcher(contact.trim()).matches() -> R.string.report_wrong_contact
+            else -> null
+        }
+        if (problem != null) return
+        busy = true
+        val where = place.takeIf { chosen.placed }
+        waits = Report(
+            id, point?.id, chosen, where?.lat, where?.lng, where?.accuracy, where?.atPole == true,
+            to, limit, slow, lane, items, LocalDate.now(ZoneId.of("Asia/Taipei")).toString(), note.trim(), start.data, BuildConfig.VERSION_NAME,
+        )
+    }
+
+    BackHandler(desk.step != Step.FORM && (reached || desk.step == Step.WAY && !start.placed)) { desk.step = if (reached) Step.FORM else Step.PLACE }
+    AnimatedContent(desk.step != Step.FORM, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) }, label = "step") { mapped ->
+        if (mapped) return@AnimatedContent MapStep(
+            desk.step == Step.WAY, place, way, both, point, point == null, !reached && (desk.step == Step.PLACE || start.placed),
+            onPlace = {
+                place = it
+                placed = true
+                problem = null
+                desk.step = if (reached) Step.FORM else Step.WAY
+            },
+        ) { newWay, newBoth ->
+            way = newWay
+            both = newBoth
+            problem = null
+            reached = true
+            desk.step = Step.FORM
+        }
+        Column(Modifier.fillMaxSize().imePadding()) {
+            Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll), Alignment.TopCenter) { Box(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { Stack(20.dp) {
+                if (point != null) Stack {
+                    Note(stringResource(R.string.report_park))
+                    Block {
+                        PointName(point)
+                        PointFacts(point)
+                    }
                 }
-            }
-            val context = LocalContext.current
-            val where = remember { Whereabouts(context.applicationContext) }
-            LifecycleResumeEffect(Unit) {
-                where.start()
-                onPauseOrDispose { where.stop() }
-            }
-            var jump by remember { mutableStateOf<Fix?>(null) }
-            PositionPicker(
-                lat, lng, point, where.fix, jump, Modifier.fillMaxWidth().height(330.dp), to,
-                if (!draws) null else { drawn ->
-                    way = drawn
-                    problem = null
-                },
-            ) { newLat, newLng, byHand ->
-                if (!draws) {
-                    lat = newLat
-                    lng = newLng
+                if (point != null) Question(R.string.report_what) {
+                    Grid(2, ReportType.entries - ReportType.MISSING) { each, modifier ->
+                        Choice(type == each, stringResource(each.title), modifier) {
+                            if (type != each) {
+                                place = first
+                                placed = false
+                            }
+                            type = each
+                            problem = null
+                        }
+                    }
                 }
-                if (byHand) {
-                    accuracy = null
-                    atPole = false
-                    jump = null
-                }
-            }
-            if (all && !drawing) MainButton(R.drawable.ic_ok, stringResource(R.string.report_place_right)) { drawing = true }
-            if (!draws) where.fix?.let { fix ->
-                TextButton({
-                    jump = fix
-                    accuracy = fix.accuracy
-                    atPole = true
-                }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Icon(painterResource(R.drawable.ic_locate), null, Modifier.padding(end = 10.dp).size(20.dp))
-                    Text(stringResource(R.string.report_here, fix.accuracy))
-                }
-            }
-            Fades(draws && way != null) { Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(both, role = Role.Checkbox) { both = it },
-                Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
-            ) {
-                Checkbox(both, null)
-                Text(stringResource(R.string.report_both), Modifier.weight(1f))
-                // A finger that only wanted to scroll draws too.
-                More(R.string.report_to_clear, adds = false) {
-                    way = null
-                    both = false
-                }
+                val all = type == ReportType.MISSING
+                Fades(all || type == ReportType.POSITION || type == ReportType.DIRECTION) { Block(8) {
+                    // What it was for last, which it still shows while it goes away.
+                    val use = remember { mutableStateOf(type) }
+                    if (type == ReportType.POSITION || type == ReportType.DIRECTION) use.value = type
+                    if (use.value != ReportType.DIRECTION) Link(R.drawable.ic_place, stringResource(R.string.report_place), place.told(placed, first.takeIf { point != null })) { if (!busy) desk.step = Step.PLACE }
+                    if (use.value != ReportType.POSITION) Link(
+                        R.drawable.ic_direction, stringResource(R.string.fact_to),
+                        way?.let { if (both) stringResource(R.string.point_both) else way(it) } ?: stringResource(if (all) R.string.report_to_optional else R.string.report_to_none),
+                    ) { if (!busy) desk.step = Step.WAY }
+                } }
+                Fades(all || type == ReportType.KIND) { Stack(20.dp) {
+                    Question(R.string.report_items, R.string.report_items_how) {
+                        Grid(2, SORTS) { (sort, name, below), modifier ->
+                            Choice(sort in sorts, stringResource(name), modifier, many = true) {
+                                if (sort in sorts) {
+                                    sorts = sorts - sort
+                                    items = items - below.toSet()
+                                } else {
+                                    sorts = sorts + sort
+                                    // Most speed cameras are of the plain sort.
+                                    if (sort == "speed") items = items + "speed"
+                                }
+                                problem = null
+                            }
+                        }
+                    }
+                    for ((sort, name, below) in SORTS) Fades(sort in sorts) {
+                        Question(name) {
+                            Grid(2, below) { item, modifier ->
+                                Choice(item in items, stringResource(if (item == "speed") R.string.report_speed_plain else ITEMS.getValue(item)), modifier, many = true) {
+                                    items = if (item in items) items - item else items + item
+                                    problem = null
+                                }
+                            }
+                        }
+                    }
+                } }
+                Fades(all || type == ReportType.LIMIT) { Stack {
+                    Question(R.string.report_speed, R.string.report_skip.takeIf { all }) { Speeds(limit) { limit = it; problem = null } }
+                    Fades(!moreLimits, from = true) {
+                        TextButton({ moreLimits = true }, Modifier.heightIn(min = 48.dp)) {
+                            Icon(painterResource(R.drawable.ic_add), null, Modifier.padding(end = 8.dp).size(18.dp))
+                            Text(stringResource(R.string.report_speed_more))
+                        }
+                    }
+                    Fades(moreLimits) { Stack(20.dp) {
+                        Question(R.string.report_lane) {
+                            Grid(3, listOf(null to R.string.report_lane_all, "fast" to R.string.point_lane_fast, "slow" to R.string.point_lane_slow)) { (key, name), modifier ->
+                                Choice(lane == key, stringResource(name), modifier, plain = true) {
+                                    lane = key
+                                    if (key != null) limitSlow = null
+                                }
+                            }
+                        }
+                        Question(R.string.report_speed_slow) {
+                            Speeds(limitSlow) {
+                                limitSlow = it
+                                lane = null
+                                problem = null
+                            }
+                        }
+                    } }
+                } }
+                Fades(type != null) { Stack(20.dp) {
+                    Question(R.string.report_more) {
+                        OutlinedTextField(note, { note = it.take(MAX_NOTE) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.report_note)) }, shape = TILE, minLines = 3, maxLines = 6)
+                        Photos(desk.photos, { if (!busy) desk.photos.remove(it) }) { if (!busy) pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                        OutlinedTextField(
+                            contact, { contact = it.take(MAX_CONTACT); if (problem == R.string.report_wrong_contact) problem = null }, Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.report_contact)) }, supportingText = { Text(stringResource(R.string.report_contact_why)) },
+                            isError = problem == R.string.report_wrong_contact, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), shape = TILE,
+                        )
+                    }
+                    Column {
+                        Note(stringResource(R.string.report_anonymous))
+                        TextButton({ links.openUri(URL(URL(desk.address), "privacy").toString()) }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.report_privacy)) }
+                    }
+                } }
+            } } }
+            // Always within reach, and what is wrong is said where the button was pressed.
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Box(Modifier.fillMaxWidth().navigationBarsPadding(), Alignment.Center) {
+                Column(Modifier.widthIn(max = 560.dp).padding(horizontal = 16.dp, vertical = 10.dp)) { Stack(8.dp) {
+                    Problem(problem)
+                    waits?.let { report -> HumanCheck(desk.address) { token ->
+                        waits = null
+                        busy = false
+                        if (token == null) problem = R.string.report_robot
+                        else ask({ desk.send(report, token, contact.trim(), desk.photos.toList()) }) { sent = true }
+                    } }
+                    MainButton(null, stringResource(if (busy) R.string.report_sending else R.string.report_send), !busy && type != null, ::send)
+                } }
             } }
-            if (all && drawing) More(R.string.report_place_again, adds = false) { drawing = false }
-        } }
-        Fades(!all || drawing) {
-        Fades(all || chosen == ReportType.KIND) {
-            Question(R.string.report_items, R.string.report_items_how) {
-                for ((sort, name, below) in SORTS) Choice(sort in sorts, stringResource(name), many = true) {
-                    if (sort in sorts) {
-                        sorts = sorts - sort
-                        items = items - below.toSet()
-                    } else {
-                        sorts = sorts + sort
-                        // Most speed cameras are of the plain sort.
-                        if (sort == "speed") items = items + "speed"
-                    }
-                    problem = null
-                }
-            }
-            for ((sort, name, below) in SORTS) Fades(sort in sorts) {
-                Question(name) {
-                    for (item in below) Choice(item in items, stringResource(if (item == "speed") R.string.report_speed_plain else ITEMS.getValue(item)), many = true) {
-                        items = if (item in items) items - item else items + item
-                        problem = null
-                    }
-                }
-            }
-        }
-        Fades(all || chosen == ReportType.LIMIT) {
-            Question(R.string.report_speed, R.string.report_skip.takeIf { all }) { Speeds(limit) { limit = it } }
-            Fades(!moreLimits, from = true) { More(R.string.report_speed_more) { moreLimits = true } }
-            Fades(moreLimits) {
-                Question(R.string.report_speed_slow) {
-                    Speeds(limitSlow) {
-                        limitSlow = it
-                        lane = null
-                    }
-                }
-                Question(null) {
-                    for ((key, name) in listOf(null to R.string.report_lane_all, "fast" to R.string.point_lane_fast, "slow" to R.string.point_lane_slow)) Choice(lane == key, stringResource(name)) {
-                        lane = key
-                        if (key != null) limitSlow = null
-                    }
-                }
-            }
-        }
-        Fades(noted) { OutlinedTextField(note, { note = it.take(MAX_NOTE) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.report_note)) }, minLines = 2) }
-        if (desk.photos.isNotEmpty()) Question(R.string.report_photos) {
-            for (photo in desk.photos) key(photo) { Photo(photo, desk.photos.indexOf(photo) + 1) { if (!busy) desk.photos.remove(photo) } }
-        }
-        Fades(mailed) { OutlinedTextField(
-            contact, { contact = it.take(MAX_CONTACT); if (problem == R.string.report_wrong_contact) problem = null }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.report_contact)) },
-            supportingText = { Text(stringResource(R.string.report_contact_why)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-        ) }
-        FlowRow {
-            if (!noted) More(R.string.report_note_add) { noted = true }
-            if (desk.photos.size < MOST_PHOTOS) More(R.string.report_photo_add) { if (!busy) pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-            if (!mailed) More(R.string.report_contact_add) { mailed = true }
-        }
-        Problem(problem)
-        waits?.let { report -> HumanCheck(desk.address) { token ->
-            waits = null
-            busy = false
-            if (token == null) problem = R.string.report_robot
-            else ask({ desk.send(report, token, contact.trim(), desk.photos.toList()) }) { sent = true }
-        } }
-        MainButton(R.drawable.ic_share, stringResource(if (busy) R.string.report_sending else R.string.report_send), !busy) {
-            val slow = limitSlow
-            problem = when {
-                (all || chosen == ReportType.KIND) && sorts.isEmpty() -> R.string.report_needs_items
-                (all || chosen == ReportType.KIND) && SORTS.any { (sort, _, below) -> sort in sorts && below.none { it in items } } -> R.string.report_needs_below
-                chosen == ReportType.DIRECTION && to.isEmpty() -> R.string.report_needs_to
-                chosen == ReportType.LIMIT && limit == null -> R.string.report_needs_limit
-                slow != null && slow > (limit ?: 0) -> R.string.report_wrong_limit
-                contact.isNotBlank() && !Patterns.EMAIL_ADDRESS.matcher(contact.trim()).matches() -> R.string.report_wrong_contact
-                else -> null
-            }
-            if (problem == null) {
-                busy = true
-                waits = Report(
-                    id, point?.id, chosen, lat.takeIf { chosen.placed }, lng.takeIf { chosen.placed }, accuracy.takeIf { chosen.placed }, atPole && chosen.placed,
-                    to, limit, slow, lane, items, LocalDate.now(ZoneId.of("Asia/Taipei")).toString(), note.trim(), start.data, BuildConfig.VERSION_NAME,
-                )
-            }
-        }
-        Note(stringResource(if (chosen.placed) R.string.report_sends_place else R.string.report_sends))
-        TextButton({ links.openUri(URL(URL(desk.address), "privacy").toString()) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.report_privacy)) }
-        }
         }
     }
+}
+
+/** What the form says of it. [was]: where the data has the point. */
+@Composable
+private fun Place.told(placed: Boolean, was: Place?): String = when {
+    !placed -> stringResource(R.string.report_place_none)
+    accuracy != null -> stringResource(R.string.report_here) + " · " + stringResource(R.string.report_here_off_by, accuracy)
+    was != null -> stringResource(R.string.report_place_away, away(metres(was.lat, was.lng, lat, lng)))
+    else -> stringResource(R.string.report_place_set)
 }
 
 private fun Answer.text() = when ((this as? Answer.Refused)?.why) {
@@ -375,36 +372,38 @@ private fun Problem(@StringRes text: Int?) {
     if (text != null) key(text) { Arrives { Text(stringResource(text), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error) } }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Question(@StringRes title: Int?, @StringRes how: Int? = null, answers: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-    if (title != null) Heading(title)
-    if (how != null) Note(stringResource(how))
-    FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { answers() }
+private fun Question(@StringRes title: Int, @StringRes how: Int? = null, answers: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column {
+        Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        if (how != null) Note(stringResource(how))
+    }
+    answers()
 }
 
-/** One answer. [many] of them can be true. */
+private val TILE = RoundedCornerShape(12.dp)
+
+/** One answer. [many] of them can be true. A [plain] one is too short to need more than its colour. */
 @Composable
-private fun Choice(on: Boolean, name: String, modifier: Modifier = Modifier, many: Boolean = false, side: Dp = 18.dp, press: () -> Unit) {
+private fun Choice(on: Boolean, name: String, modifier: Modifier = Modifier, many: Boolean = false, plain: Boolean = false, press: () -> Unit) {
     val colours = MaterialTheme.colorScheme
-    val ground by animateColorAsState(if (on) colours.primary else colours.surface, label = "ground")
-    val ink by animateColorAsState(if (on) colours.onPrimary else colours.onSurface, label = "ink")
-    val edge by animateColorAsState(if (on) colours.primary else colours.outlineVariant, label = "edge")
+    val ground by animateColorAsState(if (on) colours.primaryContainer else colours.surface, tween(200), label = "ground")
+    val ink by animateColorAsState(if (on) colours.onPrimaryContainer else colours.onSurface, tween(200), label = "ink")
+    val edge by animateColorAsState(if (on) colours.primary else colours.outlineVariant, tween(200), label = "edge")
     val chosen = if (many) Modifier.toggleable(on, role = Role.Checkbox) { press() } else Modifier.selectable(on, role = Role.RadioButton, onClick = press)
-    Surface(modifier.clip(PILL).then(chosen), PILL, ground, ink, border = BorderStroke(1.dp, edge)) {
-        Box(Modifier.heightIn(min = 48.dp).padding(horizontal = side, vertical = 10.dp), Alignment.Center) { Text(name, textAlign = TextAlign.Center) }
+    Surface(modifier.clip(TILE).then(chosen), TILE, ground, ink, border = BorderStroke(if (on) 2.dp else 1.dp, edge)) {
+        Row(Modifier.heightIn(min = 48.dp).padding(horizontal = if (plain) 4.dp else 12.dp, vertical = 6.dp), if (plain) Arrangement.Center else Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+            Text(name, if (plain) Modifier else Modifier.weight(1f), textAlign = if (plain) TextAlign.Center else TextAlign.Start, style = if (plain) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.labelLarge)
+            // Its room is kept, so that the name stays where it is.
+            if (!plain) Box(Modifier.size(20.dp)) { if (on) Icon(painterResource(R.drawable.ic_ok), null, tint = colours.primary) }
+        }
     }
 }
-
-private val PILL = RoundedCornerShape(24.dp)
 
 /** Always the same speeds at the same places. Pressing the chosen one takes it back. */
 @Composable
-private fun Speeds(now: Int?, choose: (Int?) -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-    for (row in SPEEDS.chunked(5)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (each in row) Choice(now == each, "$each", Modifier.weight(1f), side = 4.dp) { choose(if (now == each) null else each) }
-        repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
-    }
+private fun Speeds(now: Int?, choose: (Int?) -> Unit) = Grid(3, SPEEDS.toList()) { each, modifier ->
+    Choice(now == each, "$each", modifier, plain = true) { choose(if (now == each) null else each) }
 }
 
 /** A tick. */
@@ -423,25 +422,45 @@ private fun Tick() {
     }
 }
 
+/** The photos that go along, in a frame like those of the text fields around it, and the way to add more. */
 @Composable
-private fun Heading(@StringRes text: Int) = Text(stringResource(text), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-
-/** One of the photos, small, and the way to leave it out. */
-@Composable
-private fun Photo(jpeg: ByteArray, number: Int, remove: () -> Unit) {
-    val picture = remember(jpeg) { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, BitmapFactory.Options().apply { inSampleSize = 4 })?.asImageBitmap() } ?: return
-    val name = stringResource(R.string.report_photo_remove, number)
-    Box(Modifier.size(104.dp)) {
-        Image(picture, null, Modifier.size(104.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
-        Surface(remove, Modifier.align(Alignment.TopEnd).size(48.dp).padding(8.dp).semantics { contentDescription = name }, shape = CircleShape, color = Color.Black.copy(alpha = .65f), contentColor = Color.White) {
-            Box(contentAlignment = Alignment.Center) { Text("×") }
+private fun Photos(photos: List<ByteArray>, remove: (ByteArray) -> Unit, add: () -> Unit) = Surface(
+    // The name of a text field stands a little above its frame. This has its own inside.
+    Modifier.fillMaxWidth().padding(top = 8.dp), TILE, MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+) {
+    Column(Modifier.padding(12.dp), Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Text(stringResource(R.string.report_photos), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Note(stringResource(R.string.report_photo_count, photos.size, MOST_PHOTOS))
+        }
+        if (photos.isEmpty()) AddPhoto(Modifier.fillMaxWidth().height(72.dp), add)
+        // Null is the place for the next one.
+        else Grid(MOST_PHOTOS, (photos + null).take(MOST_PHOTOS)) { photo, modifier ->
+            if (photo == null) AddPhoto(modifier.aspectRatio(1f), add) else key(photo) { Photo(photo, photos.indexOf(photo) + 1, modifier.aspectRatio(1f)) { remove(photo) } }
         }
     }
 }
 
-/** Something fewer people need. */
 @Composable
-private fun More(@StringRes text: Int, adds: Boolean = true, press: () -> Unit) = TextButton(press, Modifier.heightIn(min = 48.dp)) {
-    if (adds) Icon(painterResource(R.drawable.ic_add), null, Modifier.padding(end = 8.dp).size(18.dp))
-    Text(stringResource(text))
+private fun AddPhoto(modifier: Modifier, add: () -> Unit) = Surface(add, modifier.semantics { role = Role.Button }, shape = SMALL, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    Column(Modifier.padding(4.dp), Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+        Icon(painterResource(R.drawable.ic_add), null, Modifier.size(20.dp))
+        Text(stringResource(R.string.report_photo_add), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/** Within the frame around the photos. */
+private val SMALL = RoundedCornerShape(8.dp)
+
+/** One of the photos, small, and the way to leave it out. */
+@Composable
+private fun Photo(jpeg: ByteArray, number: Int, modifier: Modifier, remove: () -> Unit) {
+    val picture = remember(jpeg) { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, BitmapFactory.Options().apply { inSampleSize = 4 })?.asImageBitmap() }
+    Box(modifier) {
+        if (picture != null) Image(picture, null, Modifier.fillMaxSize().clip(SMALL), contentScale = ContentScale.Crop)
+        // Easier to hit than it looks.
+        Box(Modifier.align(Alignment.TopEnd).size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = remove).padding(10.dp).background(MaterialTheme.colorScheme.surface.copy(alpha = .85f), CircleShape), Alignment.Center) {
+            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.report_photo_remove, number), Modifier.size(18.dp))
+        }
+    }
 }
