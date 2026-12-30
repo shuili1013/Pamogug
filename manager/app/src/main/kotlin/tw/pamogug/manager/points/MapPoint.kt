@@ -15,6 +15,8 @@ data class MapPoint(
     val lng: Double,
     /** Where the traffic it watches is heading, 0 is north. Two for both ways, none if unknown. */
     val to: List<Int>,
+    /** It watches both ways, which can be known without [to]. */
+    val bothWays: Boolean,
     /** km/h, of the fast lane if the slow one has its own. */
     val limit: Int?,
     val limitSlow: Int?,
@@ -24,5 +26,7 @@ data class MapPoint(
     val status: String,
     /** An official one that users corrected. */
     val reported: Boolean,
+    /** On the list of the National Police Agency, and on one of a county's own police. */
+    val national: Boolean,
     val county: Boolean,
 )

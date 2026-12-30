@@ -1,4 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="map_title">執法點地圖</string>
+    <string name="map_why">看附近的測速照相和科技執法</string>
+    <string name="map_speed">測速照相</string>
+    <string name="map_enforcement">科技執法</string>
+    <string name="map_zone">區間測速</string>
+    <string name="map_locate">顯示我的位置</string>
+    <string name="map_locating">正在定位</string>
+    <string name="map_location_off">手機的定位功能是關閉的</string>
+    <string name="map_failed">底圖載入失敗，請檢查網路</string>
+    <string name="map_credit">© OpenStreetMap 貢獻者 · OpenMapTiles · OpenFreeMap</string>
+    <string name="point_limit">速限 %1$d</string>
+    <string name="point_limit_slow">速限 %1$d／慢車道 %2$d</string>
+    <string name="point_limit_unknown">速限不明</string>
+    <string name="point_lane_fast">只拍快車道</string>
+    <string name="point_lane_slow">只拍慢車道</string>
+    <string name="point_to">拍往%1$s的車</string>
+    <string name="point_both">雙向都拍</string>
+    <string name="point_to_unknown">方向不明</string>
+    <string name="point_away_m">距離 %1$d 公尺</string>
+    <string name="point_away_km">距離 %1$.1f 公里</string>
+    <string name="point_source">來源：%1$s</string>
+    <string name="point_npa">警政署</string>
+    <string name="point_county">縣市警察局</string>
+    <string name="point_community">網友回報</string>
+    <string name="point_corrected">有網友更正</string>
+    <string name="point_maybe_removed">官方新名單沒有這一支，可能已移除</string>
+    <string name="point_join">、</string>
+    <string name="item_speed">測速</string>
+    <string name="item_average">區間測速</string>
+    <string name="item_red">闖紅燈</string>
+    <string name="item_pedestrian">未停讓行人</string>
+    <string name="item_wrongway">逆向行駛</string>
+    <string name="item_lane">未依標線行駛</string>
+    <string name="item_turn">違規轉彎</string>
+    <string name="item_ban">禁行車種</string>
+    <string name="item_box">未淨空路口</string>
+    <string name="item_sidewalk">占用人行道</string>
+    <string name="item_belt">未繫安全帶</string>
+    <string name="item_junction">路口違規</string>
+    <!-- North first, then with the clock. -->
+    <string-array name="headings">
+        <item>北</item>
+        <item>東北</item>
+        <item>東</item>
+        <item>東南</item>
+        <item>南</item>
+        <item>西南</item>
+        <item>西</item>
+        <item>西北</item>
+    </string-array>
 </resources>

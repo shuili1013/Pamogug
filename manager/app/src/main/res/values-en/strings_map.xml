@@ -1,4 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="map_title">Enforcement map</string>
+    <string name="map_why">Speed cameras and enforcement around you</string>
+    <string name="map_speed">Speed cameras</string>
+    <string name="map_enforcement">Technology enforcement</string>
+    <string name="map_zone">Average speed</string>
+    <string name="map_locate">Show where I am</string>
+    <string name="map_locating">Finding your position</string>
+    <string name="map_location_off">Location is turned off on this phone</string>
+    <string name="map_failed">The map could not be loaded. Check the connection.</string>
+    <string name="map_credit">© OpenStreetMap contributors · OpenMapTiles · OpenFreeMap</string>
+    <string name="point_limit">Limit %1$d</string>
+    <string name="point_limit_slow">Limit %1$d, slow lane %2$d</string>
+    <string name="point_limit_unknown">Limit not known</string>
+    <string name="point_lane_fast">Fast lane only</string>
+    <string name="point_lane_slow">Slow lane only</string>
+    <string name="point_to">Watches traffic heading %1$s</string>
+    <string name="point_both">Watches both ways</string>
+    <string name="point_to_unknown">Direction not known</string>
+    <string name="point_away_m">%1$d m away</string>
+    <string name="point_away_km">%1$.1f km away</string>
+    <string name="point_source">Source: %1$s</string>
+    <string name="point_npa">National Police Agency</string>
+    <string name="point_county">county police</string>
+    <string name="point_community">reported by users</string>
+    <string name="point_corrected">corrected by users</string>
+    <string name="point_maybe_removed">Not on the newest official list, it may be gone</string>
+    <string name="point_join">, </string>
+    <string name="item_speed">speed</string>
+    <string name="item_average">average speed</string>
+    <string name="item_red">red light</string>
+    <string name="item_pedestrian">yield to pedestrians</string>
+    <string name="item_wrongway">wrong way</string>
+    <string name="item_lane">lane markings</string>
+    <string name="item_turn">illegal turns</string>
+    <string name="item_ban">banned vehicles</string>
+    <string name="item_box">keep junction clear</string>
+    <string name="item_sidewalk">footpath</string>
+    <string name="item_belt">seat belts</string>
+    <string name="item_junction">junction</string>
+    <!-- North first, then with the clock. -->
+    <string-array name="headings">
+        <item>north</item>
+        <item>northeast</item>
+        <item>east</item>
+        <item>southeast</item>
+        <item>south</item>
+        <item>southwest</item>
+        <item>west</item>
+        <item>northwest</item>
+    </string-array>
 </resources>

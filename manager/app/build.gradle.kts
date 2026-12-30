@@ -31,6 +31,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    // Smaller to download: the map library is 13 MB otherwise.
+    packaging.jniLibs.useLegacyPackaging = true
     // The same as in :runner, whose libraries bring these.
     packaging.resources.excludes += listOf(
         "META-INF/versions/9/OSGI-INF/MANIFEST.MF",
@@ -88,6 +90,7 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.core.ktx)
     implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.maplibre)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
     testImplementation(libs.kotlin.test.junit)
