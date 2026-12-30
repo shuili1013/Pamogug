@@ -112,7 +112,8 @@ function street(at, to) {
   const where = at ? `${at.lat},${at.lng}` : "", key = `${where}/${to}`;
   if (key === seen) return;
   seen = key;
-  $("street").replaceChildren(where ? el("iframe", { title: "Google 街景", allowfullscreen: true, referrerpolicy: "no-referrer", src: `https://www.google.com/maps?layer=c&cbll=${where}&cbp=11,${to},0,0,0&hl=zh-TW&output=svembed` }) : el("p", { class: "quiet none" }, "沒有座標，看不到街景。"));
+  const view = () => el("iframe", { title: "Google 街景", allowfullscreen: true, referrerpolicy: "no-referrer", src: `https://www.google.com/maps?layer=c&cbll=${where}&cbp=11,${to},0,0,0&hl=zh-TW&output=svembed` });
+  $("street").replaceChildren(...where ? [view(), el("button", { type: "button", onclick: () => $("street").firstChild.replaceWith(view()) }, "回到回報的位置")] : [el("p", { class: "quiet none" }, "沒有座標，看不到街景。")]);
 }
 
 /** One map for all of them, so that it only has to move. */
@@ -159,7 +160,7 @@ function buttons(mine, r, status) {
   }
   function change() {
     const [inside, read] = form(r);
-    put(el("div", { class: "more" }, el("h2", {}, "改成對的再核准"), inside), button("取消", "plain", first), button(`用改過的核准${many}`, "main", () => act("approve", { changed: read() })()));
+    put(el("div", { class: "more" }, el("h2", {}, "改成對的再核准"), el("p", { class: "quiet" }, $("facts").querySelector("h1").textContent), inside), button("取消", "plain", first), button(`用改過的核准${many}`, "main", () => act("approve", { changed: read() })()));
     inside.querySelector("input")?.focus();
   }
   if (status === "pending") first(); else put(status !== "published" && button("放回待審", "plain", act("undo")));
