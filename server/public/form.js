@@ -53,7 +53,7 @@ const board = (() => {
     if (e.type === "pointerup" && Math.hypot(c - a, d - b) > 28) { said.way = bearing(c - a, d - b); problem = null; draw(); } else show();
   };
   // For those who have no finger or mouse to draw with.
-  over.onkeydown = e => { const by = { ArrowRight: 15, ArrowLeft: -15 }[e.key]; if (by && ui.drawing) { e.preventDefault(); said.way = said.way === null ? 0 : (said.way + by + 360) % 360; draw(); over.focus(); } };
+  over.onkeydown = e => { const by = { ArrowRight: 15, ArrowLeft: -15 }[e.key]; if (by && ui.drawing) { e.preventDefault(); said.way = said.way === null ? 0 : (said.way + by + 360) % 360; draw(); over.focus({ preventScroll: true }); } };
   return {
     box, show,
     start() {
@@ -88,7 +88,12 @@ const bad = () => problem && el("p", { class: "bad", "data-k": `bad ${problem[1]
 
 function draw() {
   document.documentElement.lang = t("zh-Hant", "en"); language.textContent = t("English", "中文"); document.title = t("回報執法點 · Pamogug", "Report a point · Pamogug");
-  const put = (...parts) => fade(main, () => main.replaceChildren(...parts.flat().filter(Boolean)));
+  // The map changes over only while the page is written: taken away before, the page would be shorter for a moment and scroll up.
+  const put = (...parts) => {
+    const { name, value } = main.contains(document.activeElement) ? document.activeElement : {};
+    fade(main, () => { main.replaceChildren(...parts.flat().filter(Boolean)); main.querySelector("[data-k=map]")?.append(board.box); });
+    if (name) main.querySelector(`[name="${name}"][value="${value}"]`)?.focus({ preventScroll: true });
+  };
   if (sent) return put(part("sent", el("div", { class: "thanks" }, tick(), el("h1", {}, t("收到了，謝謝", "Received, thank you")), el("p", {}, t("我們看過之後才會更新到地圖上。", "It goes on the map after we have looked at it.")), el("button", { class: "link", type: "button", onclick: takeBack }, t("撤回這筆回報", "Take this report back")))), bad());
 
   const missing = said.type === "missing", placed = missing || said.type === "position", directed = missing || said.type === "direction", { type } = said;
@@ -98,12 +103,12 @@ function draw() {
     point && el("fieldset", { "data-k": "type" }, chips("type", Object.entries(TYPES).filter(([k]) => k !== "missing").map(([k, w]) => [k, w[n]]), false, type, key => {
       said.type = key; ui.drawing = key === "direction"; id = crypto.randomUUID();
       if (key === "direction") { said.lat = point.lat; said.lng = point.lng; }
-      draw(); if (key === "direction") board.to(point.lat, point.lng); document.querySelector(`[value=${key}]`).focus();
+      draw(); if (key === "direction") board.to(point.lat, point.lng);
     })),
     (placed || directed) && part("board", el("fieldset", {},
       el("h2", { "data-k": `ask ${ui.drawing}` }, ui.drawing ? t("車子往哪裡開會被拍？", "Which way do the cars go that it watches?") : t("桿子在哪裡？", "Where is the pole?")),
       el("p", { "data-k": `how ${ui.drawing} ${said.way === null}` }, ui.drawing ? (said.way === null ? t("用手指順著車子開的方向畫一條線。", "Draw a line with your finger, the way the cars go.") : t("畫錯了就再畫一次。", "If it is wrong, draw it again.")) : t("移動地圖，讓十字對準桿子。", "Move the map until the cross is on the pole.")),
-      part("map", el("div", {}, board.box)),
+      part("map", el("div", {})),
       ui.drawing && said.way !== null && part("both", el("label", { class: "tick" }, el("input", { type: "checkbox", checked: said.both, onchange: e => { said.both = e.target.checked; board.show(); } }), t("對向的車也拍", "It watches the other way too"))),
       el("div", { class: "does" },
         !ui.drawing && missing && el("button", { class: "main wide", "data-k": "right", type: "button", onclick: () => { problem = board.near() ? null : ["請把地圖放大，對準桿子的位置。", "Zoom in and put the cross on the pole."]; ui.drawing = !problem; draw(); } }, t("位置對了", "This is the place")),
@@ -117,7 +122,7 @@ function draw() {
         said.sorts = on ? [...said.sorts, key] : said.sorts.filter(k => k !== key);
         // Most speed cameras are of the plain sort. What was chosen below goes with its sort.
         said.items = on ? (key === "speed" ? [...said.items, "speed"] : said.items) : said.items.filter(i => !SORTS[key].includes(i));
-        draw(); document.querySelector(`[name=sort][value=${key}]`).focus();
+        draw();
       }),
       Object.entries(SORTS).filter(([k]) => said.sorts.includes(k)).map(([k, items]) => part(`sort ${k}`, el("div", {}, el("h3", {}, KINDS[k][n]),
         chips("items", items.map(i => [i, itemName(i, n)]), true, said.items, (key, on) => { said.items = on ? [...said.items, key] : said.items.filter(i => i !== key); })))))),
