@@ -12,5 +12,5 @@
   // For each address, and only about. The address itself is never kept.
   "ratelimits": [{ "name": "LIMIT", "namespace_id": "4711", "simple": { "limit": 20, "period": 60 } }],
   // From Cloudflare Access. Without them nobody gets to the review page.
-  "vars": { "ACCESS_TEAM": "", "ACCESS_AUD": "" }
+  "vars": { "ACCESS_TEAM": "shuili-w-old", "ACCESS_AUD": "56f655e9b85889ef8cdf2f2c0e3d7aa4e04cf15010f684a85180dc0774568ca1" }
 }
