@@ -68,6 +68,7 @@ function names() {
       el("b", {}, brief(r, r.now), g.rows.length > 1 && el("span", { class: "many" }, `${g.rows.length} 筆`)),
       !same && el("span", {}, r.now?.address ?? "新的點"),
       note && el("span", { class: "said" }, note),
+      g.rows.some(x => x.photos || x.contact) && el("span", {}, [g.rows.some(x => x.photos) && "有照片", g.rows.some(x => x.contact) && "有 Email"].filter(Boolean).join(" · ")),
       el("small", {}, day(r.received)));
   })));
 }
@@ -87,11 +88,13 @@ async function show() {
     rows.length > 0 ? el("dl", { class: "change" }, rows.map(([what, a, b]) => fact(what, a !== null && [el("s", {}, a), el("i", { "aria-label": "改成" }, "→")], el("strong", {}, b))))
       : el("p", { class: "change alone" }, r.type === "gone" ? "這一支已經不在了" : "現在的資料沒有錯"),
     ...mine.rows.filter(x => x.note).map(x => el("blockquote", {}, x.note)),
+    mine.rows.some(x => x.photos) && el("div", { class: "shots" }, mine.rows.flatMap(x => Array.from({ length: x.photos }, (_, i) => el("a", { href: `/admin/api/reports/${x.id}/photos/${i}`, target: "_blank" }, el("img", { src: `/admin/api/reports/${x.id}/photos/${i}`, alt: `照片 ${i + 1}` }))))),
     close[0]?.metres <= 100 && r.type === "missing" && el("p", { class: "careful" }, `${close[0].metres} 公尺外已經有一支${KINDS[close[0].kind]?.[0]}，先看看是不是同一支。`),
     el("dl", { class: "plainly" },
       point && [fact("種類", KINDS[point.kind]?.[0] ?? point.kind), !known.includes("拍什麼") && fact("拍什麼", things(point.items, 0) || "不明"), !known.includes("速限") && fact("速限", limit(point)), !known.includes("方向") && fact("方向", winds(point.dir?.to))],
       at && fact("位置", osm(at), r.lat != null && (r.at_pole ? el("span", {}, `人在桿子旁${r.accuracy != null ? `，誤差約 ${r.accuracy} 公尺` : ""}`) : el("span", {}, "在地圖上指的"))),
-      fact("看到", day(report.seen)), fact("來自", report.app === "web" ? "網頁" : `App ${report.app}`), report.point && fact("編號", report.point)),
+      fact("看到", day(report.seen)), fact("來自", report.app === "web" ? "網頁" : `App ${report.app}`), report.point && fact("編號", report.point),
+      mine.rows.some(x => x.contact) && fact("Email", [...new Set(mine.rows.map(x => x.contact).filter(Boolean))].map(m => el("a", { href: `mailto:${encodeURIComponent(m).replace("%40", "@")}?subject=${encodeURIComponent("Pamogug 回報")}` }, m)))),
     close.length > 0 && el("details", { open: r.type === "missing" }, el("summary", {}, `附近還有 ${close.length} 支`), el("ul", {}, close.map(p => el("li", {}, el("button", { type: "button", onclick: () => { chart.panTo([p.lat, p.lng]); p.mark.openTooltip(); } }, el("b", {}, `${p.metres} 公尺 · ${KINDS[p.kind]?.[0]}`), el("span", {}, p.address), el("small", {}, `速限${p.limit ? " " : ""}${limit(p)} · ${p.dir?.to?.length ? winds(p.dir.to) : "方向不明"}`)))))),
     others.length > 0 && el("details", {}, el("summary", {}, `這一支還有 ${others.length} 筆回報`), el("ul", {}, others.map(s => el("li", {}, el("b", {}, brief(s, point)), s.note && el("span", {}, s.note), el("small", {}, `${STATES[s.status]} · ${day(s.received)}`))))),
     reviews.length > 0 && el("details", {}, el("summary", {}, "審核紀錄"), el("ul", {}, reviews.map(v => el("li", {}, el("b", {}, ACTS[v.action], v.changed && "（改過）"), v.reason && el("span", {}, v.reason), el("small", {}, new Date(v.at).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", dateStyle: "short", timeStyle: "short" })))))),

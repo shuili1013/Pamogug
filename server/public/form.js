@@ -6,9 +6,9 @@ const asked = new URLSearchParams(location.search), main = document.getElementBy
 let n = (asked.get("lang") ?? navigator.language).startsWith("zh") ? 0 : 1;
 const t = (zh, en) => [zh, en][n];
 const SPEEDS = [30, 40, 50, 60, 70, 80, 90, 100, 110];
-const said = { type: null, way: null, both: false, sorts: [], items: [], limit: null, limit_slow: null, lane: "", note: "", lat: null, lng: null, accuracy: null, at_pole: false };
+const said = { type: null, way: null, both: false, sorts: [], items: [], limit: null, limit_slow: null, lane: "", note: "", contact: "", photos: [], lat: null, lng: null, accuracy: null, at_pole: false };
 // What is folded out, and whether the pole is being placed or the way being drawn.
-const ui = { drawing: false, slow: false, note: false };
+const ui = { drawing: false, slow: false, note: false, contact: false };
 /** Names a part, by which it is known again when the page is written anew. */
 const part = (key, e) => { e.dataset.k = key; return e; };
 // The same when it is sent again, so that a lost answer does not make two of it.
@@ -132,13 +132,46 @@ function draw() {
       ui.slow ? part("slow", el("div", {}, el("h3", {}, t("慢車道速限", "Slow lane")), speeds("limit_slow", said.limit_slow, key => { said.limit_slow = key; said.lane = ""; draw(); }), chips("lane", [["", t("快慢車道都拍", "All lanes")], ...Object.entries(LANES).map(([k, w]) => [k, w[n]])], false, said.lane, key => { said.lane = key; if (key) said.limit_slow = null; draw(); })))
         : link("slower", t("慢車道不一樣", "The slow lane differs"), () => { ui.slow = true; }, "add"))),
     type && (!missing || ui.drawing) && [
-      ui.note ? el("label", { "data-k": "note" }, el("h3", {}, t("備註", "Note")), el("textarea", { maxlength: 200, oninput: e => { said.note = e.target.value; } }, said.note)) : el("div", { "data-k": "noting" }, link("add", t("加備註", "Add a note"), () => { ui.note = true; }, "add")),
+      ui.note && el("label", { "data-k": "note" }, el("h3", {}, t("備註", "Note")), el("textarea", { maxlength: 200, oninput: e => { said.note = e.target.value; } }, said.note)),
+      said.photos.length > 0 && el("div", { "data-k": "photos" }, el("h3", {}, t("照片", "Photos")), el("ul", { class: "photos" }, said.photos.map((p, i) => part(`photo ${p.url}`, el("li", {}, el("img", { src: p.url, alt: t(`第 ${i + 1} 張`, `Photo ${i + 1}`) }), el("button", { type: "button", "aria-label": t(`拿掉第 ${i + 1} 張`, `Remove photo ${i + 1}`), onclick: () => { URL.revokeObjectURL(p.url); said.photos = said.photos.filter(x => x !== p); draw(); } }, "×")))))),
+      ui.contact && el("label", { "data-k": "contact" }, el("h3", {}, "Email"), el("input", { type: "email", autocomplete: "email", maxlength: 120, value: said.contact, oninput: e => { said.contact = e.target.value; if (problem) { problem = null; main.querySelector(".bad")?.remove(); } } }), el("span", { class: "quiet" }, t("只有審核的人看得到，有問題才會寫信給你。", "Only the reviewer sees it, and only writes if there is a question."))),
+      (!ui.note || !ui.contact || said.photos.length < 3) && el("div", { class: "extras", "data-k": `extras ${ui.note} ${ui.contact} ${said.photos.length < 3}` },
+        !ui.note && link("add", t("加備註", "Add a note"), () => { ui.note = true; }, "add"),
+        said.photos.length < 3 && el("button", { class: "link add", "data-k": "photo", type: "button", onclick: () => picker.click() }, t("加照片", "Add photos")),
+        !ui.contact && link("mail", t("留 Email", "Leave your email"), () => { ui.contact = true; }, "add")),
       bad(), el("div", { "data-k": "send" }, el("button", { class: "main wide", type: "button", disabled: busy, onclick: send }, busy ? t("送出中", "Sending") : t("送出", "Send"))),
-      el("p", { class: "quiet", "data-k": "sends" }, t("只送出你選的內容和今天的日期", "Only what you chose and today's date are sent") + (placed ? t("，還有桿子的位置。", ", and the place of the pole.") : t("，不會送出你的位置。", ", not where you are.")) + t("不用留名字。", " No name is needed."), " ", el("a", { href: "privacy.html", target: "_blank" }, t("隱私說明", "Privacy"))),
+      el("p", { class: "quiet", "data-k": "sends" }, t("只送出你填的內容和今天的日期", "Only what you filled in and today's date are sent") + (placed ? t("，還有桿子的位置。", ", and the place of the pole.") : t("，不會送出你的位置。", ", not where you are.")) + t("不用留名字。", " No name is needed."), " ", el("a", { href: "privacy.html", target: "_blank" }, t("隱私說明", "Privacy"))),
     ],
     !(type && (!missing || ui.drawing)) && bad(),
   );
   if (placed || directed) board.start();
+}
+
+/** Only one, outside of the page that is written anew. */
+const picker = el("input", { type: "file", accept: "image/*", multiple: true, hidden: true, onchange: async () => {
+  const files = [...picker.files]; picker.value = ""; problem = null;
+  if (said.photos.length + files.length > 3) problem = ["照片最多 3 張。", "No more than 3 photos."];
+  for (const f of files.slice(0, 3 - said.photos.length)) {
+    const blob = await smaller(f);
+    if (blob) said.photos.push({ blob, url: URL.createObjectURL(blob) }); else problem = ["有一張照片打不開，請換一張。", "One photo could not be opened. Choose another."];
+  }
+  draw();
+} });
+document.body.append(picker);
+
+/** Drawn anew and small enough, so that nothing goes along of what the camera noted, such as the place. */
+async function smaller(file) {
+  try {
+    const all = await createImageBitmap(file, { imageOrientation: "from-image" }), canvas = el("canvas", {});
+    for (const [side, quality] of [[1600, .8], [1600, .6], [1200, .6], [900, .5]]) {
+      const by = Math.min(1, side / Math.max(all.width, all.height));
+      canvas.width = Math.round(all.width * by); canvas.height = Math.round(all.height * by);
+      canvas.getContext("2d").drawImage(all, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(done => canvas.toBlob(done, "image/jpeg", quality));
+      if (blob?.size <= 500_000) return blob;
+    }
+  } catch { /* Not a picture this browser knows. */ }
+  return null;
 }
 
 function locate() {
@@ -159,16 +192,20 @@ async function send() {
     : (missing || type === "kind") && said.sorts.some(k => !SORTS[k].some(i => said.items.includes(i))) ? ["請選下面的項目。", "Choose from the list below it."]
     : type === "direction" && said.way === null ? ["請在地圖上畫出車子開的方向。", "Draw on the map which way the cars go."]
     : type === "limit" && !said.limit ? ["請選速限。", "Choose the limit."]
-    : said.limit_slow && !(said.limit >= said.limit_slow) ? ["慢車道速限不能比快車道高，兩個都要選。", "Choose both limits. The slow lane cannot have the higher one."] : null;
+    : said.limit_slow && !(said.limit >= said.limit_slow) ? ["慢車道速限不能比快車道高，兩個都要選。", "Choose both limits. The slow lane cannot have the higher one."]
+    : said.contact.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(said.contact.trim()) ? ["Email 好像打錯了。", "This email address does not look right."] : null;
   if (problem) return draw();
   busy = true; draw();
   const place = document.getElementById("human"), token = await human(place, t("zh-tw", "en"), on => place.classList.toggle("on", on));
   if (!token) { busy = false; problem = ["沒有通過機器人檢查，請再按一次。如果一直不行，請關掉擋廣告的功能或換一個瀏覽器。", "The bot check did not go through. Try again, and if it keeps failing turn off your ad blocker or use another browser."]; return draw(); }
   try {
-    const answer = await fetch("v1/reports", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-      token, id, point: point?.id ?? null, type, to: ways(), items: said.items, limit: said.limit, limit_slow: said.limit_slow, lane: said.lane || null, note: said.note, accuracy: said.accuracy, at_pole: said.at_pole,
+    const form = new FormData();
+    form.append("report", JSON.stringify({
+      token, id, contact: said.contact, point: point?.id ?? null, type, to: ways(), items: said.items, limit: said.limit, limit_slow: said.limit_slow, lane: said.lane || null, note: said.note, accuracy: said.accuracy, at_pole: said.at_pole,
       lat: placed ? said.lat : null, lng: placed ? said.lng : null, app: "web", seen: new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10),
-    }) });
+    }));
+    for (const p of said.photos) form.append("photo", p.blob, "photo.jpg");
+    const answer = await fetch("v1/reports", { method: "POST", body: form });
     const back = await answer.json();
     if (answer.ok) { sent = true; scrollTo(0, 0); } else problem = [back.message, `Not accepted (${back.error})`];
   } catch { problem = ["沒有送出，請檢查網路再按一次。", "Not sent. Check the connection and try again."]; }

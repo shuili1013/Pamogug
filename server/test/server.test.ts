@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { registerHooks } from "node:module";
 import { after, before, test } from "node:test";
-import { today } from "../src/check.ts";
+import { contact, today } from "../src/check.ts";
+import { plain, toBytes, toText } from "../src/photo.ts";
 import { human } from "../src/human.ts";
 
 // So that index.ts can also be loaded here, outside of Cloudflare.
@@ -81,6 +82,37 @@ test("only a person gets a report in", async () => {
   assert.equal(await human("a", "s", null, (async () => { throw new TypeError("offline"); }) as unknown as typeof fetch), "unsure");
   assert.equal(await human("a", undefined, null, said({ success: true })), "unsure", "no secret, nobody gets in");
   for (const token of ["", 7, null, "x".repeat(3000)]) assert.equal(await human(token, "s", null, said({ success: true })), "no");
+});
+
+// A JPEG as far as its parts go: header, where it was taken, a comment, the picture.
+const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 1, 2, 0xff, 0xe1, 0, 8, 71, 80, 83, 71, 80, 83, 0xff, 0xfe, 0, 4, 71, 80, 0xff, 0xda, 0, 4, 9, 9, 7, 7, 0xff, 0xd9]);
+const post = (body: object, photos: Uint8Array[]) => { const form = new FormData(); form.append("report", JSON.stringify(body)); for (const p of photos) form.append("photo", new Blob([p as BlobPart]), "a.jpg"); return fetch(`${at}/v1/reports`, { method: "POST", body: form, headers: { "CF-Connecting-IP": "203.0.113.9" } }); };
+
+test("photos and an address are only for the reviewer", async () => {
+  const one = report({ contact: " someone@example.com " });
+  assert.equal((await post(one, [jpeg, jpeg])).status, 201);
+  const row = (await get("/admin/api/reports")).reports.find((r: any) => r.id === one.id);
+  assert.deepEqual([row.contact, row.photos], ["someone@example.com", 2]);
+  const photo = await fetch(`${at}/admin/api/reports/${one.id}/photos/1`), bytes = new Uint8Array(await photo.arrayBuffer());
+  assert.equal(photo.headers.get("Content-Type"), "image/jpeg"); assert.deepEqual(bytes, plain(jpeg)); assert.ok(!Buffer.from(bytes).includes("GPS"));
+  assert.equal((await fetch(`${shut}/admin/api/reports/${one.id}/photos/1`)).status, 403);
+  assert.ok(!JSON.stringify(await get(`/v1/reports/${one.id}`)).includes("example"));
+  await act(one.id, "approve"); assert.ok(!JSON.stringify(await get("/admin/api/export")).includes("example.com"));
+  await act(one.id, "undo"); assert.equal((await fetch(`${at}/v1/reports/${one.id}`, { method: "DELETE" })).status, 200);
+  assert.equal((await fetch(`${at}/admin/api/reports/${one.id}/photos/1`)).status, 404, "taken back with the report");
+
+  assert.equal((await post(report(), [jpeg, jpeg, jpeg, jpeg])).status, 400); assert.equal((await post(report(), [new Uint8Array(600_000)])).status, 400);
+  assert.equal((await post(report(), [new TextEncoder().encode("<script>")])).status, 400); assert.equal((await post(report({ contact: "nobody" }), [])).status, 400);
+  assert.equal(plain(jpeg.subarray(0, 20)), null); const big = crypto.getRandomValues(new Uint8Array(60_000)); assert.deepEqual(toBytes(toText(big)), big);
+  assert.equal(contact(""), null); for (const bad of ["a@b", "a b@c.tw", 'x"@c.tw', "a@c.tw\nBcc: d@e.tw", "a@c.tw?bcc=d"]) assert.throws(() => contact(bad), undefined, bad);
+});
+
+test("thirty days after the decision photos and addresses are gone", async () => {
+  const { default: worker } = await import("../src/index.ts"), asked: [string, string][] = [];
+  const DB = { prepare: (sql: string) => ({ bind: (day: string) => asked.push([sql, day]) }), batch: async () => [] };
+  await worker.scheduled({} as any, { DB } as any);
+  assert.deepEqual(asked.map(a => a[0].split(" ").slice(0, 2).join(" ")), ["DELETE FROM", "UPDATE reports"]);
+  for (const [, day] of asked) assert.ok(Math.abs(Date.now() - Date.parse(day) - 30 * 86400e3) < 60e3);
 });
 
 test("without a sign-in nothing of the review page is given out", async () => {

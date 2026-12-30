@@ -21,6 +21,14 @@ const DAY = /^\d{4}-\d\d-\d\d$/;
 
 export const today = (now = Date.now()) => new Date(now + 8 * 3600_000).toISOString().slice(0, 10);
 
+/** An address to write back to, or null. It is kept apart from the report, which becomes public. */
+export function contact(raw: unknown): string | null {
+  const said = typeof raw === "string" ? raw.trim() : "";
+  if (!said) return null;
+  if (said.length > 120 || !/^[^\s@<>"',;:()\u0000-\u001f\u200b-\u200f\u202a-\u202e]+@[^\s@<>"',;:()\u0000-\u001f\u200b-\u200f\u202a-\u202e]+\.[a-z0-9-]{2,}$/i.test(said)) throw new Wrong("contact", "Email 格式不對");
+  return said;
+}
+
 /** Only what is known gets through, and only where it matters: no place is kept of somebody who corrects a limit. */
 export function check(raw: unknown, now = Date.now()): Report {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new Wrong("form", "內容不是一筆回報");

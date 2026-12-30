@@ -20,7 +20,7 @@ main.form { max-width: 620px; margin: 0 auto; padding: 24px 16px 60px; display: 
 .chips input:checked + span { background: var(--chosen); border-color: var(--chosen); color: var(--chosen-text); }
 .chips input:focus-visible + span { outline: 3px solid var(--link); outline-offset: 2px; }
 .row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; } .row label { flex: 1 1 140px; }
-input[type=number], input[type=text], textarea, select { display: block; width: 100%; min-height: 46px; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--ground); }
+input[type=number], input[type=text], input[type=email], textarea, select { display: block; width: 100%; min-height: 46px; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--ground); }
 textarea { min-height: 84px; resize: vertical; }
 .tick { display: flex; gap: 10px; align-items: center; min-height: 44px; } .tick input { width: 20px; height: 20px; flex: none; }
 /* Quieter, so that what is drawn on it stands out. */
@@ -40,6 +40,10 @@ fieldset p { margin-top: 6px; } fieldset h3 { margin-top: 16px; } .wide { width:
 .thanks { text-align: center; padding: 48px 0; display: grid; gap: 10px; justify-items: center; } .thanks svg { width: 84px; border-radius: 50%; background: var(--good); } .thanks path { fill: none; stroke: var(--ground); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; } .thanks .link { margin-top: 12px; }
 
 .words section { display: grid; gap: 10px; } .words h2 { margin-top: 14px; } .words ul { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; } .words section + section { border-top: 1px solid var(--rule); padding-top: 28px; }
+
+.extras { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.photos { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; } .photos li { position: relative; } .photos img { display: block; width: 104px; height: 104px; object-fit: cover; border-radius: 12px; background: var(--raised); }
+.photos button { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 16px; background: rgb(0 0 0 / .65); color: #fff; font-size: 1.2rem; line-height: 1; cursor: pointer; }
 
 /* Only there when Turnstile wants something pressed. */
 .human { position: fixed; z-index: 1000; left: 50%; bottom: 20px; transform: translateX(-50%); min-height: 0; } .human.on { padding: 12px; border-radius: 16px; background: var(--ground); box-shadow: 0 4px 24px rgb(0 0 0 / .35); }

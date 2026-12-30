@@ -1,7 +1,8 @@
 import { allowed } from "./access.ts";
 import { type Gate, household } from "./gate.ts";
 import { human } from "./human.ts";
-import { check, MAX_BODY, today, Wrong, type Report } from "./check.ts";
+import { MAX_PHOTO, MOST_PHOTOS, plain, toBytes, toText } from "./photo.ts";
+import { check, contact, MAX_BODY, today, Wrong, type Report } from "./check.ts";
 
 export { Gate } from "./gate.ts";
 
@@ -23,6 +24,10 @@ interface Env {
 
 /** So many may wait before nobody can add more. Nobody could look through more anyway. */
 const MOST_WAITING = 3000;
+/** So many photos fit into the database. */
+const MOST_KEPT = 500;
+/** Days after the decision that photos and addresses are kept, as the privacy page says. */
+const KEEP = 30;
 const HERE = ["localhost", "127.0.0.1"];
 /** Where the form is on the website, whose other pages are not from here. */
 const FORM = "/report";
@@ -54,6 +59,14 @@ export default {
       return no(500, "server", "伺服器出了問題，請稍後再試");
     }
   },
+  /** Every night. */
+  async scheduled(_: ScheduledController, env: Env): Promise<void> {
+    const old = "SELECT id FROM reports WHERE status <> 'pending' AND (SELECT max(at) FROM reviews WHERE report = reports.id) < ?", before = new Date(Date.now() - KEEP * 86400_000).toISOString();
+    await env.DB.batch([
+      env.DB.prepare(`DELETE FROM photos WHERE report IN (${old})`).bind(before),
+      env.DB.prepare(`UPDATE reports SET contact = NULL WHERE contact IS NOT NULL AND id IN (${old})`).bind(before),
+    ]);
+  },
 } satisfies ExportedHandler<Env>;
 
 async function read(request: Request): Promise<unknown> {
@@ -62,6 +75,23 @@ async function read(request: Request): Promise<unknown> {
   const text = await request.text();
   if (text.length > MAX_BODY) throw new Wrong("size", "內容太長");
   try { return JSON.parse(text); } catch { throw new Wrong("form", "內容不是 JSON"); }
+}
+
+/** A report as JSON, or a form with the same JSON as "report" and up to three times "photo". */
+async function parts(request: Request): Promise<[unknown, Uint8Array[]]> {
+  if (!request.headers.get("Content-Type")?.startsWith("multipart/form-data")) return [await read(request), []];
+  // Without a length nobody knows how much is coming.
+  if (!(Number(request.headers.get("Content-Length") ?? Infinity) <= MOST_PHOTOS * MAX_PHOTO + 20_000)) throw new Wrong("size", "照片太大");
+  let form: FormData;
+  try { form = await request.formData(); } catch { throw new Wrong("form", "內容格式不對"); }
+  const text = form.get("report"), files = form.getAll("photo") as unknown[];
+  if (typeof text !== "string" || text.length > MAX_BODY) throw new Wrong("form", "內容格式不對");
+  if (files.length > MOST_PHOTOS) throw new Wrong("photo", `照片最多 ${MOST_PHOTOS} 張`);
+  const photos = await Promise.all(files.map(async f => {
+    if (!(f instanceof File) || f.size > MAX_PHOTO) throw new Wrong("photo", "照片太大");
+    return plain(new Uint8Array(await f.arrayBuffer())) ?? (() => { throw new Wrong("photo", "照片要是 JPEG"); })();
+  }));
+  try { return [JSON.parse(text), photos]; } catch { throw new Wrong("form", "內容不是 JSON"); }
 }
 
 /** For everybody. The id of a report is a secret of the phone that made it: who knows it may look at it and take it back. */
@@ -79,20 +109,23 @@ async function open(request: Request, env: Env, url: URL): Promise<Response> {
   if (what !== "reports") return no(404, "address", "沒有這個網址");
 
   if (!id && request.method === "POST") {
-    const said = await read(request), report = check(said);
+    const [said, photos] = await parts(request), report = check(said), mail = contact((said as { contact?: unknown }).contact);
     const there = await env.DB.prepare("SELECT status FROM reports WHERE id = ?").bind(report.id).first<{ status: string }>();
     // Sent again because the answer got lost.
     if (there) return say({ id: report.id, status: there.status });
     if (report.point && !(await env.DB.prepare("SELECT 1 FROM points WHERE id = ?").bind(report.point).first())) return no(400, "point", "沒有這個執法點");
     const waiting = await env.DB.prepare("SELECT count(*) AS n FROM reports WHERE status = 'pending'").first<{ n: number }>();
     if (waiting!.n >= MOST_WAITING) return no(503, "full", "待審的回報太多，請過幾天再試");
+    if (photos.length && (await env.DB.prepare("SELECT count(*) AS n FROM photos").first<{ n: number }>())!.n + photos.length > MOST_KEPT) return no(503, "photos", "照片暫時收不下，請拿掉照片再送出");
     if (!(await env.GATE.get(env.GATE.idFromName(household(address))).take())) return no(429, "often", "送得太頻繁，請過一分鐘再試");
     // Last, as a token is good only once.
     const person = await human((said as { token?: unknown }).token, env.TURNSTILE_SECRET, address);
     if (person === "no") return no(403, "robot", "沒有通過機器人檢查，請再送出一次");
     if (person === "unsure") return no(503, "check", "機器人檢查暫時不能用，請稍後再試");
-    await env.DB.prepare("INSERT INTO reports (id, point, type, received, body) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING")
-      .bind(report.id, report.point, report.type, today(), JSON.stringify(report)).run();
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO reports (id, point, type, received, body, contact) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(report.id, report.point, report.type, today(), JSON.stringify(report), mail),
+      ...photos.map((p, n) => env.DB.prepare("INSERT INTO photos (report, n, jpeg) VALUES (?, ?, ?) ON CONFLICT DO NOTHING").bind(report.id, n, toText(p))),
+    ]);
     return say({ id: report.id, status: "pending" }, 201);
   }
   if (id && request.method === "GET") {
@@ -102,15 +135,16 @@ async function open(request: Request, env: Env, url: URL): Promise<Response> {
   }
   if (id && request.method === "DELETE") {
     const done = await env.DB.batch([
+      env.DB.prepare("DELETE FROM photos WHERE report IN (SELECT id FROM reports WHERE id = ? AND status IN ('pending', 'rejected'))").bind(id),
       env.DB.prepare("DELETE FROM reviews WHERE report IN (SELECT id FROM reports WHERE id = ? AND status IN ('pending', 'rejected'))").bind(id),
       env.DB.prepare("DELETE FROM reports WHERE id = ? AND status IN ('pending', 'rejected')").bind(id),
     ]);
-    return done[1].meta.changes ? say({ id, status: "deleted" }) : no(409, "report", "沒有這筆回報，或已經核准");
+    return done[2].meta.changes ? say({ id, status: "deleted" }) : no(409, "report", "沒有這筆回報，或已經核准");
   }
   return no(405, "method", "不能這樣用");
 }
 
-type Row = { id: string; point: string | null; status: string; received: string; body: string };
+type Row = { id: string; point: string | null; status: string; received: string; body: string; contact: string | null };
 
 async function admin(request: Request, env: Env, url: URL): Promise<Response> {
   const here = env.LOCAL_ADMIN === "yes" && HERE.includes(url.hostname);
@@ -121,13 +155,13 @@ async function admin(request: Request, env: Env, url: URL): Promise<Response> {
     answer.headers.set("Cache-Control", "no-store");
     return answer;
   }
-  const [, , , what, id, action] = url.pathname.split("/");
+  const [, , , what, id, action, more] = url.pathname.split("/");
 
   if (request.method === "GET" && what === "reports" && !id) {
     const status = url.searchParams.get("status") ?? "pending";
-    const { results } = await env.DB.prepare("SELECT reports.*, points.json AS now FROM reports LEFT JOIN points ON points.id = reports.point WHERE status = ? ORDER BY received, reports.rowid LIMIT 200").bind(status).all<Row & { now: string | null }>();
+    const { results } = await env.DB.prepare("SELECT reports.*, points.json AS now, (SELECT count(*) FROM photos WHERE report = reports.id) AS photos FROM reports LEFT JOIN points ON points.id = reports.point WHERE status = ? ORDER BY received, reports.rowid LIMIT 200").bind(status).all<Row & { now: string | null; photos: number }>();
     const counts = await env.DB.prepare("SELECT status, count(*) AS n FROM reports GROUP BY status").all<{ status: string; n: number }>();
-    return say({ reports: results.map(r => ({ ...JSON.parse(r.body), status: r.status, received: r.received, now: r.now && JSON.parse(r.now) })), counts: Object.fromEntries(counts.results.map(c => [c.status, c.n])) });
+    return say({ reports: results.map(r => ({ ...JSON.parse(r.body), status: r.status, received: r.received, contact: r.contact, photos: r.photos, now: r.now && JSON.parse(r.now) })), counts: Object.fromEntries(counts.results.map(c => [c.status, c.n])) });
   }
   if (request.method === "GET" && what === "reports" && id && !action) {
     const row = await env.DB.prepare("SELECT * FROM reports WHERE id = ?").bind(id).first<Row>();
@@ -143,6 +177,10 @@ async function admin(request: Request, env: Env, url: URL): Promise<Response> {
       report, status: row.status, received: row.received, point: now, near, reviews: reviews.map(v => ({ ...v, changed: v.changed && JSON.parse(v.changed) })),
       same: same.map(s => ({ ...JSON.parse(s.body), status: s.status, received: s.received })),
     });
+  }
+  if (request.method === "GET" && what === "reports" && action === "photos") {
+    const photo = await env.DB.prepare("SELECT jpeg FROM photos WHERE report = ? AND n = ?").bind(id, Number(more)).first<{ jpeg: string }>();
+    return photo ? new Response(toBytes(photo.jpeg), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'" } }) : no(404, "photo", "沒有這張照片");
   }
   if (request.method === "GET" && what === "export") {
     const { results } = await env.DB.prepare(

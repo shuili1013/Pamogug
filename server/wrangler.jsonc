@@ -11,6 +11,7 @@
   "d1_databases": [{ "binding": "DB", "database_name": "pamogug-reports", "database_id": "b0642b37-1ccf-42de-a5c9-543bd3e5b49a", "preview_database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
   "durable_objects": { "bindings": [{ "name": "GATE", "class_name": "Gate" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Gate"] }],
+  "triggers": { "crons": ["0 19 * * *"] },
   // For each address, and only about. The address itself is never kept.
   "ratelimits": [
     { "name": "LIMIT", "namespace_id": "4711", "simple": { "limit": 6, "period": 60 } },
