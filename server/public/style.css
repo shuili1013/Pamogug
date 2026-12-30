@@ -24,6 +24,10 @@ input[type=number], input[type=text], textarea, select { display: block; width: 
 textarea { min-height: 84px; resize: vertical; }
 .tick { display: flex; gap: 10px; align-items: center; min-height: 44px; } .tick input { width: 20px; height: 20px; flex: none; }
 .map { height: 320px; border-radius: 16px; margin-top: 10px; background: var(--raised); z-index: 0; }
+.board { position: relative; margin-top: 10px; } .board .map { margin: 0; height: 360px; }
+.over { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 16px; pointer-events: none; } .over.drawing { pointer-events: auto; touch-action: none; cursor: crosshair; background: rgb(0 0 0 / .08); }
+.cross { stroke: #c5221f; stroke-width: 3; fill: none; } .cross.edge { stroke: #fff; stroke-width: 6; }
+fieldset p { margin-top: 6px; } fieldset h3 { margin-top: 16px; } .wide { width: 100%; }
 .main, .plain { min-height: 48px; padding: 10px 22px; border-radius: 24px; border: 1px solid var(--rule); background: transparent; cursor: pointer; }
 .main { background: var(--chosen); border-color: var(--chosen); color: var(--chosen-text); font-weight: 700; } .main:disabled { opacity: .5; cursor: default; }
 

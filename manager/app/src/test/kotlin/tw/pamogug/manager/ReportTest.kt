@@ -4,11 +4,11 @@ import org.json.JSONObject
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import tw.pamogug.manager.map.bearing
 import tw.pamogug.manager.report.Answer
 import tw.pamogug.manager.report.Report
 import tw.pamogug.manager.report.ReportDesk
 import tw.pamogug.manager.report.ReportType
-import tw.pamogug.manager.report.speeds
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -64,8 +64,7 @@ class ReportTest {
         assertTrue(ReportDesk("https://reports.example/").open)
     }
 
-    @Test fun `limits as the server takes them`() {
-        assertTrue(speeds(60, 40, null) && speeds(60, null, "slow") && speeds(null, null, null))
-        assertFalse(speeds(40, 60, null) || speeds(62, null, null) || speeds(130, null, null) || speeds(null, 40, null) || speeds(60, 40, "fast"))
+    @Test fun `a line drawn on the map says which way`() {
+        assertEquals(listOf(0, 90, 180, 270, 45, 0), listOf(0f to -9f, 9f to 0f, 0f to 9f, -9f to 0f, 9f to -9f, -0.01f to -9f).map { (right, down) -> bearing(right, down) })
     }
 }

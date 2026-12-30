@@ -1,4 +1,4 @@
-import { TYPES, ITEMS, KINDS, WINDS, LANES, el, limits, heading, things, map, dot, wind } from "/words.js";
+import { TYPES, ITEMS, KINDS, WINDS, LANES, el, limits, heading, things, map, dot, way, wind } from "/words.js";
 
 const $ = id => document.getElementById(id), STATES = { pending: "待審", approved: "已核准", rejected: "已退回", published: "已發布" }, ACTS = { approve: "核准", reject: "退回", undo: "復原" };
 let state = "pending", rows = [], chosen = null, chart = null;
@@ -45,7 +45,7 @@ async function show() {
     r.note && el("div", { class: "card" }, el("h3", {}, "備註"), el("p", {}, r.note)),
     el("table", {}, el("thead", {}, el("tr", {}, el("th", {}), point && el("th", {}, "現在的資料"), el("th", {}, "回報的內容"))), el("tbody", {}, lines.map(([name, old, now]) => el("tr", {}, el("th", {}, name), point && el("td", {}, old ?? ""), el("td", { class: now && now !== old && "other" }, now ?? "沒有提到"))))),
     lat != null && el("div", { class: "map", id: "map" }),
-    lat != null && el("p", { class: "quiet" }, "橘色是回報的位置，紫色是現在的資料，灰色是附近的其他點。", el("a", { href: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=19/${lat}/${lng}`, target: "_blank", rel: "noreferrer" }, "在 OpenStreetMap 打開")),
+    lat != null && el("p", { class: "quiet" }, "橘色是回報的內容，紫色是現在的資料，灰色是附近的其他點。箭頭是車子開的方向。", el("a", { href: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=19/${lat}/${lng}`, target: "_blank", rel: "noreferrer" }, "在 OpenStreetMap 打開")),
     near.length > 0 && el("div", {}, el("h3", {}, "附近的其他點，看看是不是重複"), near.map(p => el("p", {}, `${KINDS[p.kind]?.[0]} · ${p.address} · 速限 ${limits(p, 0)} · ${heading(p.dir?.to, p.dir?.way === "both", 0)} · ${Math.round(L.latLng(p).distanceTo([lat, lng]))} 公尺 · ${p.id}`))),
     same.length > 0 && el("div", {}, el("h3", {}, "同一點的其他回報"), same.map(s => el("p", {}, `${s.received} · ${TYPES[s.type][0]} · ${STATES[s.status]}${s.limit ? " · 速限 " + limits(s, 0) : ""}${s.to.length ? " · " + heading(s.to, false, 0) : ""}${s.note ? " · " + s.note : ""}`))),
     reviews.length > 0 && el("div", {}, el("h3", {}, "審核紀錄"), reviews.map(v => el("p", { class: "quiet" }, `${new Date(v.at).toLocaleString("zh-TW", { timeZone: "Asia/Taipei" })} ${ACTS[v.action]}${v.changed ? "（有修改）" : ""}${v.reason ? "：" + v.reason : ""}`))),
@@ -56,6 +56,8 @@ async function show() {
   if (lat != null) {
     chart = map("map", lat, lng, 18);
     for (const p of near) dot(p.lat, p.lng, "#7a8784", 7).bindTooltip(p.address).addTo(chart);
+    for (const d of point?.dir?.to ?? []) way(point.lat, point.lng, d, "#8430ce").addTo(chart);
+    for (const d of r.to) way(lat, lng, d, "#d45e00").addTo(chart);
     if (point) dot(point.lat, point.lng, "#8430ce").bindTooltip("現在的資料").addTo(chart);
     if (r.lat != null) dot(r.lat, r.lng, "#d45e00").bindTooltip("回報的位置").addTo(chart);
   }
@@ -67,7 +69,7 @@ function form(r, done) {
   const ticks = (name, words, now) => el("div", { class: "chips" }, Object.entries(words).map(([k, w]) => el("label", {}, el("input", { type: "checkbox", name, value: k, checked: now.includes(k) }), el("span", {}, w[0]))));
   const winds = Object.fromEntries(WINDS.map((w, i) => [i * 45, w]));
   // One that the app measured more exactly than the eight winds stays as it is.
-  for (const d of r.to) if (!(d in winds)) winds[d] = [`${wind(d)[0]} ${d}°`];
+  for (const d of r.to) if (!(d in winds)) winds[d] = [`畫的方向（${wind(d)[0]}，${d}°）`];
   const inside = el("div", {},
     (all || r.type === "position") && el("div", { class: "row" }, field("lat", "緯度", r.lat), field("lng", "經度", r.lng)),
     (all || r.type === "limit") && el("div", { class: "row" }, field("limit", "速限", r.limit), field("limit_slow", "慢車道速限", r.limit_slow), el("label", {}, "車道", box.lane = el("select", {}, el("option", { value: "" }, "都拍"), Object.entries(LANES).map(([k, w]) => el("option", { value: k, selected: r.lane === k }, w[0]))))),
