@@ -41,6 +41,10 @@ fieldset p { margin-top: 6px; } fieldset h3 { margin-top: 16px; } .wide { width:
 
 .words section { display: grid; gap: 10px; } .words h2 { margin-top: 14px; } .words ul { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; } .words section + section { border-top: 1px solid var(--rule); padding-top: 28px; }
 
+/* Only there when Turnstile wants something pressed. */
+.human { position: fixed; z-index: 1000; left: 50%; bottom: 20px; transform: translateX(-50%); min-height: 0; } .human.on { padding: 12px; border-radius: 16px; background: var(--ground); box-shadow: 0 4px 24px rgb(0 0 0 / .35); }
+.check { display: grid; place-items: center; min-height: 80px; background: transparent; }
+
 /* ---- what is new fades in ---- */
 @media (prefers-reduced-motion: no-preference) {
   button, .chips span, input { transition: background-color .15s, border-color .15s, color .15s, opacity .15s; }

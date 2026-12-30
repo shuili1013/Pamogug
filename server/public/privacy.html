@@ -23,7 +23,7 @@
 <p>離開畫面後，便無法透過該畫面撤回。已通過審核的回報也無法撤回。</p>
 <h2>第三方服務</h2>
 <ul>
-<li><strong>Cloudflare</strong>：負責儲存及處理回報。連線過程中會處理你的 IP 位址，以傳輸資料並防止短時間內大量提交回報。</li>
+<li><strong>Cloudflare</strong>：負責儲存及處理回報。連線過程中會處理你的 IP 位址，以傳輸資料並防止短時間內大量提交回報。送出時會用 Cloudflare Turnstile 確認不是機器人，過程中會處理瀏覽器與裝置資訊。</li>
 <li><strong>OpenStreetMap 與 OpenFreeMap</strong>：分別提供網頁與 App 使用的地圖。載入地圖時，服務提供者會收到你的 IP 位址及所瀏覽的地圖範圍。</li>
 </ul>
 </section>
@@ -45,7 +45,7 @@
 <p>Once you leave that screen, this option is no longer available. Approved reports cannot be withdrawn.</p>
 <h2>Third-party services</h2>
 <ul>
-<li><strong>Cloudflare:</strong> Stores and processes reports. It handles your IP address to deliver requests and prevent excessive submissions within a short period.</li>
+<li><strong>Cloudflare:</strong> Stores and processes reports. It handles your IP address to deliver requests and prevent excessive submissions within a short period. When you submit, Cloudflare Turnstile checks that you are not a bot, which involves processing browser and device information.</li>
 <li><strong>OpenStreetMap and OpenFreeMap:</strong> Provide maps for the website and app, respectively. When loading a map, these services receive your IP address and the geographic area you are viewing.</li>
 </ul>
 </section>

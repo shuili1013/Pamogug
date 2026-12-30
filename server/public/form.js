@@ -1,5 +1,6 @@
 import { TYPES, SORTS, itemName, KINDS, LANES, el, limits, heading, things, map, dot, bearing, arrow } from "./words.js";
 import { fade, reword } from "./motion.js";
+import { human } from "./human.js";
 
 const asked = new URLSearchParams(location.search), main = document.getElementById("main"), NEW = "#d45e00";
 let n = (asked.get("lang") ?? navigator.language).startsWith("zh") ? 0 : 1;
@@ -161,9 +162,11 @@ async function send() {
     : said.limit_slow && !(said.limit >= said.limit_slow) ? ["慢車道速限不能比快車道高，兩個都要選。", "Choose both limits. The slow lane cannot have the higher one."] : null;
   if (problem) return draw();
   busy = true; draw();
+  const place = document.getElementById("human"), token = await human(place, t("zh-tw", "en"), on => place.classList.toggle("on", on));
+  if (!token) { busy = false; problem = ["沒有通過機器人檢查，請再按一次。如果一直不行，請關掉擋廣告的功能或換一個瀏覽器。", "The bot check did not go through. Try again, and if it keeps failing turn off your ad blocker or use another browser."]; return draw(); }
   try {
     const answer = await fetch("v1/reports", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-      id, point: point?.id ?? null, type, to: ways(), items: said.items, limit: said.limit, limit_slow: said.limit_slow, lane: said.lane || null, note: said.note, accuracy: said.accuracy, at_pole: said.at_pole,
+      token, id, point: point?.id ?? null, type, to: ways(), items: said.items, limit: said.limit, limit_slow: said.limit_slow, lane: said.lane || null, note: said.note, accuracy: said.accuracy, at_pole: said.at_pole,
       lat: placed ? said.lat : null, lng: placed ? said.lng : null, app: "web", seen: new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10),
     }) });
     const back = await answer.json();

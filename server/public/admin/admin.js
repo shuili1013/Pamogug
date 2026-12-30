@@ -1,5 +1,5 @@
-import { TYPES, SORTS, itemName, KINDS, WINDS, LANES, el, limits, heading, things, map, dot, way, wind } from "/words.js";
-import { calm, fade } from "/motion.js";
+import { TYPES, SORTS, itemName, KINDS, WINDS, LANES, el, limits, heading, things, map, dot, way, wind } from "/report/words.js";
+import { calm, fade } from "/report/motion.js";
 
 const $ = id => document.getElementById(id);
 const STATES = { pending: "待審", approved: "已核准", rejected: "已退回", published: "已發布" }, ACTS = { approve: "核准", reject: "退回", undo: "復原" };
@@ -100,6 +100,16 @@ async function show() {
   $("desk").classList.remove("empty");
   buttons(mine, r, status);
   if (at) draw(r, point, close);
+  street(at, r.to[0] ?? point?.dir?.to?.[0] ?? 0);
+}
+
+/** What Google has photographed there, looking the way the cars go. Only to look at: no position is taken from it. */
+let seen = "";
+function street(at, to) {
+  const where = at ? `${at.lat},${at.lng}` : "", key = `${where}/${to}`;
+  if (key === seen) return;
+  seen = key;
+  $("street").replaceChildren(where ? el("iframe", { title: "Google 街景", allowfullscreen: true, referrerpolicy: "no-referrer", src: `https://www.google.com/maps?layer=c&cbll=${where}&cbp=11,${to},0,0,0&hl=zh-TW&output=svembed` }) : el("p", { class: "quiet none" }, "沒有座標，看不到街景。"));
 }
 
 /** One map for all of them, so that it only has to move. */

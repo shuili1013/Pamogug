@@ -3,8 +3,13 @@ import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { registerHooks } from "node:module";
 import { after, before, test } from "node:test";
 import { today } from "../src/check.ts";
+import { human } from "../src/human.ts";
+
+// So that index.ts can also be loaded here, outside of Cloudflare.
+registerHooks({ resolve: (what, context, next) => what === "cloudflare:workers" ? { url: "data:text/javascript,export class DurableObject {}", shortCircuit: true } : next(what, context) });
 
 // The real Worker with a database of its own, once as on this computer and once as it is without a sign-in.
 const root = join(import.meta.dirname, ".."), wrangler = join(root, "node_modules/wrangler/bin/wrangler.js"), kept = mkdtempSync(join(tmpdir(), "reports-"));
@@ -15,7 +20,7 @@ before(async () => {
   run("d1", "migrations", "apply", "DB", "--local");
   run("d1", "execute", "DB", "--local", "--command", `INSERT INTO points VALUES ('tw-aaaa', 25, 121.5, '{"id":"tw-aaaa","lat":25,"lng":121.5,"limit":50}'), ('tw-bbbb', 25.0005, 121.5, '{"id":"tw-bbbb","lat":25.0005,"lng":121.5}'), ('tw-cccc', 25.1, 121.5, '{"id":"tw-cccc","lat":25.1,"lng":121.5}')`);
   for (const [port, admin] of [["8798", "yes"], ["8799", "no"]]) {
-    running.push(spawn(process.execPath, [wrangler, "dev", "--port", port, "--inspector-port", `${+port + 100}`, "--persist-to", admin === "yes" ? kept : join(kept, "shut"), "--var", `LOCAL_ADMIN:${admin}`], { cwd: root, stdio: "ignore", env: { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false" } }));
+    running.push(spawn(process.execPath, [wrangler, "dev", "--port", port, "--inspector-port", `${+port + 100}`, "--persist-to", admin === "yes" ? kept : join(kept, "shut"), "--var", `LOCAL_ADMIN:${admin}`, "--var", `TURNSTILE_SECRET:${admin === "yes" ? "1x0000000000000000000000000000000AA" : ""}`], { cwd: root, stdio: "ignore", env: { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false" } }));
   }
   for (const address of [at, shut]) for (let i = 0; ; i++) {
     try { await fetch(address); break; } catch (e) { if (i > 150) throw e; await new Promise(r => setTimeout(r, 200)); }
@@ -27,7 +32,7 @@ after(async () => {
   try { rmSync(kept, { recursive: true, force: true }); } catch { /* Windows may still hold it. */ }
 });
 
-const report = (more: object = {}) => ({ id: crypto.randomUUID(), point: "tw-aaaa", type: "limit", limit: 60, limit_slow: 40, seen: today(), app: "3.0.0", ...more });
+const report = (more: object = {}) => ({ id: crypto.randomUUID(), point: "tw-aaaa", type: "limit", limit: 60, limit_slow: 40, seen: today(), app: "3.0.0", token: "XXXX.DUMMY.TOKEN.XXXX", ...more });
 const send = (body: unknown) => fetch(`${at}/v1/reports`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const act = (id: string, action: string, body: object = {}, origin = at) => fetch(`${at}/admin/api/reports/${id}/${action}`, { method: "POST", headers: { "Content-Type": "application/json", Origin: origin }, body: JSON.stringify(body) });
 const get = async (path: string) => (await fetch(at + path)).json() as Promise<any>;
@@ -63,9 +68,42 @@ test("taking back, and what is refused", async () => {
   assert.equal((await fetch(`${at}/v1/reports`)).status, 405);
 });
 
+test("only a person gets a report in", async () => {
+  const one = report({ token: undefined });
+  assert.equal((await send(one)).status, 403);
+  assert.equal((await fetch(`${at}/v1/reports/${one.id}`)).status, 404);
+  assert.ok(!JSON.stringify(await get("/admin/api/reports?status=rejected")).includes("DUMMY"), "the token is not kept");
+
+  const said = (answer: object) => (async () => Response.json(answer)) as unknown as typeof fetch;
+  assert.equal(await human("a", "s", null, said({ success: true })), "yes");
+  assert.equal(await human("a", "s", null, said({ success: false, "error-codes": ["timeout-or-duplicate"] })), "no");
+  assert.equal(await human("a", "s", null, said({ success: false, "error-codes": ["invalid-input-secret"] })), "unsure");
+  assert.equal(await human("a", "s", null, (async () => { throw new TypeError("offline"); }) as unknown as typeof fetch), "unsure");
+  assert.equal(await human("a", undefined, null, said({ success: true })), "unsure", "no secret, nobody gets in");
+  for (const token of ["", 7, null, "x".repeat(3000)]) assert.equal(await human(token, "s", null, said({ success: true })), "no");
+});
+
 test("without a sign-in nothing of the review page is given out", async () => {
   for (const path of ["/admin", "/admin/", "/admin/index.html", "/admin/admin.js", "/admin/api/reports", "/admin/api/export"]) assert.equal((await fetch(shut + path)).status, 403, path);
   assert.equal((await fetch(shut + "/")).status, 200);
+});
+
+test("on the website the form is below /report, and the review page is not", async () => {
+  const get = (path: string) => fetch(at + path, { redirect: "manual" });
+  assert.equal((await get("/report?point=tw-aaaa")).headers.get("Location"), `${at}/report/?point=tw-aaaa`);
+  assert.equal(await (await get("/report/")).text(), await (await get("/")).text());
+  for (const path of ["/report/style.css", "/report/privacy", "/report/v1/points/tw-aaaa"]) assert.equal((await get(path)).status, 200, path);
+  assert.equal((await get("/report/privacy.html")).headers.get("Location"), "/report/privacy");
+  for (const path of ["/report/admin", "/report/admin/", "/report/admin/admin.js", "/report//admin/", "/report/%61dmin/", "/report/admin/api/reports"]) assert.equal((await fetch(shut + path)).status, 404, path);
+});
+
+test("six in a minute get through, however they are sent", async () => {
+  const mine = { "CF-Connecting-IP": "203.0.113.7" }, answers: number[] = [];
+  for (let i = 0; i < 9; i++) answers.push((await fetch(`${at}/v1/reports`, { method: "POST", headers: { "Content-Type": "application/json", ...mine }, body: JSON.stringify(report()) })).status);
+  assert.deepEqual([answers.filter(s => s === 201).length, answers.filter(s => s === 429).length], [6, 3]);
+  const { household } = await import("../src/gate.ts");
+  assert.equal(household("2001:db8:0:1:aaaa::1"), household("2001:db8::1:bbbb:0:0:2")); assert.notEqual(household("2001:db8:0:1::1"), household("2001:db8:0:2::1"));
+  assert.equal(household("203.0.113.7"), "203.0.113.7"); assert.equal(household(null), "unknown");
 });
 
 test("too many in a minute are stopped", async () => {

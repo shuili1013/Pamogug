@@ -11,7 +11,7 @@ App 和網頁送出的回報都到這裡，管理者在 `/admin/` 審核。Cloud
 ```sh
 npm ci
 npm run seed
-echo LOCAL_ADMIN=yes > .dev.vars
+printf 'LOCAL_ADMIN=yes\nTURNSTILE_SECRET=1x0000000000000000000000000000000AA\n' > .dev.vars
 npx wrangler d1 migrations apply DB --local
 npx wrangler d1 execute DB --local --file points.sql
 npm run dev

@@ -1,10 +1,20 @@
 import { allowed } from "./access.ts";
+import { type Gate, household } from "./gate.ts";
+import { human } from "./human.ts";
 import { check, MAX_BODY, today, Wrong, type Report } from "./check.ts";
+
+export { Gate } from "./gate.ts";
 
 interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
+  /** Exact, for sending. */
+  GATE: DurableObjectNamespace<Gate>;
+  /** Only about right, but free: for sending, and for everything else. */
   LIMIT: RateLimit;
+  LOOK: RateLimit;
+  /** Kept at Cloudflare: npx wrangler secret put TURNSTILE_SECRET. Without it nothing can be sent. */
+  TURNSTILE_SECRET?: string;
   ACCESS_TEAM: string;
   ACCESS_AUD: string;
   /** Only in .dev.vars, which is never deployed. */
@@ -14,6 +24,8 @@ interface Env {
 /** So many may wait before nobody can add more. Nobody could look through more anyway. */
 const MOST_WAITING = 3000;
 const HERE = ["localhost", "127.0.0.1"];
+/** Where the form is on the website, whose other pages are not from here. */
+const FORM = "/report";
 
 const say = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
 const no = (status: number, error: string, message: string) => say({ error, message }, status);
@@ -23,10 +35,19 @@ export default {
     const url = new URL(request.url);
     // Without it a phone gives no position, and what is sent could be read on the way.
     if (url.protocol === "http:" && !HERE.includes(url.hostname)) return Response.redirect(`https://${url.host}${url.pathname}${url.search}`, 308);
+    if (url.pathname === FORM) return Response.redirect(`${url.origin}${FORM}/${url.search}`, 308);
+    const inside = url.pathname.startsWith(`${FORM}/`);
+    if (inside) url.pathname = url.pathname.slice(FORM.length);
     try {
-      if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return await admin(request, env, url);
+      if (!inside && (url.pathname === "/admin" || url.pathname.startsWith("/admin/"))) return await admin(request, env, url);
       if (url.pathname.startsWith("/v1/")) return await open(request, env, url);
-      return await env.ASSETS.fetch(request);
+      // The review page is only at its own address, where one has to sign in.
+      if (/^\/+admin/i.test(decodeURIComponent(url.pathname))) return no(404, "address", "沒有這個網址");
+      const page = await env.ASSETS.fetch(new Request(url, request)), to = page.headers.get("Location");
+      if (!inside || !to?.startsWith("/")) return page;
+      const answer = new Response(page.body, page);
+      answer.headers.set("Location", FORM + to);
+      return answer;
     } catch (e) {
       if (e instanceof Wrong) return no(400, e.code, e.message);
       console.error(e);
@@ -47,7 +68,8 @@ async function read(request: Request): Promise<unknown> {
 async function open(request: Request, env: Env, url: URL): Promise<Response> {
   const [, , what, id, more] = url.pathname.split("/");
   if (more !== undefined) return no(404, "address", "沒有這個網址");
-  if (request.method !== "GET" && !(await env.LIMIT.limit({ key: request.headers.get("CF-Connecting-IP") ?? "unknown" })).success)
+  const address = request.headers.get("CF-Connecting-IP");
+  if (!(await (request.method === "POST" ? env.LIMIT : env.LOOK).limit({ key: address ?? "unknown" })).success)
     return no(429, "often", "送得太頻繁，請過一分鐘再試");
 
   if (what === "points" && id && request.method === "GET") {
@@ -57,13 +79,18 @@ async function open(request: Request, env: Env, url: URL): Promise<Response> {
   if (what !== "reports") return no(404, "address", "沒有這個網址");
 
   if (!id && request.method === "POST") {
-    const report = check(await read(request));
+    const said = await read(request), report = check(said);
     const there = await env.DB.prepare("SELECT status FROM reports WHERE id = ?").bind(report.id).first<{ status: string }>();
     // Sent again because the answer got lost.
     if (there) return say({ id: report.id, status: there.status });
     if (report.point && !(await env.DB.prepare("SELECT 1 FROM points WHERE id = ?").bind(report.point).first())) return no(400, "point", "沒有這個執法點");
     const waiting = await env.DB.prepare("SELECT count(*) AS n FROM reports WHERE status = 'pending'").first<{ n: number }>();
     if (waiting!.n >= MOST_WAITING) return no(503, "full", "待審的回報太多，請過幾天再試");
+    if (!(await env.GATE.get(env.GATE.idFromName(household(address))).take())) return no(429, "often", "送得太頻繁，請過一分鐘再試");
+    // Last, as a token is good only once.
+    const person = await human((said as { token?: unknown }).token, env.TURNSTILE_SECRET, address);
+    if (person === "no") return no(403, "robot", "沒有通過機器人檢查，請再送出一次");
+    if (person === "unsure") return no(503, "check", "機器人檢查暫時不能用，請稍後再試");
     await env.DB.prepare("INSERT INTO reports (id, point, type, received, body) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING")
       .bind(report.id, report.point, report.type, today(), JSON.stringify(report)).run();
     return say({ id: report.id, status: "pending" }, 201);
@@ -90,7 +117,7 @@ async function admin(request: Request, env: Env, url: URL): Promise<Response> {
   if (!here && !(await allowed(request, env.ACCESS_TEAM, env.ACCESS_AUD))) return no(403, "access", "沒有權限");
   if (!url.pathname.startsWith("/admin/api/")) {
     const page = await env.ASSETS.fetch(request), answer = new Response(page.body, page);
-    answer.headers.set("Content-Security-Policy", "default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+    answer.headers.set("Content-Security-Policy", "default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; frame-src https://www.google.com https://maps.google.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
     answer.headers.set("Cache-Control", "no-store");
     return answer;
   }
