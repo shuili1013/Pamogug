@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Supplier;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 
@@ -165,6 +166,7 @@ public final class NativeCameraUi {
             cruisedAt = new WeakReference<>(at);
             List<CameraAhead.Item> items = cruise.update(
                     speedCameras ? SpeedCameraAlerts.listed(all, false) : null, enforcement ? SpeedCameraAlerts.listed(all, true) : null,
+                    speedCameras ? all.zones : null,
                     ((Number) NativeCameraEvents.get(at, "c")).doubleValue(), ((Number) NativeCameraEvents.get(at, "d")).doubleValue(),
                     speed, optional(at, "h"), SystemClock.elapsedRealtime());
             ahead.update(items, cruise.driven, speed);
@@ -172,7 +174,7 @@ public final class NativeCameraUi {
                 Log.i(TAG, "camera passed without a route");
                 SpeedCameraAlerts.passed();
             }
-            zone(null, Double.NaN, app);
+            zone(() -> zones.cruise(cruise.zone, cruise.driven, SystemClock.elapsedRealtime()), app);
             speeding(speed);
         }
         onRoute = Collections.emptyList();
@@ -193,8 +195,12 @@ public final class NativeCameraUi {
 
     /** The average speed zones of a route, [at] metres on it or NaN. */
     private static void zone(RouteZones through, double at, Context app) {
+        zone(() -> zones.follow(through, at, SystemClock.elapsedRealtime()), app);
+    }
+
+    private static void zone(Supplier<RouteZones.Match> follow, Context app) {
         try {
-            RouteZones.Match left = zones.follow(through, at, SystemClock.elapsedRealtime());
+            RouteZones.Match left = follow.get();
             entered(zones.inside == null ? null : zones.inside.match, app);
             if (left != null) {
                 Log.i(TAG, "zone passed");

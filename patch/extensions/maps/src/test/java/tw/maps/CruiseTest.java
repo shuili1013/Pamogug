@@ -6,10 +6,15 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 import java.util.List;
 import java.util.Random;
 
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
 public class CruiseTest {
     /** A real row, heading for Taipei. */
     private static final String ROW = "國道五號,,國道五號北向34.9公里,國道公路警察局,第九公路警察大隊,121.78095,24.791565,往北,90\r\n";
@@ -23,7 +28,7 @@ public class CruiseTest {
 
     /** One second further: [y] m north and [x] m east of the camera. */
     private List<CameraAhead.Item> at(double x, double y, double kmh, double heading) {
-        List<CameraAhead.Item> items = cruise.update(data, null, LAT + y / 110750, LNG + x / (111320 * Math.cos(Math.toRadians(LAT))), kmh / 3.6, heading, now);
+        List<CameraAhead.Item> items = cruise.update(data, null, null, LAT + y / 110750, LNG + x / (111320 * Math.cos(Math.toRadians(LAT))), kmh / 3.6, heading, now);
         ahead.update(items, cruise.driven, kmh / 3.6);
         now += 1000;
         if (ahead.passed) passed++;
@@ -101,8 +106,100 @@ public class CruiseTest {
     }
 
     @Test public void nothingWithoutListsOrDirection() {
-        assertTrue(cruise.update(null, null, LAT, LNG, 10, 0, now).isEmpty());
+        assertTrue(cruise.update(null, null, null, LAT, LNG, 10, 0, now).isEmpty());
         cruise.clear();
-        assertTrue(cruise.update(data, null, LAT - 0.001, LNG, 10, Double.NaN, now + 1000).isEmpty());
+        assertTrue(cruise.update(data, null, null, LAT - 0.001, LNG, 10, Double.NaN, now + 1000).isEmpty());
+    }
+
+    // ---- average speed zones ----
+
+    private final ZoneWatch watch = new ZoneWatch();
+    private int entered, left;
+    private ZoneWatch.Inside most;
+
+    /** Along this road from [from] metres on, a position a second; stops after [to]. */
+    private void drive(Points all, List<double[]> road, double from, double to, double kmh) {
+        double before = 0, next = from;
+        for (int i = 1; i < road.size(); i++) {
+            double[] a = road.get(i - 1), b = road.get(i);
+            double long_ = SpeedCameraAlerter.metres(a[0], a[1], b[0], b[1]);
+            double heading = (Math.toDegrees(Math.atan2((b[1] - a[1]) * Math.cos(Math.toRadians(a[0])), b[0] - a[0])) + 360) % 360;
+            for (; next < before + long_ && next < to; next += kmh / 3.6) {
+                double t = (next - before) / long_;
+                place(all, a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), kmh, heading);
+                now += 1000;
+            }
+            before += long_;
+        }
+    }
+
+    private void place(Points all, double lat, double lng, double kmh, double heading) {
+        ahead.update(cruise.update(all.cameras, all.tech, all.zones, lat, lng, kmh / 3.6, heading, now), cruise.driven, kmh / 3.6);
+        if (watch.cruise(cruise.zone, cruise.driven, now) != null) left++;
+        if (watch.entered) entered++;
+        if (watch.inside != null) most = watch.inside;
+    }
+
+    private static Points real() throws Exception { return Points.read(PointsTest.bundled(), "test"); }
+
+    @Test public void aZoneIsFollowedToItsEnd() throws Exception {
+        drive(real(), RouteZonesTest.t7().points, 0, 1e9, 36);
+        assertEquals(1, entered);
+        assertEquals(1, left);
+        assertEquals(36, most.average, 1);
+        assertTrue("remaining " + most.remaining, most.remaining < 60);
+        assertEquals(40, most.match.zone.limit);
+        assertNull(watch.inside);
+    }
+
+    @Test public void turningOffInAZoneEndsItWithoutAWord() throws Exception {
+        RouteZonesTest.Drive road = RouteZonesTest.t7();
+        List<double[]> part = new java.util.ArrayList<>(road.points.subList(0, road.points.size() / 2));
+        RouteZonesTest.Drive off = new RouteZonesTest.Drive(part.get(0));
+        for (double[] p : part) off.points.add(p);
+        off.go(3000, -3000);
+        drive(real(), off.points, 0, 1e9, 40);
+        assertEquals(1, entered);
+        assertEquals(0, left);
+        assertNull(watch.inside);
+    }
+
+    @Test public void aTunnelInAZoneIsPartOfIt() throws Exception {
+        List<double[]> road = RouteZonesTest.t7().points;
+        drive(real(), road, 0, 1900, 36);
+        assertTrue(watch.inside != null);
+        now += 45_000;
+        drive(real(), road, 2350, 1e9, 36);
+        assertEquals(1, entered);
+        assertEquals(1, left);
+        assertEquals(36, most.average, 3);
+    }
+
+    @Test public void everyZoneWithACameraAtItsStart() throws Exception {
+        Points all = real();
+        int known = 0;
+        StringBuilder wrong = new StringBuilder();
+        for (SpeedZone z : all.zones.zones) {
+            boolean here = Math.abs(z.at) <= 60;
+            if (Double.isNaN(z.length) || Double.isNaN(z.farAt) || !here && Math.abs(z.farAt) > 60) continue;
+            double[] start = here ? new double[] {z.lat, z.lng} : new double[] {z.farLat, z.farLng}, end = here ? new double[] {z.farLat, z.farLng} : new double[] {z.lat, z.lng};
+            double road = Math.abs(z.farAt - z.at), line = SpeedCameraAlerter.metres(start[0], start[1], end[0], end[1]);
+            boolean camera = false;
+            for (SpeedCameraData data : new SpeedCameraData[] {all.cameras, all.tech}) for (SpeedCameraData.Camera c : data.cameras) {
+                camera |= c.type == SpeedCameraData.Type.ZONE && c.watches(z.heading) && SpeedCameraAlerter.metres(start[0], start[1], c.lat, c.lng) < 60;
+            }
+            if (!camera) continue;
+            known++;
+            cruise.clear(); watch.clear(); ahead.clear(); entered = left = 0; now += 3_600_000;
+            double way = Math.toRadians(z.heading);
+            // On a little the way it is driven before it bends.
+            RouteZonesTest.Drive drive = new RouteZonesTest.Drive(start).go(-600 * Math.cos(way), -600 * Math.sin(way)).back().go(150 * Math.cos(way), 150 * Math.sin(way)).to(end, road - 150 > line + 150 ? road - 150 : 0);
+            double[] a = drive.points.get(drive.points.size() - 2);
+            double north = (end[0] - a[0]) * 111_000, east = (end[1] - a[1]) * 101_000, d = Math.hypot(north, east);
+            double on = 800 + Math.max(0, z.length - road);
+            drive(all, drive.go(on * north / d, on * east / d).points, 0, 1e9, 60);
+            if (entered < 1 || left < 1) wrong.append(z.id).append(' ').append(z.road).append(" way ").append(z.heading).append(" length ").append((int) z.length).append(" line ").append((int) line).append(" far ").append((int) z.farAt).append(' ').append(entered).append('/').append(left).append("; ");
+        }
+        assertTrue(known + " " + wrong, known > 30 && wrong.length() == 0);
     }
 }
