@@ -21,7 +21,7 @@ body.whole :where(main) :focus-visible { outline-offset: 1px; }
 #tabs button::after { content: ""; position: absolute; left: 10%; right: 10%; bottom: 0; height: 4px; border-radius: 2px 2px 0 0; background: var(--route); transform: scaleX(0); transition: transform .3s var(--glide); }
 #tabs [aria-selected="true"] { color: var(--text); font-weight: 700; }
 #tabs [aria-selected="true"]::after { transform: none; }
-#body { overflow-y: auto; overscroll-behavior: contain; flex: 0 1 auto; min-height: 0; padding: 16px 20px 24px; }
+#body { overflow-y: auto; overscroll-behavior: contain; flex: 0 1 auto; min-height: 0; padding: 16px 20px 2px; }
 #body section { padding: 0; }
 #body section::before { content: none; }
 #body section[hidden] { display: none; }
@@ -31,7 +31,7 @@ body.whole :where(main) :focus-visible { outline-offset: 1px; }
 /* The way to the form, at the end of the panel and of a point. */
 .report { display: block; flex: none; padding: 10px 16px; border: 2px solid var(--zone); border-radius: 24px; color: var(--zone-text); font-weight: 700; text-align: center; text-decoration: none; transition: background-color .16s ease; }
 .report:hover { background: color-mix(in srgb, var(--zone) 12%, transparent); }
-#missing { margin: 4px 20px 14px; } #card .report { margin-top: 18px; }
+#missing { margin: 0 20px 14px; } #card .report { margin-top: 14px; } #card details + .report { margin-top: 2px; }
 #count { color: var(--quiet); font-size: .875rem; padding: 8px 20px; border-top: 1px solid var(--rule); flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
 /* Buttons that read as links behave as links. */
 :is(#count, #card .warn) button { border: 0; background: none; color: var(--link); padding: 4px 0; text-decoration: underline 1px; text-underline-offset: .24em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); transition: text-decoration-color .16s ease; }

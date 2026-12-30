@@ -291,7 +291,7 @@ let records = null;
 function rows(p, into) {
   const names = { Address: ["地址", "Address"], direct: ["拍攝方向", "Direction"], heading: ["方向角度", "Bearing"], limit: ["速限", "Limit"], limit_slow: ["慢車道速限", "Slow lane limit"], DeptNm: ["管轄警局", "Police"], BranchNm: ["管轄分局", "Precinct"], items: ["取締項目", "Offences"], Longitude: ["經度", "Longitude"], Latitude: ["緯度", "Latitude"] };
   const lists = { community: USERS, npa: ["警政署", "National Police Agency"], earlier: ["警政署（查詢網頁的匯出檔）", "National Police Agency (export of its search page)"], county: ["縣市警察局", "County police"], local: ["縣市警察局（整理後）", "County police (tidied)"] };
-  records ??= new Promise((ok, no) => { const s = make("script", { src: "data/records.js", onload: () => ok(window.RECORDS), onerror: no }); document.head.append(s); });
+  records ??= new Promise((ok, no) => { const s = make("script", { src: "data/records.js?v=68432c63", onload: () => ok(window.RECORDS), onerror: no }); document.head.append(s); });
   records.then(all => into.replaceChildren(...(all[p.id] || []).map(([list, r]) => make("div", null, make("b", null, say(lists[list] || lists.local)),
     make("dl", null, Object.entries(names).filter(([k]) => r[k] !== undefined).map(([k, n]) => [make("dt", null, say(n)), make("dd", { lang: "zh-Hant", class: "name" }, r[k] || T("（空白）", "(empty)"))]))))),
   () => { records = null; into.textContent = T("暫時無法載入資料", "The data cannot be loaded right now"); });
