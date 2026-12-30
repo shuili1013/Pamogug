@@ -1,10 +1,77 @@
 package tw.pamogug.manager.report
 
-import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import org.json.JSONException
+import org.json.JSONObject
+import tw.pamogug.manager.BuildConfig
+import tw.pamogug.manager.points.upTo
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 
-/** The reports on this phone: the one being written, and those written before. */
-class ReportDesk(private val context: Context) {
-    /** Starts a report, or goes on with the draft about the same point. The screen REPORT then shows it. */
-    fun begin(start: ReportStart) {
+sealed interface Answer {
+    data object Done : Answer
+    /** The server said no, with one of its words for why. */
+    data class Refused(val why: String) : Answer
+    /** Nobody answered. It may be sent again. */
+    data object Lost : Answer
+}
+
+/**
+ * Sends reports to the server in server/, when the user presses the button and not before. Nothing is kept on the phone.
+ * [address] is empty until there is a server: then nothing in the app offers to report.
+ */
+class ReportDesk(
+    private val address: String = BuildConfig.REPORTS,
+    private val connect: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection },
+) {
+    val open = address.isNotEmpty()
+
+    /** What the form is about. */
+    var start by mutableStateOf<ReportStart?>(null)
+
+    /** Blocks. Sent twice it is still one report. */
+    fun send(report: Report) = ask("POST", "v1/reports", report.json())
+
+    fun takeBack(id: String) = ask("DELETE", "v1/reports/$id", null)
+
+    private fun ask(method: String, path: String, body: JSONObject?): Answer {
+        try {
+            val url = URL(URL(address), path)
+            if (url.protocol != "https" && !BuildConfig.DEBUG) throw IOException("Not HTTPS")
+            val connection = connect(url)
+            try {
+                connection.requestMethod = method
+                connection.instanceFollowRedirects = false
+                connection.connectTimeout = TIMEOUT_MS
+                connection.readTimeout = TIMEOUT_MS
+                // Android's own names the phone's model and build.
+                connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10; K)")
+                if (body != null) {
+                    connection.doOutput = true
+                    connection.setRequestProperty("Content-Type", "application/json")
+                    connection.outputStream.use { it.write(body.toString().encodeToByteArray()) }
+                }
+                val code = connection.responseCode
+                if (code in 200..299) return Answer.Done
+                if (code !in 400..499 && code != HttpURLConnection.HTTP_UNAVAILABLE) return Answer.Lost
+                val said = connection.errorStream?.use { it.upTo(MAX_ANSWER) }?.decodeToString().orEmpty()
+                return Answer.Refused(JSONObject(said).getString("error"))
+            } finally {
+                connection.disconnect()
+            }
+        } catch (_: IOException) {
+            return Answer.Lost
+        } catch (_: JSONException) {
+            // Not from the server, but from something on the way to it.
+            return Answer.Lost
+        }
+    }
+
+    private companion object {
+        const val TIMEOUT_MS = 20_000
+        const val MAX_ANSWER = 8_000
     }
 }

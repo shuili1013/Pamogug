@@ -16,15 +16,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -72,6 +76,7 @@ import tw.pamogug.manager.Graph
 import tw.pamogug.manager.R
 import tw.pamogug.manager.points.MapPoint
 import tw.pamogug.manager.report.Fix
+import tw.pamogug.manager.report.ReportStart
 import tw.pamogug.manager.ui.Note
 import tw.pamogug.manager.ui.Screen
 import tw.pamogug.manager.ui.bottomInset
@@ -168,33 +173,44 @@ fun MapScreen(graph: Graph, open: (Screen) -> Unit) {
             )
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.Bottom) {
-                Text(
-                    stringResource(R.string.map_credit),
-                    Modifier.weight(1f, fill = false).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f))
-                        .clickable { context.openPage("https://www.openstreetmap.org/copyright") }.padding(horizontal = 6.dp, vertical = 3.dp),
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Box(Modifier.weight(0.4f), Alignment.CenterEnd) {
-                    SmallFloatingActionButton({
-                        when {
-                            !allowed -> ask.launch(Whereabouts.PERMISSIONS)
-                            !where.on -> context.toast(R.string.map_location_off)
-                            else -> {
-                                follow = true
-                                val fix = where.fix
-                                if (fix == null) context.toast(R.string.map_locating)
-                                else map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(fix.lat, fix.lng), 16.0))
-                            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.End, Alignment.CenterVertically) {
+                if (graph.reports.open && point == null) ExtendedFloatingActionButton({
+                    val middle = map?.cameraPosition
+                    val target = middle?.target
+                    // From further away nobody can say where a pole stands.
+                    if (target == null || middle.zoom < 14) context.toast(R.string.report_zoom_in)
+                    else {
+                        graph.reports.start = ReportStart(null, target.latitude, target.longitude, graph.points.held()?.made)
+                        open(Screen.REPORT)
+                    }
+                }) { Text(stringResource(R.string.report_missing)) }
+                Spacer(Modifier.width(12.dp))
+                SmallFloatingActionButton({
+                    when {
+                        !allowed -> ask.launch(Whereabouts.PERMISSIONS)
+                        !where.on -> context.toast(R.string.map_location_off)
+                        else -> {
+                            follow = true
+                            val fix = where.fix
+                            if (fix == null) context.toast(R.string.map_locating)
+                            else map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(fix.lat, fix.lng), 16.0))
                         }
-                    }) { Icon(painterResource(R.drawable.ic_locate), stringResource(R.string.map_locate)) }
-                }
+                    }
+                }) { Icon(painterResource(R.drawable.ic_locate), stringResource(R.string.map_locate)) }
             }
+            Credit()
             AnimatedVisibility(point != null, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
                 // Still there while it goes away.
                 val last = remember { mutableStateOf(point) }
                 if (point != null) last.value = point
-                last.value?.let { PointCard(it, where.fix) { chosen = null } }
+                last.value?.let { shown ->
+                    val report = {
+                        val made = (if (shown.layer == "community") graph.points.community else graph.points.held())?.made
+                        graph.reports.start = ReportStart(shown, shown.lat, shown.lng, made)
+                        open(Screen.REPORT)
+                    }
+                    PointCard(shown, where.fix, report.takeIf { graph.reports.open }) { chosen = null }
+                }
             }
             if (point == null) Box(Modifier.padding(bottom = bottomInset()))
         }
@@ -205,7 +221,7 @@ fun MapScreen(graph: Graph, open: (Screen) -> Unit) {
 }
 
 @Composable
-private fun PointCard(point: MapPoint, fix: Fix?, close: () -> Unit) = Box(Modifier.fillMaxWidth(), Alignment.Center) {
+private fun PointCard(point: MapPoint, fix: Fix?, report: (() -> Unit)?, close: () -> Unit) = Box(Modifier.fillMaxWidth(), Alignment.Center) {
     Surface(Modifier.widthIn(max = 560.dp).fillMaxWidth(), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 6.dp) {
         Row(Modifier.padding(start = 20.dp, top = 8.dp, end = 8.dp, bottom = 20.dp + bottomInset())) {
             Column(Modifier.weight(1f).padding(top = 12.dp), Arrangement.spacedBy(6.dp)) {
@@ -218,20 +234,21 @@ private fun PointCard(point: MapPoint, fix: Fix?, close: () -> Unit) = Box(Modif
                 )
                 Note(point.sources())
                 if (point.status == "maybe_removed") Note(stringResource(R.string.point_maybe_removed))
+                if (report != null) FilledTonalButton(report, Modifier.padding(top = 6.dp)) { Text(stringResource(R.string.report_this)) }
             }
             IconButton(close) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close)) }
         }
     }
 }
 
-private val ITEMS = mapOf(
+internal val ITEMS = mapOf(
     "speed" to R.string.item_speed, "average" to R.string.item_average, "red" to R.string.item_red, "pedestrian" to R.string.item_pedestrian,
     "wrongway" to R.string.item_wrongway, "lane" to R.string.item_lane, "turn" to R.string.item_turn, "ban" to R.string.item_ban,
     "box" to R.string.item_box, "sidewalk" to R.string.item_sidewalk, "belt" to R.string.item_belt, "junction" to R.string.item_junction,
 )
 
 @Composable
-private fun MapPoint.title(): String {
+internal fun MapPoint.title(): String {
     val name = stringResource(KINDS.first { it.first == kind }.second)
     if (kind != "enforcement") return name
     val what = items.mapNotNull { ITEMS[it] }.map { stringResource(it) }
@@ -239,21 +256,21 @@ private fun MapPoint.title(): String {
 }
 
 @Composable
-private fun MapPoint.limits() = when {
+internal fun MapPoint.limits() = when {
     limit == null -> stringResource(R.string.point_limit_unknown)
     limitSlow != null -> stringResource(R.string.point_limit_slow, limit, limitSlow)
     else -> stringResource(R.string.point_limit, limit)
 }
 
 @Composable
-private fun MapPoint.laneOnly() = when (lane) {
+internal fun MapPoint.laneOnly() = when (lane) {
     "fast" -> stringResource(R.string.point_lane_fast)
     "slow" -> stringResource(R.string.point_lane_slow)
     else -> null
 }
 
 @Composable
-private fun MapPoint.heading() = when {
+internal fun MapPoint.heading() = when {
     bothWays || to.size > 1 -> stringResource(R.string.point_both)
     to.isEmpty() -> stringResource(R.string.point_to_unknown)
     else -> stringResource(R.string.point_to, stringArrayResource(R.array.headings)[wind(to[0])])
@@ -274,7 +291,7 @@ private fun away(metres: Double) =
 
 /** A map that lives as long as the screen. */
 @Composable
-private fun rememberMapView(camera: CameraPosition?, ready: (MapLibreMap) -> Unit): MapView {
+internal fun rememberMapView(camera: CameraPosition?, ready: (MapLibreMap) -> Unit): MapView {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val view = remember {
@@ -311,4 +328,16 @@ private fun rememberMapView(camera: CameraPosition?, ready: (MapLibreMap) -> Uni
         }
     }
     return view
+}
+
+/** Whom the base map comes from, which has to be on every map. */
+@Composable
+internal fun Credit(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    Text(
+        stringResource(R.string.map_credit),
+        modifier.padding(8.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f))
+            .clickable { context.openPage("https://www.openstreetmap.org/copyright") }.padding(horizontal = 6.dp, vertical = 3.dp),
+        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }

@@ -28,7 +28,7 @@ class Graph(context: Context) {
     val installer by lazy { Installer(context) }
     val settings by lazy { SettingsStore(context) }
     val points by lazy { PointStore(context) }
-    val reports by lazy { ReportDesk(context) }
+    val reports by lazy { ReportDesk() }
     val appearance by lazy { AppearanceStore(context) }
     val keys by lazy { KeyBackup(context) }
     val health by lazy { HealthProbe(context, phone) }

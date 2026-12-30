@@ -49,7 +49,6 @@ import tw.pamogug.manager.Graph
 import tw.pamogug.manager.R
 import tw.pamogug.manager.health.Status
 import tw.pamogug.manager.map.MapScreen
-import tw.pamogug.manager.report.MyReportsScreen
 import tw.pamogug.manager.report.ReportScreen
 
 enum class Screen(@param:StringRes val title: Int?) {
@@ -65,7 +64,6 @@ enum class Screen(@param:StringRes val title: Int?) {
     NOTICE(R.string.about_notice_title),
     MAP(R.string.map_title),
     REPORT(R.string.report_title),
-    REPORTS(R.string.reports_title),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -145,7 +143,6 @@ fun ManagerUi(graph: Graph, opened: Boolean, onOpened: () -> Unit) {
                         Screen.NOTICE -> DocumentScreen("NOTICE", reflow = false)
                         Screen.MAP -> MapScreen(graph, open)
                         Screen.REPORT -> ReportScreen(graph.reports, back)
-                        Screen.REPORTS -> MyReportsScreen(graph.reports, open)
                     }
                 }
             }

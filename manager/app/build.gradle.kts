@@ -16,6 +16,8 @@ android {
         versionCode = 20003
         versionName = "2.0.3"
         ndk { abiFilters += "arm64-v8a" }
+        // Where server/ runs, "https://.../". Without it the app does not offer to report: -Preports=http://localhost:8787/ to try it.
+        buildConfigField("String", "REPORTS", "\"${providers.gradleProperty("reports").getOrElse("")}\"")
     }
     buildTypes {
         release {
@@ -30,7 +32,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     // Smaller to download: the map library is 13 MB otherwise.
     packaging.jniLibs.useLegacyPackaging = true
     // The same as in :runner, whose libraries bring these.

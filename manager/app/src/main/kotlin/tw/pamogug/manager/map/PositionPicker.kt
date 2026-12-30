@@ -1,16 +1,82 @@
 package tw.pamogug.manager.map
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.Style
 import tw.pamogug.manager.points.MapPoint
 import tw.pamogug.manager.report.Fix
 
 /**
- * A map whose middle is the place meant: moving the map moves it. Shows [point] where the data has it and the phone at [fix].
- * [onMoved] is called when the user has moved it, not for the place it begins with. [to] draws which way the traffic goes.
+ * A map whose middle is the place meant: moving the map moves it. Shows [point] where the data has it and the phone at [fix],
+ * and goes to [jump] when that is set. [onMoved] is told the new place and whether the user moved it by hand.
  */
 @Composable
 fun PositionPicker(
-    lat: Double, lng: Double, point: MapPoint?, fix: Fix?, to: List<Int>, modifier: Modifier = Modifier, onMoved: (lat: Double, lng: Double) -> Unit,
+    lat: Double, lng: Double, point: MapPoint?, fix: Fix?, jump: Fix?, modifier: Modifier = Modifier, onMoved: (lat: Double, lng: Double, byHand: Boolean) -> Unit,
 ) {
+    val dark = isSystemInDarkTheme()
+    val density = LocalDensity.current.density
+    val chinese = LocalContext.current.resources.configuration.locales[0].language == "zh"
+    var map by remember { mutableStateOf<MapLibreMap?>(null) }
+    var drawn by remember { mutableStateOf<PointsMap?>(null) }
+    val view = rememberMapView(CameraPosition.Builder().target(LatLng(lat, lng)).zoom(17.5).build()) { map = it }
+    val moved by rememberUpdatedState(onMoved)
+    LaunchedEffect(map, dark) {
+        val ready = map ?: return@LaunchedEffect
+        drawn = null
+        ready.setStyle(Style.Builder().fromUri(PointsMap.base(dark))) { drawn = PointsMap(ready, it, density, dark, chinese) }
+    }
+    DisposableEffect(map) {
+        val ready = map ?: return@DisposableEffect onDispose {}
+        var byHand = false
+        val begun = MapLibreMap.OnCameraMoveStartedListener { byHand = it == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE }
+        val still = MapLibreMap.OnCameraIdleListener { ready.cameraPosition.target?.let { moved(it.latitude, it.longitude, byHand) } }
+        ready.addOnCameraMoveStartedListener(begun)
+        ready.addOnCameraIdleListener(still)
+        // The page around it scrolls, but not while the map is being moved.
+        view.setOnTouchListener { touched, _ -> touched.parent.requestDisallowInterceptTouchEvent(true); false }
+        onDispose {
+            ready.removeOnCameraMoveStartedListener(begun)
+            ready.removeOnCameraIdleListener(still)
+        }
+    }
+    LaunchedEffect(drawn, point) { drawn?.show(listOfNotNull(point)) }
+    LaunchedEffect(drawn, fix) { drawn?.locate(fix) }
+    LaunchedEffect(jump) { jump?.let { map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(it.lat, it.lng), 18.0)) } }
+
+    Box(modifier.clip(RoundedCornerShape(16.dp)), Alignment.Center) {
+        AndroidView({ view }, Modifier.fillMaxSize())
+        Canvas(Modifier.size(44.dp)) {
+            for ((colour, width) in listOf(Color.White to 6.dp, Color(0xFFC5221F) to 3.dp)) {
+                drawLine(colour, Offset(0f, center.y), Offset(size.width, center.y), width.toPx())
+                drawLine(colour, Offset(center.x, 0f), Offset(center.x, size.height), width.toPx())
+            }
+        }
+        Credit(Modifier.align(Alignment.BottomStart))
+    }
 }

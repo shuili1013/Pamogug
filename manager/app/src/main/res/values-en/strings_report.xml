@@ -1,5 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="report_title">Report</string>
-    <string name="reports_title">My reports</string>
+    <string name="report_this">Report this one</string>
+    <string name="report_missing">One is missing here</string>
+    <string name="report_zoom_in">Zoom in to where the pole is first</string>
+    <string name="report_park">Please stop before you fill this in.</string>
+    <string name="report_what">Is this point correct?</string>
+    <string name="report_ok">It is correct</string>
+    <string name="report_limit">Wrong speed limit</string>
+    <string name="report_direction">Wrong direction</string>
+    <string name="report_position">Wrong place</string>
+    <string name="report_kind">Wrong kind</string>
+    <string name="report_gone">It is gone</string>
+    <string name="report_where">Where is the pole?</string>
+    <string name="report_where_how">Move the map until the cross is on the pole.</string>
+    <string name="report_here">Use where I am now, within about %1$d m</string>
+    <string name="report_at_pole">I am standing next to the pole</string>
+    <string name="report_items">What does it watch? Choose all that apply</string>
+    <string name="report_to">Which way are the cars going that it watches?</string>
+    <string name="report_to_how">Choose two if it watches both ways.</string>
+    <string name="report_speed">Limit</string>
+    <string name="report_speed_slow">Slow lane</string>
+    <string name="report_lane_all">All lanes</string>
+    <string name="report_note">Note, if you like</string>
+    <string name="report_sends">This is sent: what you chose, the note and today\'s date. Not where you are, and no name.</string>
+    <string name="report_sends_place">This is sent: what you chose, the note, today\'s date and the place of the cross. No name.</string>
+    <string name="report_send">Send</string>
+    <string name="report_sending">Sending</string>
+    <string name="report_needs_items">Choose what it watches.</string>
+    <string name="report_needs_to">Choose the direction.</string>
+    <string name="report_needs_limit">Fill in the limit.</string>
+    <string name="report_wrong_limit">Limits are multiples of 5 from 10 to 120. The slow lane cannot have the higher one, and if it watches one lane only, fill in one limit.</string>
+    <string name="report_lost">Not sent. Check the connection and press again.</string>
+    <string name="report_often">Too many at once. Try again in a minute.</string>
+    <string name="report_full">Too many reports are waiting. Try again in a few days.</string>
+    <string name="report_too_late">It has been dealt with and cannot be taken back.</string>
+    <string name="report_refused">This report was not accepted. Check what you filled in.</string>
+    <string name="report_thanks">Received, thank you</string>
+    <string name="report_thanks_why">It goes on the map after we have looked at it.</string>
+    <string name="report_done">Back to the map</string>
+    <string name="report_take_back">Take this report back</string>
 </resources>

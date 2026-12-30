@@ -1,5 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="report_title">回報</string>
-    <string name="reports_title">我的回報</string>
+    <string name="report_this">回報這一支</string>
+    <string name="report_missing">這裡少一支</string>
+    <string name="report_zoom_in">請先把地圖放大到桿子附近</string>
+    <string name="report_park">請停好車再填。</string>
+    <string name="report_what">這一支的資料對嗎？</string>
+    <string name="report_ok">資料正確</string>
+    <string name="report_limit">速限不對</string>
+    <string name="report_direction">方向不對</string>
+    <string name="report_position">位置不對</string>
+    <string name="report_kind">種類不對</string>
+    <string name="report_gone">已經拆除</string>
+    <string name="report_where">桿子在哪裡？</string>
+    <string name="report_where_how">移動地圖，讓十字對準桿子。</string>
+    <string name="report_here">用我現在的位置，誤差約 %1$d 公尺</string>
+    <string name="report_at_pole">我就站在桿子旁邊</string>
+    <string name="report_items">拍什麼？可以選多個</string>
+    <string name="report_to">往哪個方向開的車會被拍？</string>
+    <string name="report_to_how">雙向都拍就選兩個。</string>
+    <string name="report_speed">速限</string>
+    <string name="report_speed_slow">慢車道速限</string>
+    <string name="report_lane_all">快慢車道都拍</string>
+    <string name="report_note">備註，可以不填</string>
+    <string name="report_sends">會送出：你選的內容、備註和今天的日期。不會送出你的位置，不用留名字。</string>
+    <string name="report_sends_place">會送出：你選的內容、備註、今天的日期和十字的位置。不用留名字。</string>
+    <string name="report_send">送出</string>
+    <string name="report_sending">送出中</string>
+    <string name="report_needs_items">請選拍什麼。</string>
+    <string name="report_needs_to">請選方向。</string>
+    <string name="report_needs_limit">請填速限。</string>
+    <string name="report_wrong_limit">速限要是 10 到 120 之間 5 的倍數，慢車道不能比較高，而且只拍一種車道時只填一個。</string>
+    <string name="report_lost">沒有送出，請檢查網路再按一次。</string>
+    <string name="report_often">送得太頻繁，請過一分鐘再試。</string>
+    <string name="report_full">待審的回報太多，請過幾天再試。</string>
+    <string name="report_too_late">已經處理過，不能撤回。</string>
+    <string name="report_refused">這筆回報沒有被接受，請檢查內容。</string>
+    <string name="report_thanks">收到了，謝謝</string>
+    <string name="report_thanks_why">我們看過之後才會更新到地圖上。</string>
+    <string name="report_done">回到地圖</string>
+    <string name="report_take_back">撤回這筆回報</string>
 </resources>
