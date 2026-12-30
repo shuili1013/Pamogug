@@ -50,4 +50,17 @@
     <string name="report_note_add">Add a note</string>
     <string name="report_to_clear">Remove the arrow</string>
     <string name="report_speed_plain">spot speed</string>
+    <string name="report_photos">Photos</string>
+    <string name="report_photo_add">Add photos</string>
+    <string name="report_photo_remove">Remove photo %1$d</string>
+    <string name="report_photo_bad">One photo could not be opened. Choose another.</string>
+    <string name="report_photo_many">No more than 3 photos.</string>
+    <string name="report_photos_full">There is no room for photos right now. Remove them and send again.</string>
+    <string name="report_contact">Email</string>
+    <string name="report_contact_add">Leave your email</string>
+    <string name="report_contact_why">Only the reviewer sees it, and only writes if there is a question.</string>
+    <string name="report_wrong_contact">This email address does not look right.</string>
+    <string name="report_robot">The bot check did not go through. Try again.</string>
+    <string name="report_check">The bot check is not available right now. Try again later.</string>
+    <string name="report_privacy">Privacy</string>
 </resources>

@@ -22,8 +22,8 @@
     <string name="report_speed_slow">慢車道速限</string>
     <string name="report_lane_all">快慢車道都拍</string>
     <string name="report_note">備註</string>
-    <string name="report_sends">只送出你選的內容和今天的日期，不會送出你的位置。不用留名字。</string>
-    <string name="report_sends_place">只送出你選的內容、今天的日期和桿子的位置。不用留名字。</string>
+    <string name="report_sends">只送出你填的內容和今天的日期，不會送出你的位置。不用留名字。</string>
+    <string name="report_sends_place">只送出你填的內容、今天的日期和桿子的位置。不用留名字。</string>
     <string name="report_send">送出</string>
     <string name="report_sending">送出中</string>
     <string name="report_needs_items">請選拍什麼。</string>
@@ -50,4 +50,17 @@
     <string name="report_note_add">加備註</string>
     <string name="report_to_clear">清掉箭頭</string>
     <string name="report_speed_plain">一般測速</string>
+    <string name="report_photos">照片</string>
+    <string name="report_photo_add">加照片</string>
+    <string name="report_photo_remove">拿掉第 %1$d 張</string>
+    <string name="report_photo_bad">有一張照片打不開，請換一張。</string>
+    <string name="report_photo_many">照片最多 3 張。</string>
+    <string name="report_photos_full">照片暫時收不下，請拿掉照片再送出。</string>
+    <string name="report_contact">Email</string>
+    <string name="report_contact_add">留 Email</string>
+    <string name="report_contact_why">只有審核的人看得到，有問題才會寫信給你。</string>
+    <string name="report_wrong_contact">Email 好像打錯了。</string>
+    <string name="report_robot">沒有通過機器人檢查，請再按一次。</string>
+    <string name="report_check">機器人檢查暫時不能用，請稍後再試。</string>
+    <string name="report_privacy">隱私說明</string>
 </resources>

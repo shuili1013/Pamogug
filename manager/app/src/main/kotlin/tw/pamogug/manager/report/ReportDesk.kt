@@ -1,15 +1,18 @@
 package tw.pamogug.manager.report
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.json.JSONException
 import org.json.JSONObject
 import tw.pamogug.manager.BuildConfig
 import tw.pamogug.manager.points.upTo
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.UUID
 
 sealed interface Answer {
     data object Done : Answer
@@ -24,20 +27,41 @@ sealed interface Answer {
  * [address] is empty until there is a server: then nothing in the app offers to report.
  */
 class ReportDesk(
-    private val address: String = BuildConfig.REPORTS,
+    val address: String = BuildConfig.REPORTS,
     private val connect: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection },
 ) {
     val open = address.isNotEmpty()
 
     /** What the form is about. */
-    var start by mutableStateOf<ReportStart?>(null)
+    private var begun by mutableStateOf<ReportStart?>(null)
+    var start: ReportStart?
+        get() = begun
+        set(value) {
+            photos.clear()
+            begun = value
+        }
 
-    /** Blocks. Sent twice it is still one report. */
-    fun send(report: Report) = ask("POST", "v1/reports", report.json())
+    /** What goes with the report, from [smaller]. Too large to be saved with the form when Android ends the app. */
+    val photos = mutableStateListOf<ByteArray>()
+
+    /** Blocks. Sent twice it is still one report. [token] is from [HumanCheck]; [contact] is an email address or empty. */
+    fun send(report: Report, token: String, contact: String = "", photos: List<ByteArray> = emptyList()): Answer {
+        val border = "----${UUID.randomUUID()}"
+        val body = ByteArrayOutputStream()
+        fun part(head: String, bytes: ByteArray) {
+            body.write("--$border\r\nContent-Disposition: form-data; $head\r\n\r\n".encodeToByteArray())
+            body.write(bytes)
+            body.write("\r\n".encodeToByteArray())
+        }
+        part("name=\"report\"", report.json().put("token", token).put("contact", contact).toString().encodeToByteArray())
+        for (photo in photos) part("name=\"photo\"; filename=\"photo.jpg\"\r\nContent-Type: image/jpeg", photo)
+        body.write("--$border--\r\n".encodeToByteArray())
+        return ask("POST", "v1/reports", body.toByteArray(), "multipart/form-data; boundary=$border")
+    }
 
     fun takeBack(id: String) = ask("DELETE", "v1/reports/$id", null)
 
-    private fun ask(method: String, path: String, body: JSONObject?): Answer {
+    private fun ask(method: String, path: String, body: ByteArray?, type: String = ""): Answer {
         try {
             val url = URL(URL(address), path)
             if (url.protocol != "https" && !BuildConfig.DEBUG) throw IOException("Not HTTPS")
@@ -51,8 +75,9 @@ class ReportDesk(
                 connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10; K)")
                 if (body != null) {
                     connection.doOutput = true
-                    connection.setRequestProperty("Content-Type", "application/json")
-                    connection.outputStream.use { it.write(body.toString().encodeToByteArray()) }
+                    connection.setRequestProperty("Content-Type", type)
+                    connection.setFixedLengthStreamingMode(body.size)
+                    connection.outputStream.use { it.write(body) }
                 }
                 val code = connection.responseCode
                 if (code in 200..299) return Answer.Done

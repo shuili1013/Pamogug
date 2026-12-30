@@ -13,10 +13,10 @@ android {
         applicationId = "tw.pamogug.app"
         minSdk = 32
         targetSdk = 36
-        versionCode = 20003
-        versionName = "2.0.3"
+        versionCode = 20901
+        versionName = "2.9.1"
         ndk { abiFilters += "arm64-v8a" }
-        // Where server/ runs, "https://.../". Without it the app does not offer to report: -Preports=http://localhost:8787/ to try it.
+        // Where server/ runs, from gradle.properties. Empty the app does not offer to report: -Preports=http://localhost:8787/ to try another.
         buildConfigField("String", "REPORTS", "\"${providers.gradleProperty("reports").getOrElse("")}\"")
     }
     buildTypes {

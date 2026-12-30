@@ -23,8 +23,8 @@ App 用 `./gradlew :app:assembleDebug -Preports=http://localhost:8787/` 建置�
 
 ## 上線
 
-在 https://pamogugreport.shuili.dev/ ，2026-12-30 起。資料庫是 Cloudflare D1 的 `pamogug-reports`。
+在 https://pamogug.shuili.dev/report/ ，2026-12-30 起。資料庫是 Cloudflare D1 的 `pamogug-reports`。
 
 - 改了程式：`npx wrangler login`，再 `npm run deploy`。
 - 執法點更新後：`npm run seed`，再 `npx wrangler d1 execute DB --remote --file points.sql`。
-- 審核頁：在 Cloudflare Zero Trust 為 `pamogugreport.shuili.dev/admin` 建一個 Access 應用程式，只允許管理者，把團隊名稱和 AUD 填進 `wrangler.jsonc` 的 `ACCESS_TEAM`、`ACCESS_AUD` 再部署。沒填的話，任何人都進不了審核頁。
+- 審核頁：在 Cloudflare Zero Trust 為 `pamogug.shuili.dev/admin` 建一個 Access 應用程式，只允許管理者，把團隊名稱和 AUD 填進 `wrangler.jsonc` 的 `ACCESS_TEAM`、`ACCESS_AUD` 再部署。沒填的話，任何人都進不了審核頁。

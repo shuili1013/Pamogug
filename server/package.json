@@ -6,7 +6,7 @@
     "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
     "seed": "node seed.mjs",
     "test": "node --test test/*.test.ts",
-    "deploy": "wrangler deploy --domain pamogugreport.shuili.dev --route pamogug.shuili.dev/report --route pamogug.shuili.dev/report/* --route pamogug.shuili.dev/admin --route pamogug.shuili.dev/admin/*"
+    "deploy": "wrangler deploy --route pamogug.shuili.dev/report --route pamogug.shuili.dev/report/* --route pamogug.shuili.dev/admin --route pamogug.shuili.dev/admin/*"
   },
   "devDependencies": {
     "wrangler": "4.177.0"
