@@ -78,7 +78,7 @@ Pamogug 是一個 Android App，可以直接在手機上修補 Google 地圖。�
 |---|---|
 | 手機 | Android 12L（API 32）以上、64 位元 ARM（arm64-v8a）。已在 Samsung Galaxy S25（Android 16）上用模擬行車測試 |
 | Google 地圖 | **僅支援 `26.49.01.1032234246`**。請自行從 APKMirror 下載完整的 APKM 檔案 |
-| MicroG | 用於登入 Google 帳號，可在 Pamogug 內下載（約 127 MB） |
+| MicroG | 用於登入 Google 帳號，可在 Pamogug 內下載官方的 MicroG-RE 8（約 47 MB） |
 | Android Auto | 手機上需安裝完整版本，不能只有出廠的預載空殼；安裝來源的規則以 18.3 版核對 |
 | 可用空間 | 建議至少預留 2 GB |
 
@@ -99,11 +99,17 @@ v2 可直接從 [GitHub Releases](https://github.com/shuili1013/Pamogug/releases
 
 ### 2. 安裝 MicroG
 
-1. 開啟 Pamogug，在首頁的 **MicroG** 區塊按「**下載並安裝（約 127 MB）**」。
+1. 開啟 Pamogug，在首頁的 **MicroG** 區塊按「**下載並安裝（約 47 MB）**」。
 2. 如果出現「需要允許安裝」，按「**前往設定**」，允許 Pamogug 安裝 App 後返回。
 3. 看到「MicroG 已安裝」後，按「**開啟 MicroG 設定**」，登入 Google 帳號並允許所需權限。
 
-如果手機上已經有不同簽章的 MicroG，首頁不會出現下載區塊。登入和定位都正常的話，不必更換。若要使用本專案的版本，到「**檢查**」頁選「**改用本專案的 MicroG**」。請注意，更換會清除原本 MicroG 的 Google 帳號與設定，使用該 MicroG 的其他 App 也會登出。
+如果手機上已經有舊的 MicroG（7 版或更早，包括 Pamogug 2.0.3 以前安裝的 7.3.0），可以繼續使用，首頁不會出現下載區塊。想換成官方的 MicroG 8，到「**檢查**」頁打開 **MicroG**：
+
+1. 按「**下載官方 MicroG 8**」，它會裝在舊的旁邊，不影響現在的登入。
+2. 在官方版登入 Google 帳號，並允許所需權限。
+3. 按「**移除舊的 MicroG**」，地圖就會改用官方版。舊的 MicroG 裡的帳號和設定會刪除；YouTube 等其他修改版 App 如果也用它登入，會跟著登出。
+
+用 Pamogug 2.0.0 之前的版本修補的地圖不認得 MicroG 8，要先重新修補。
 
 ### 3. 修補並安裝地圖
 
@@ -271,7 +277,7 @@ v1.0.3 及更早的版本使用 Morphe Manager 修補，簽署金鑰也存在 Mo
 
 ### 其他
 
-- 使用 MicroG 8 時，Google 地圖的推播通知無法使用。
+- 重新修補後，Google 地圖的推播通知只支援 MicroG 8，舊的 MicroG 收不到。
 
 ## 常見問題
 
@@ -370,7 +376,7 @@ v1.0.3 及更早的版本使用 Morphe Manager 修補，簽署金鑰也存在 Mo
 - [Ungoogled Maps AA](https://github.com/bart594/Ungoogled-Maps-AA-DutchPharaoh)（DutchPharaoh、bart594 與貢獻者，GPLv3）：車機清單捲動的修正。
 - [Morphe Patcher](https://github.com/MorpheApp/morphe-patcher)（GPLv3）：Pamogug 使用的修補引擎。
 - [KingInstaller](https://github.com/fcaronte/KingInstaller)（fcaronte，GPLv3）：安裝方法的來源，程式是重新寫的。
-- [MicroG-RE](https://github.com/MorpheApp/MicroG-RE) 與 [microG](https://github.com/microg/GmsCore)（Apache-2.0）：登入 Google 帳號。Pamogug 下載的是[這個修改版](https://github.com/shuili1013/MicroG-RE)。
+- [MicroG-RE](https://github.com/MorpheApp/MicroG-RE) 與 [microG](https://github.com/microg/GmsCore)（Apache-2.0）：登入 Google 帳號。Pamogug 下載的是官方的 MicroG-RE 8.0.1，沒有修改。
 - [Shizuku API](https://github.com/RikkaApps/Shizuku-API)（RikkaW，MIT）：設定連結。
 - [Aliucord Manager](https://github.com/Aliucord/Manager)：介面設計的靈感，沒有使用它的程式或圖示。
 

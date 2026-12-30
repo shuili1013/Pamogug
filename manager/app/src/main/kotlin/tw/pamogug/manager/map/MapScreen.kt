@@ -1,13 +1,18 @@
 package tw.pamogug.manager.map
 
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -174,7 +179,7 @@ fun MapScreen(graph: Graph, open: (Screen) -> Unit) {
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.End, Alignment.CenterVertically) {
-                if (graph.reports.open && point == null) ExtendedFloatingActionButton({
+                AnimatedVisibility(graph.reports.open && point == null, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) { ExtendedFloatingActionButton({
                     val middle = map?.cameraPosition
                     val target = middle?.target
                     // From further away nobody can say where a pole stands.
@@ -183,7 +188,10 @@ fun MapScreen(graph: Graph, open: (Screen) -> Unit) {
                         graph.reports.start = ReportStart(null, target.latitude, target.longitude, graph.points.held()?.made)
                         open(Screen.REPORT)
                     }
-                }) { Text(stringResource(R.string.report_missing)) }
+                }) {
+                    Icon(painterResource(R.drawable.ic_add), null, Modifier.padding(end = 10.dp))
+                    Text(stringResource(R.string.report_missing))
+                } }
                 Spacer(Modifier.width(12.dp))
                 SmallFloatingActionButton({
                     when {
@@ -203,14 +211,15 @@ fun MapScreen(graph: Graph, open: (Screen) -> Unit) {
                 // Still there while it goes away.
                 val last = remember { mutableStateOf(point) }
                 if (point != null) last.value = point
-                last.value?.let { shown ->
+                // From one point to the next the card stays and what it says changes.
+                AnimatedContent(last.value, transitionSpec = { fadeIn(tween(200, 60)) togetherWith fadeOut(tween(90)) }, contentKey = { it?.id }, label = "card") { shown -> if (shown != null) {
                     val report = {
                         val made = (if (shown.layer == "community") graph.points.community else graph.points.held())?.made
                         graph.reports.start = ReportStart(shown, shown.lat, shown.lng, made)
                         open(Screen.REPORT)
                     }
                     PointCard(shown, where.fix, report.takeIf { graph.reports.open }) { chosen = null }
-                }
+                } }
             }
             if (point == null) Box(Modifier.padding(bottom = bottomInset()))
         }

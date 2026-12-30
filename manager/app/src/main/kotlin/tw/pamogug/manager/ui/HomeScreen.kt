@@ -52,7 +52,7 @@ import tw.pamogug.manager.health.Status
 import tw.pamogug.manager.install.AppRecord
 import tw.pamogug.manager.install.Installer
 import tw.pamogug.manager.microg.MicrogFlow
-import tw.pamogug.manager.microg.installable
+import tw.pamogug.manager.microg.needed
 import tw.pamogug.manager.update.UpdateFlow
 import tw.pamogug.manager.update.UpdateStep
 
@@ -71,7 +71,7 @@ fun HomeScreen(flow: PatchFlow, microg: MicrogFlow, update: UpdateFlow, installe
         if (updateStep != UpdateStep.Idle) UpdateBlock(updateStep)
         state.installed?.let { InstalledMaps(it, state, open) }
         Block(8) { Link(R.drawable.ic_map, stringResource(R.string.map_title), stringResource(R.string.map_why)) { open(Screen.MAP) } }
-        if (microgState.present?.installable == true) Block {
+        if (microgState.present?.needed == true) Block {
             Entry(R.drawable.ic_account, stringResource(R.string.microg_title), stringResource(R.string.microg_why))
             MicrogActions(microg, microgState, installer, compact = true)
         }

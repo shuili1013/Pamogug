@@ -13,7 +13,7 @@ import androidx.core.net.toUri
 import tw.pamogug.core.Packages
 import tw.pamogug.manager.install.Phone
 import tw.pamogug.manager.microg.MICROG
-import tw.pamogug.manager.microg.MICROG_8
+import tw.pamogug.manager.microg.MICROG_7
 import tw.pamogug.manager.microg.microgOf
 
 class HealthProbe(private val context: Context, private val phone: Phone) {
@@ -28,7 +28,7 @@ class HealthProbe(private val context: Context, private val phone: Phone) {
             maps = maps,
             source = maps?.let { phone.installSource(it.packageName) },
             sourceIgnored = sourceIgnored,
-            microg = microgOf(phone.installed(MICROG.packageName), phone.installed(MICROG_8)),
+            microg = microgOf(phone.installed(MICROG_7), phone.installed(MICROG.packageName)),
             location = maps?.let { location(it.packageName) },
             shortLink = shortLink,
             mapsLink = mapsLink,

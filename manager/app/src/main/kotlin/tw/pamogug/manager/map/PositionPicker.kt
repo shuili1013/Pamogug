@@ -1,5 +1,7 @@
 package tw.pamogug.manager.map
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -12,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -33,6 +36,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlin.math.atan2
+import kotlin.math.roundToInt
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -40,8 +45,6 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
 import tw.pamogug.manager.points.MapPoint
 import tw.pamogug.manager.report.Fix
-import kotlin.math.atan2
-import kotlin.math.roundToInt
 
 /**
  * A map whose middle is the place meant: moving the map moves it. Shows [point] where the data has it and the phone at [fix],
@@ -103,6 +106,8 @@ private val INK = Color(0xFFD45E00)
 private fun Drawing(to: List<Int>, onDrawn: (Int) -> Unit) {
     var stroke by remember { mutableStateOf<Pair<Offset, Offset>?>(null) }
     val drawn by rememberUpdatedState(onDrawn)
+    // An arrow comes out of its place when it is there for the first time.
+    val grown = to.associateWith { way -> key(way) { remember { Animatable(0.3f) }.also { LaunchedEffect(Unit) { it.animateTo(1f, spring(0.55f, 420f)) } } } }
     Canvas(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.08f)).pointerInput(Unit) {
             detectDragGestures(
@@ -122,7 +127,7 @@ private fun Drawing(to: List<Int>, onDrawn: (Int) -> Unit) {
     ) {
         val line = stroke
         if (line != null) arrow(line.first, bearing((line.second - line.first).x, (line.second - line.first).y), 0f, maxOf(20.dp.toPx(), (line.second - line.first).getDistance()))
-        else for (way in to) arrow(center, way, 26.dp.toPx(), 104.dp.toPx())
+        else for ((way, part) in grown) arrow(center, way, 26.dp.toPx(), 26.dp.toPx() + 78.dp.toPx() * part.value)
     }
 }
 

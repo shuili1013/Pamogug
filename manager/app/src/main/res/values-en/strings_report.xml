@@ -44,7 +44,7 @@
     <string name="report_place_right">This is the place</string>
     <string name="report_place_again">Change the place</string>
     <string name="report_items_how">Choose all that apply.</string>
-    <string name="report_more">More</string>
+    <string name="report_more">Other things</string>
     <string name="report_speed_more">The slow lane differs</string>
     <string name="report_skip">Skip it if you do not know.</string>
     <string name="report_note_add">Add a note</string>

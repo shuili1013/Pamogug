@@ -78,7 +78,7 @@ Alerts are off by default. Turn them on in Pamogug's settings.
 |---|---|
 | Phone | Android 12L (API 32) or later, 64-bit ARM (arm64-v8a). Tested on a Samsung Galaxy S25 (Android 16) with simulated drives |
 | Google Maps | **Only `26.49.01.1032234246` is supported**. Download the full APKM file yourself from APKMirror |
-| MicroG | Used to sign in to a Google account. Can be downloaded in Pamogug (about 127 MB) |
+| MicroG | Used to sign in to a Google account. The official MicroG-RE 8 can be downloaded in Pamogug (about 47 MB) |
 | Android Auto | The full version must be installed on the phone, not only the empty factory stub. The install source rule was checked against version 18.3 |
 | Free space | At least 2 GB is recommended |
 
@@ -99,11 +99,17 @@ If you have installed v2.0.2 or earlier, read [Upgrading from an older version](
 
 ### 2. Install MicroG
 
-1. Open Pamogug. In the **MicroG** block on the home page, tap **Download and install (about 127 MB)**.
+1. Open Pamogug. In the **MicroG** block on the home page, tap **Download and install (about 47 MB)**.
 2. If "Permission to install" appears, tap **Open settings**, allow Pamogug to install apps, and come back.
 3. When you see "MicroG is installed", tap **Open MicroG settings**, sign in to your Google account and allow the permissions it needs.
 
-If the phone already has a MicroG with a different signature, the home page does not show the download block. If sign-in and location work, you do not need to replace it. To use this project's version, go to the **Check** page and choose **Switch to this project's MicroG**. Note that this deletes the Google accounts and settings of the present MicroG, and other apps that use it are signed out too.
+If the phone already has an older MicroG (version 7 or earlier, including the 7.3.0 that Pamogug installed until 2.0.3), you can keep using it, and the home page does not show the download block. To change to the official MicroG 8, open **MicroG** on the **Check** page:
+
+1. Tap **Download the official MicroG 8**. It is installed beside the old one and does not affect your present sign-in.
+2. Sign in to your Google account in the official one and allow the permissions it needs.
+3. Tap **Remove the old MicroG**, and Maps uses the official one. The accounts and settings in the old MicroG are deleted; if other modified apps such as YouTube sign in through it, they are signed out too.
+
+A Maps patched with a Pamogug before 2.0.0 does not know MicroG 8 and has to be patched again first.
 
 ### 3. Patch and install Maps
 
@@ -271,7 +277,7 @@ Other phones, car screens and Android versions have not been tested, so we canno
 
 ### Other
 
-- With MicroG 8, push notifications of Google Maps do not work.
+- Once patched again, Google Maps gets its push notifications only through MicroG 8, not through an older MicroG.
 
 ## Frequently asked questions
 
@@ -370,7 +376,7 @@ This project is released under the GNU GPL, version 3 or later, see [LICENSE](LI
 - [Ungoogled Maps AA](https://github.com/bart594/Ungoogled-Maps-AA-DutchPharaoh) (DutchPharaoh, bart594 and contributors, GPLv3): the fix for scrolling lists on the car screen.
 - [Morphe Patcher](https://github.com/MorpheApp/morphe-patcher) (GPLv3): the patching engine used by Pamogug.
 - [KingInstaller](https://github.com/fcaronte/KingInstaller) (fcaronte, GPLv3): source of the installation method; the code was written anew.
-- [MicroG-RE](https://github.com/MorpheApp/MicroG-RE) and [microG](https://github.com/microg/GmsCore) (Apache-2.0): signing in to a Google account. Pamogug downloads [this modified version](https://github.com/shuili1013/MicroG-RE).
+- [MicroG-RE](https://github.com/MorpheApp/MicroG-RE) and [microG](https://github.com/microg/GmsCore) (Apache-2.0): signing in to a Google account. Pamogug downloads the official MicroG-RE 8.0.1, unmodified.
 - [Shizuku API](https://github.com/RikkaApps/Shizuku-API) (RikkaW, MIT): setting the links.
 - [Aliucord Manager](https://github.com/Aliucord/Manager): inspiration for the design. None of its code or icons are used.
 

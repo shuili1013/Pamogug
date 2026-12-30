@@ -8,7 +8,12 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import android.widget.Toast
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +54,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -80,6 +86,12 @@ fun Page(content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize
         content = content,
     )
 }
+
+/** Something that was not there before comes in softly. */
+@Composable
+fun Arrives(content: @Composable ColumnScope.() -> Unit) = AnimatedVisibility(
+    remember { MutableTransitionState(false).apply { targetState = true } }, enter = fadeIn(tween(240)) + slideInVertically(tween(280)) { minOf(it / 4, 60) },
+) { Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content) }
 
 /** Room for the gesture bar at the end of what scrolls behind it. */
 @Composable

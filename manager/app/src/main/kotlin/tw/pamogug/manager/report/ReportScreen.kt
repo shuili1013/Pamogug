@@ -1,19 +1,33 @@
 package tw.pamogug.manager.report
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,20 +41,33 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tw.pamogug.manager.BuildConfig
 import tw.pamogug.manager.R
+import tw.pamogug.manager.health.Status
 import tw.pamogug.manager.map.ITEMS
 import tw.pamogug.manager.map.PositionPicker
 import tw.pamogug.manager.map.Whereabouts
@@ -48,14 +75,12 @@ import tw.pamogug.manager.map.heading
 import tw.pamogug.manager.map.laneOnly
 import tw.pamogug.manager.map.limits
 import tw.pamogug.manager.map.title
+import tw.pamogug.manager.ui.Arrives
 import tw.pamogug.manager.ui.Block
 import tw.pamogug.manager.ui.MainButton
 import tw.pamogug.manager.ui.Note
-import tw.pamogug.manager.ui.OtherButton
 import tw.pamogug.manager.ui.Page
-import java.time.LocalDate
-import java.time.ZoneId
-import java.util.UUID
+import tw.pamogug.manager.ui.color
 
 private const val MAX_NOTE = 200
 private val COMMON = listOf("speed", "red", "average")
@@ -105,15 +130,18 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
     }
 
     if (sent) return Page {
-        Text(stringResource(R.string.report_thanks), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-        Text(stringResource(R.string.report_thanks_why))
+        Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+            Tick()
+            Text(stringResource(R.string.report_thanks), Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.report_thanks_why), textAlign = TextAlign.Center)
+        }
         MainButton(R.drawable.ic_ok, stringResource(R.string.report_done), !busy, done)
-        OtherButton(stringResource(R.string.report_take_back), !busy) {
+        TextButton({
             ask({ desk.takeBack(id) }) {
                 sent = false
                 id = UUID.randomUUID().toString()
             }
-        }
+        }, Modifier.fillMaxWidth(), !busy) { Text(stringResource(R.string.report_take_back)) }
         Problem(problem)
     }
 
@@ -128,7 +156,7 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
                 }
             }
             Question(R.string.report_what) {
-                for (each in ReportType.entries) if (each != ReportType.MISSING) Chip(type == each, stringResource(each.title)) {
+                for (each in ReportType.entries) if (each != ReportType.MISSING) Choice(type == each, stringResource(each.title)) {
                     type = each
                     problem = null
                     lat = start.lat
@@ -140,7 +168,8 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
         val all = chosen == ReportType.MISSING
         val draws = chosen == ReportType.DIRECTION || all && drawing
         val to = way?.let { if (both) listOf(it, (it + 180) % 360) else listOf(it) }.orEmpty()
-        if (chosen.placed || draws) {
+        // The map stays while what it is for changes.
+        if (chosen.placed || draws) key(chosen) { Arrives {
             Heading(if (draws) R.string.report_to else R.string.report_where)
             Text(stringResource(if (!draws) R.string.report_where_how else if (way == null) R.string.report_to_how else R.string.report_to_again))
             val context = LocalContext.current
@@ -150,30 +179,32 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
                 onPauseOrDispose { where.stop() }
             }
             var jump by remember { mutableStateOf<Fix?>(null) }
-            key(chosen) {
-                PositionPicker(
-                    lat, lng, point, where.fix, jump, Modifier.fillMaxWidth().height(330.dp), to,
-                    if (!draws) null else { drawn ->
-                        way = drawn
-                        problem = null
-                    },
-                ) { newLat, newLng, byHand ->
-                    if (!draws) {
-                        lat = newLat
-                        lng = newLng
-                    }
-                    if (byHand) {
-                        accuracy = null
-                        atPole = false
-                        jump = null
-                    }
+            PositionPicker(
+                lat, lng, point, where.fix, jump, Modifier.fillMaxWidth().height(330.dp), to,
+                if (!draws) null else { drawn ->
+                    way = drawn
+                    problem = null
+                },
+            ) { newLat, newLng, byHand ->
+                if (!draws) {
+                    lat = newLat
+                    lng = newLng
+                }
+                if (byHand) {
+                    accuracy = null
+                    atPole = false
+                    jump = null
                 }
             }
+            if (all && !drawing) MainButton(R.drawable.ic_ok, stringResource(R.string.report_place_right)) { drawing = true }
             if (!draws) where.fix?.let { fix ->
-                OtherButton(stringResource(R.string.report_here, fix.accuracy)) {
+                TextButton({
                     jump = fix
                     accuracy = fix.accuracy
                     atPole = true
+                }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Icon(painterResource(R.drawable.ic_locate), null, Modifier.padding(end = 10.dp).size(20.dp))
+                    Text(stringResource(R.string.report_here, fix.accuracy))
                 }
             }
             if (draws && way != null) Row(
@@ -183,46 +214,39 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
                 Checkbox(both, null)
                 Text(stringResource(R.string.report_both), Modifier.weight(1f))
                 // A finger that only wanted to scroll draws too.
-                More(R.string.report_to_clear) {
+                More(R.string.report_to_clear, adds = false) {
                     way = null
                     both = false
                 }
             }
-            if (all) {
-                if (drawing) More(R.string.report_place_again) { drawing = false } else {
-                    MainButton(R.drawable.ic_ok, stringResource(R.string.report_place_right)) { drawing = true }
-                    return@Page
-                }
-            }
-        }
-        if (all || chosen == ReportType.KIND) {
+            if (all && drawing) More(R.string.report_place_again, adds = false) { drawing = false }
+        } }
+        if (all && !drawing) return@Page
+        if (all || chosen == ReportType.KIND) Arrives {
             Question(R.string.report_items, R.string.report_items_how) {
                 for ((item, name) in ITEMS) if (moreItems || item in COMMON || item in items)
-                    Chip(item in items, stringResource(name)) { items = if (item in items) items - item else items + item }
-                if (!moreItems) More(R.string.report_more) { moreItems = true }
+                    Choice(item in items, stringResource(name), many = true) { items = if (item in items) items - item else items + item }
             }
+            if (!moreItems) More(R.string.report_more) { moreItems = true }
         }
-        if (all || chosen == ReportType.LIMIT) {
-            Question(R.string.report_speed, R.string.report_skip.takeIf { all }) {
-                for (each in SPEEDS) Chip(limit == each, "$each") { limit = if (limit == each) null else each }
-                if (!moreLimits) More(R.string.report_speed_more) { moreLimits = true }
-            }
-            if (moreLimits) {
+        if (all || chosen == ReportType.LIMIT) Arrives {
+            Question(R.string.report_speed, R.string.report_skip.takeIf { all }) { Speeds(limit) { limit = it } }
+            if (!moreLimits) More(R.string.report_speed_more) { moreLimits = true } else Arrives {
                 Question(R.string.report_speed_slow) {
-                    for (each in SPEEDS) Chip(limitSlow == each, "$each") {
-                        limitSlow = if (limitSlow == each) null else each
+                    Speeds(limitSlow) {
+                        limitSlow = it
                         lane = null
                     }
                 }
                 Question(null) {
-                    for ((key, name) in listOf(null to R.string.report_lane_all, "fast" to R.string.point_lane_fast, "slow" to R.string.point_lane_slow)) Chip(lane == key, stringResource(name)) {
+                    for ((key, name) in listOf(null to R.string.report_lane_all, "fast" to R.string.point_lane_fast, "slow" to R.string.point_lane_slow)) Choice(lane == key, stringResource(name)) {
                         lane = key
                         if (key != null) limitSlow = null
                     }
                 }
             }
         }
-        if (noted) OutlinedTextField(note, { note = it.take(MAX_NOTE) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.report_note)) }, minLines = 2)
+        if (noted) Arrives { OutlinedTextField(note, { note = it.take(MAX_NOTE) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.report_note)) }, minLines = 2) }
         else More(R.string.report_note_add) { noted = true }
         Problem(problem)
         MainButton(R.drawable.ic_share, stringResource(if (busy) R.string.report_sending else R.string.report_send), !busy) {
@@ -256,7 +280,7 @@ private fun Answer.text() = when ((this as? Answer.Refused)?.why) {
 
 @Composable
 private fun Problem(@StringRes text: Int?) {
-    if (text != null) Text(stringResource(text), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
+    if (text != null) key(text) { Arrives { Text(stringResource(text), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error) } }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -264,15 +288,63 @@ private fun Problem(@StringRes text: Int?) {
 private fun Question(@StringRes title: Int?, @StringRes how: Int? = null, answers: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     if (title != null) Heading(title)
     if (how != null) Note(stringResource(how))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { answers() }
+    FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { answers() }
 }
 
+/** One answer. [many] of them can be true. */
 @Composable
-private fun Chip(on: Boolean, name: String, press: () -> Unit) = FilterChip(on, press, { Text(name) })
+private fun Choice(on: Boolean, name: String, modifier: Modifier = Modifier, many: Boolean = false, side: Dp = 18.dp, press: () -> Unit) {
+    val colours = MaterialTheme.colorScheme
+    val ground by animateColorAsState(if (on) colours.primary else colours.surface, label = "ground")
+    val ink by animateColorAsState(if (on) colours.onPrimary else colours.onSurface, label = "ink")
+    val edge by animateColorAsState(if (on) colours.primary else colours.outlineVariant, label = "edge")
+    val chosen = if (many) Modifier.toggleable(on, role = Role.Checkbox) { press() } else Modifier.selectable(on, role = Role.RadioButton, onClick = press)
+    Surface(modifier.clip(PILL).then(chosen), PILL, ground, ink, border = BorderStroke(1.dp, edge)) {
+        Box(Modifier.heightIn(min = 48.dp).padding(horizontal = side, vertical = 10.dp), Alignment.Center) { Text(name, textAlign = TextAlign.Center) }
+    }
+}
+
+private val PILL = RoundedCornerShape(24.dp)
+
+/** Always the same speeds at the same places. Pressing the chosen one takes it back. */
+@Composable
+private fun Speeds(now: Int?, choose: (Int?) -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+    for (row in SPEEDS.chunked(5)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (each in row) Choice(now == each, "$each", Modifier.weight(1f), side = 4.dp) { choose(if (now == each) null else each) }
+        repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
+    }
+}
+
+/** A tick that is written. */
+@Composable
+private fun Tick() {
+    val grown = remember { Animatable(0.4f) }
+    val written = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        launch { grown.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)) }
+        written.animateTo(1f, tween(350, 180))
+    }
+    val ground = Status.OK.color()
+    val ink = MaterialTheme.colorScheme.surface
+    Canvas(Modifier.size(88.dp)) {
+        drawCircle(ground, size.minDimension / 2 * grown.value)
+        val line = Path().apply {
+            moveTo(size.width * .29f, size.height * .52f)
+            lineTo(size.width * .44f, size.height * .67f)
+            lineTo(size.width * .73f, size.height * .36f)
+        }
+        val measure = PathMeasure().apply { setPath(line, false) }
+        val part = Path().also { measure.getSegment(0f, measure.length * written.value, it, true) }
+        if (written.value > 0) drawPath(part, ink, style = Stroke(8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
 
 @Composable
 private fun Heading(@StringRes text: Int) = Text(stringResource(text), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
 
 /** Something fewer people need. */
 @Composable
-private fun More(@StringRes text: Int, press: () -> Unit) = TextButton(press) { Text(stringResource(text)) }
+private fun More(@StringRes text: Int, adds: Boolean = true, press: () -> Unit) = TextButton(press, Modifier.heightIn(min = 48.dp)) {
+    if (adds) Icon(painterResource(R.drawable.ic_add), null, Modifier.padding(end = 8.dp).size(18.dp))
+    Text(stringResource(text))
+}

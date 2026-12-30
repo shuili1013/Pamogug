@@ -128,7 +128,7 @@
     <string name="check_source_bad">Maps may be missing in the car. Android Auto only shows navigation apps recorded as coming from the Play Store. You can install again with this app, but newer Android versions block this kind of installation.\nInitiated by: %1$s\nInstalled by: %2$s</string>
     <string name="check_source_ignored">Maps may be missing in the car. Android Auto only shows navigation apps recorded as coming from the Play Store. Newer Android versions block this kind of installation, and this phone does; installing again will not change that.\nInitiated by: %1$s\nInstalled by: %2$s</string>
     <string name="check_microg">MicroG</string>
-    <string name="check_microg_ok">%1$s is installed, this project\'s version.</string>
+    <string name="check_microg_ok">The official version %1$s is installed.</string>
     <string name="check_microg_missing">Not installed. Without it the patched Maps cannot sign in to a Google account.</string>
     <string name="check_location">Location permission of Maps</string>
     <string name="check_location_ok">Precise location is allowed.</string>
@@ -143,9 +143,10 @@
     <string name="check_android_auto_missing">Not installed or removed.</string>
     <string name="check_android_auto_stub">Only the empty factory version is present (%1$s). Update it first.</string>
     <string name="check_android_auto_other">%1$s is installed. The install source rule in this app was checked against %2$s; other versions may differ.</string>
-    <string name="check_microg_8">MicroG 8 (%1$s) is installed and works, but push notifications of Maps do not work with it.</string>
+    <string name="check_microg_7">%1$s is installed and keeps working. To change to the official MicroG 8, install it beside this one, sign in there and then remove this one. Once Maps is patched again, only MicroG 8 delivers its push notifications.</string>
+    <string name="check_microg_both">The official %1$s is installed, but Maps still uses the old %2$s. Sign in to Google in the official one, then remove the old one, and Maps changes over.</string>
     <string name="check_microg_old">%1$s is installed and can be updated to %2$s.</string>
-    <string name="check_microg_foreign">%1$s is installed, but it was not signed by this project. If sign-in or location fails, you can switch to this project\'s version; the present MicroG has to be uninstalled first, and you have to sign in to Google again.</string>
+    <string name="check_microg_foreign">%1$s is installed, but it is not signed by the official project. If sign-in or location fails, you can switch to the official version; the present MicroG has to be uninstalled first, and you have to sign in to Google again.</string>
 
     <string name="fix_patch">Go to Patch</string>
     <string name="fix_reinstall">Go and install again</string>
@@ -269,14 +270,20 @@
     <string name="microg_metered_text">This network may charge for data. The download is about %1$d MB.</string>
     <string name="microg_metered_confirm">Download</string>
     <string name="microg_settings">Open MicroG settings</string>
-    <string name="microg_replace">Switch to this project\'s MicroG</string>
+    <string name="microg_replace">Switch to the official MicroG</string>
     <string name="microg_replace_title">Uninstall the present MicroG?</string>
-    <string name="microg_replace_text">The present MicroG was signed by someone else, so Android does not allow replacing it directly with this project\'s. It has to be uninstalled first.\n\nIts Google accounts and settings are deleted, and other apps that use MicroG are signed out. After installing the new MicroG you have to sign in to Google again.\n\nIf sign-in and location work now, there is no need to switch.</string>
+    <string name="microg_replace_text">The present MicroG was signed by someone else, so Android does not allow replacing it directly with the official one. It has to be uninstalled first.\n\nIts Google accounts and settings are deleted, and other apps that use MicroG are signed out. After installing the new MicroG you have to sign in to Google again.\n\nIf sign-in and location work now, there is no need to change.</string>
     <string name="microg_replace_confirm">Uninstall</string>
     <string name="microg_done_title">MicroG is installed</string>
     <string name="microg_done_text">Now sign in to your Google account in the settings of MicroG and allow the permissions it asks for. Come back here afterwards; the Check page then checks again.</string>
     <string name="microg_done_confirm">Open MicroG settings</string>
     <string name="microg_done_later">Later</string>
+    <string name="microg_done_both">Now sign in to your Google account in the settings of the official one and allow the permissions it asks for. Then remove the old MicroG on the Check page; only then does Maps use the official one.</string>
+    <string name="microg_remove_text">First make sure that you are signed in to Google in the official one.\n\nThe accounts and settings in the old MicroG are deleted. If other modified apps such as YouTube sign in through it, they are signed out and cannot sign in again until they support MicroG 8.\n\nMaps then uses the official one, and you may have to choose your account in Maps once more. A Maps patched with a version before 2.0.0 does not know the official one and has to be patched again first.</string>
+    <string name="microg_remove_title">Remove the old MicroG?</string>
+    <string name="microg_remove">Remove the old MicroG</string>
+    <string name="microg_settings_new">Open the official MicroG\'s settings</string>
+    <string name="microg_change">Download the official MicroG 8 (about %1$d MB)</string>
     <string name="microg_why">Needed to sign in to Google</string>
 
     <string name="update_check">%1$s · Check for updates</string>

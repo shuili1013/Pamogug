@@ -134,7 +134,8 @@ private fun microgCheck(found: Microg): Check {
     val title = R.string.check_microg
     return when (found) {
         is Microg.Current -> Check(title, Status.OK, Message(R.string.check_microg_ok, found.app.versionName), Fix.MICROG)
-        is Microg.Version8 -> Check(title, Status.OK, Message(R.string.check_microg_8, found.app.versionName), Fix.MICROG)
+        is Microg.Older -> Check(title, Status.OK, Message(R.string.check_microg_7, found.app.versionName), Fix.MICROG)
+        is Microg.Both -> Check(title, Status.WARNING, Message(R.string.check_microg_both, found.app.versionName, found.older.versionName), Fix.MICROG)
         is Microg.Outdated -> Check(title, Status.WARNING, Message(R.string.check_microg_old, found.app.versionName, MICROG.versionName), Fix.MICROG)
         is Microg.Foreign -> Check(title, Status.WARNING, Message(R.string.check_microg_foreign, found.app.versionName), Fix.MICROG)
         is Microg.Disabled -> Check(title, Status.PROBLEM, Message(R.string.check_disabled, found.app.versionName), Fix.MICROG)

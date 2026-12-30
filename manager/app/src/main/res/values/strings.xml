@@ -129,7 +129,7 @@
     <string name="check_source_bad">車機上可能看不到地圖。Android Auto 只顯示被記為來自 Play 商店的導航 App。可以用本 App 重新安裝，但較新的 Android 會擋下這種安裝方式。\n發起者：%1$s\n安裝者：%2$s</string>
     <string name="check_source_ignored">車機上可能看不到地圖。Android Auto 只顯示被記為來自 Play 商店的導航 App。較新的 Android 會擋下這種安裝方式，這支手機就是如此，重新安裝也不會改變。\n發起者：%1$s\n安裝者：%2$s</string>
     <string name="check_microg">MicroG</string>
-    <string name="check_microg_ok">已安裝 %1$s，是本專案的版本。</string>
+    <string name="check_microg_ok">已安裝官方版 %1$s。</string>
     <string name="check_microg_missing">尚未安裝。沒有它，修補版地圖無法登入 Google 帳號。</string>
     <string name="check_location">地圖的定位權限</string>
     <string name="check_location_ok">已允許精確位置。</string>
@@ -146,9 +146,10 @@
     <string name="check_android_auto_missing">尚未安裝或已移除。</string>
     <string name="check_android_auto_stub">目前只有出廠的空殼版本（%1$s），請先更新。</string>
     <string name="check_android_auto_other">已安裝 %1$s。本 App 的安裝來源規則是依 %2$s 版核對，其他版本可能不同。</string>
-    <string name="check_microg_8">已安裝 MicroG 8（%1$s），可以使用。但地圖的推播通知在這個版本上沒有作用。</string>
+    <string name="check_microg_7">已安裝 %1$s，可以繼續使用。想換成官方的 MicroG 8，可以先裝在旁邊，登入後再移除現在這個。重新修補地圖後，推播通知只有 MicroG 8 才收得到。</string>
+    <string name="check_microg_both">官方版 %1$s 已裝好，但地圖還在用舊的 %2$s。先在官方版登入 Google，再移除舊的，地圖就會改用官方版。</string>
     <string name="check_microg_old">已安裝 %1$s，可以更新到 %2$s。</string>
-    <string name="check_microg_foreign">已安裝 %1$s，但不是本專案簽署的版本。若登入或定位不正常，可以改用本專案的版本；必須先解除安裝目前的 MicroG，並重新登入 Google。</string>
+    <string name="check_microg_foreign">已安裝 %1$s，但不是官方簽署的版本。若登入或定位不正常，可以改用官方版；必須先解除安裝目前的 MicroG，並重新登入 Google。</string>
 
     <string name="fix_patch">前往修補</string>
     <string name="fix_reinstall">前往重新安裝</string>
@@ -272,14 +273,20 @@
     <string name="microg_metered_text">目前的網路可能按用量計費。這次下載約 %1$d MB。</string>
     <string name="microg_metered_confirm">下載</string>
     <string name="microg_settings">開啟 MicroG 設定</string>
-    <string name="microg_replace">改用本專案的 MicroG</string>
+    <string name="microg_replace">改用官方的 MicroG</string>
     <string name="microg_replace_title">要解除安裝目前的 MicroG 嗎？</string>
-    <string name="microg_replace_text">目前的 MicroG 由其他人簽署，Android 不允許直接換成本專案的版本，必須先解除安裝。\n\n它的 Google 帳號與設定都會刪除，使用 MicroG 的其他 App 也會登出。安裝新的 MicroG 後，必須重新登入 Google。\n\n如果目前登入與定位都正常，可以不必更換。</string>
+    <string name="microg_replace_text">目前的 MicroG 由其他人簽署，Android 不允許直接換成官方版，必須先解除安裝。\n\n它的 Google 帳號與設定都會刪除，使用 MicroG 的其他 App 也會登出。安裝新的 MicroG 後，必須重新登入 Google。\n\n如果目前登入與定位都正常，可以不必更換。</string>
     <string name="microg_replace_confirm">解除安裝</string>
     <string name="microg_done_title">MicroG 已安裝</string>
     <string name="microg_done_text">接著在 MicroG 的設定中登入 Google 帳號，並允許它要求的權限。完成後回到這裡，「檢查」頁會重新檢查。</string>
     <string name="microg_done_confirm">開啟 MicroG 設定</string>
     <string name="microg_done_later">稍後</string>
+    <string name="microg_done_both">接著在官方版的設定中登入 Google 帳號，並允許它要求的權限。登入後回到「檢查」頁移除舊的 MicroG，地圖才會改用官方版。</string>
+    <string name="microg_remove_text">請先確認已經在官方版登入 Google。\n\n舊的 MicroG 裡的帳號和設定會刪除。如果 YouTube 等其他修改版 App 也用它登入，那些 App 會登出，要等它們支援 MicroG 8 才能再登入。\n\n移除後地圖會改用官方版，可能要在地圖裡重新選一次帳號。用 2.0.0 之前的版本修補的地圖不認得官方版，要先重新修補。</string>
+    <string name="microg_remove_title">要移除舊的 MicroG 嗎？</string>
+    <string name="microg_remove">移除舊的 MicroG</string>
+    <string name="microg_settings_new">開啟官方 MicroG 設定</string>
+    <string name="microg_change">下載官方 MicroG 8（約 %1$d MB）</string>
     <string name="microg_why">登入 Google 帳號需要它</string>
 
     <string name="update_check">%1$s · 檢查更新</string>
