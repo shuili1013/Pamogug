@@ -72,3 +72,10 @@ test("too many in a minute are stopped", async () => {
   const answers = await Promise.all(Array.from({ length: 30 }, () => send({})));
   assert.ok(answers.some(a => a.status === 429)); assert.ok(answers.every(a => a.status === 429 || a.status === 400));
 });
+
+test("an address without encryption leads to the encrypted one", async () => {
+  const { default: worker } = await import("../src/index.ts"), env = { ASSETS: { fetch: async () => new Response("page") } } as any;
+  const away = await worker.fetch(new Request("http://reports.example/?point=tw-aaaa"), env);
+  assert.equal(away.status, 308); assert.equal(away.headers.get("Location"), "https://reports.example/?point=tw-aaaa");
+  for (const address of ["https://reports.example/", "http://127.0.0.1:8787/"]) assert.equal((await worker.fetch(new Request(address), env)).status, 200);
+});

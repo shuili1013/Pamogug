@@ -39,7 +39,7 @@
     <string name="report_thanks">Received, thank you</string>
     <string name="report_thanks_why">It goes on the map after we have looked at it.</string>
     <string name="report_done">Back to the map</string>
-    <string name="report_take_back">Take this report back</string>
+    <string name="report_take_back">Withdraw this report</string>
     <string name="report_to_again">If it is wrong, draw it again.</string>
     <string name="report_both">It watches the other way too</string>
     <string name="report_place_right">This is the place</string>

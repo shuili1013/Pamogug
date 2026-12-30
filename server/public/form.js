@@ -94,7 +94,7 @@ function draw() {
     fade(main, () => { main.replaceChildren(...parts.flat().filter(Boolean)); main.querySelector("[data-k=map]")?.append(board.box); });
     if (name) main.querySelector(`[name="${name}"][value="${value}"]`)?.focus({ preventScroll: true });
   };
-  if (sent) return put(part("sent", el("div", { class: "thanks" }, tick(), el("h1", {}, t("收到了，謝謝", "Received, thank you")), el("p", {}, t("我們看過之後才會更新到地圖上。", "It goes on the map after we have looked at it.")), el("button", { class: "link", type: "button", onclick: takeBack }, t("撤回這筆回報", "Take this report back")))), bad());
+  if (sent) return put(part("sent", el("div", { class: "thanks" }, tick(), el("h1", {}, t("收到了，謝謝", "Received, thank you")), el("p", {}, t("我們看過之後才會更新到地圖上。", "It goes on the map after we have looked at it.")), el("button", { class: "link", type: "button", onclick: takeBack }, t("撤回這筆回報", "Withdraw this report")))), bad());
 
   const missing = said.type === "missing", placed = missing || said.type === "position", directed = missing || said.type === "direction", { type } = said;
   put(

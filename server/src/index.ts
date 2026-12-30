@@ -13,6 +13,7 @@ interface Env {
 
 /** So many may wait before nobody can add more. Nobody could look through more anyway. */
 const MOST_WAITING = 3000;
+const HERE = ["localhost", "127.0.0.1"];
 
 const say = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
 const no = (status: number, error: string, message: string) => say({ error, message }, status);
@@ -20,6 +21,8 @@ const no = (status: number, error: string, message: string) => say({ error, mess
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    // Without it a phone gives no position, and what is sent could be read on the way.
+    if (url.protocol === "http:" && !HERE.includes(url.hostname)) return Response.redirect(`https://${url.host}${url.pathname}${url.search}`, 308);
     try {
       if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return await admin(request, env, url);
       if (url.pathname.startsWith("/v1/")) return await open(request, env, url);
@@ -83,7 +86,7 @@ async function open(request: Request, env: Env, url: URL): Promise<Response> {
 type Row = { id: string; point: string | null; status: string; received: string; body: string };
 
 async function admin(request: Request, env: Env, url: URL): Promise<Response> {
-  const here = env.LOCAL_ADMIN === "yes" && ["localhost", "127.0.0.1"].includes(url.hostname);
+  const here = env.LOCAL_ADMIN === "yes" && HERE.includes(url.hostname);
   if (!here && !(await allowed(request, env.ACCESS_TEAM, env.ACCESS_AUD))) return no(403, "access", "沒有權限");
   if (!url.pathname.startsWith("/admin/api/")) {
     const page = await env.ASSETS.fetch(request), answer = new Response(page.body, page);
