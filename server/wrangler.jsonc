@@ -2,9 +2,13 @@
   "name": "pamogug-reports",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
+  // Only at its own address, which "npm run deploy" names. Named here, it would also replace localhost in "npm run dev".
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
   // The review page is given out by the Worker only, after it has checked who asks.
   "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": ["/admin", "/admin/*", "/v1/*"] },
-  "d1_databases": [{ "binding": "DB", "database_name": "pamogug-reports", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "pamogug-reports", "database_id": "b0642b37-1ccf-42de-a5c9-543bd3e5b49a", "preview_database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
   // For each address, and only about. The address itself is never kept.
   "ratelimits": [{ "name": "LIMIT", "namespace_id": "4711", "simple": { "limit": 20, "period": 60 } }],
   // From Cloudflare Access. Without them nobody gets to the review page.

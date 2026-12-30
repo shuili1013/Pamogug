@@ -39,6 +39,8 @@ fieldset p { margin-top: 6px; } fieldset h3 { margin-top: 16px; } .wide { width:
 .speeds { display: grid; grid-template-columns: repeat(5, 1fr); } .speeds span { text-align: center; padding-inline: 4px; font-variant-numeric: tabular-nums; }
 .thanks { text-align: center; padding: 48px 0; display: grid; gap: 10px; justify-items: center; } .thanks svg { width: 84px; border-radius: 50%; background: var(--good); } .thanks path { fill: none; stroke: var(--ground); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; } .thanks .link { margin-top: 12px; }
 
+.words section { display: grid; gap: 10px; } .words h2 { margin-top: 14px; } .words ul { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; } .words section + section { border-top: 1px solid var(--rule); padding-top: 28px; }
+
 /* ---- what is new fades in ---- */
 @media (prefers-reduced-motion: no-preference) {
   button, .chips span, input { transition: background-color .15s, border-color .15s, color .15s, opacity .15s; }

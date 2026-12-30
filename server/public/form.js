@@ -133,7 +133,7 @@ function draw() {
     type && (!missing || ui.drawing) && [
       ui.note ? el("label", { "data-k": "note" }, el("h3", {}, t("備註", "Note")), el("textarea", { maxlength: 200, oninput: e => { said.note = e.target.value; } }, said.note)) : el("div", { "data-k": "noting" }, link("add", t("加備註", "Add a note"), () => { ui.note = true; }, "add")),
       bad(), el("div", { "data-k": "send" }, el("button", { class: "main wide", type: "button", disabled: busy, onclick: send }, busy ? t("送出中", "Sending") : t("送出", "Send"))),
-      el("p", { class: "quiet", "data-k": "sends" }, t("只送出你選的內容和今天的日期", "Only what you chose and today's date are sent") + (placed ? t("，還有桿子的位置。", ", and the place of the pole.") : t("，不會送出你的位置。", ", not where you are.")) + t("不用留名字。", " No name is needed.")),
+      el("p", { class: "quiet", "data-k": "sends" }, t("只送出你選的內容和今天的日期", "Only what you chose and today's date are sent") + (placed ? t("，還有桿子的位置。", ", and the place of the pole.") : t("，不會送出你的位置。", ", not where you are.")) + t("不用留名字。", " No name is needed."), " ", el("a", { href: "privacy.html", target: "_blank" }, t("隱私說明", "Privacy"))),
     ],
     !(type && (!missing || ui.drawing)) && bad(),
   );
