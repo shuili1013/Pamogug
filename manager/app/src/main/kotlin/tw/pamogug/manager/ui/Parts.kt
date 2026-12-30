@@ -10,15 +10,12 @@ import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -66,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -92,25 +90,25 @@ fun Page(content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize
     )
 }
 
-/** Something that was not there before comes in softly. */
+/** Something that was not there before fades in. */
 @Composable
-fun Arrives(content: @Composable ColumnScope.() -> Unit) = Unfolds(true, content = content)
+fun Arrives(content: @Composable () -> Unit) = Fades(true, content = content)
 
-/** Folds out and in again, and what is below moves along. What is there [from] the start does not come in. */
+/** Fades in and out, and its place is there or gone at once. What is there [from] the start does not fade in. */
 @Composable
-fun Unfolds(open: Boolean, from: Boolean = false, content: @Composable ColumnScope.() -> Unit) = AnimatedVisibility(
-    remember { MutableTransitionState(from) }.apply { targetState = open },
-    enter = expandVertically(tween(320, easing = GLIDE)) + fadeIn(tween(260, 50)) + slideInVertically(tween(320, easing = GLIDE)) { -minOf(it / 4, 60) },
-    exit = shrinkVertically(tween(240, easing = GLIDE)) + fadeOut(tween(130)),
-) { Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content) }
+fun Fades(shown: Boolean, from: Boolean = false, content: @Composable () -> Unit) = AnimatedVisibility(
+    remember { MutableTransitionState(from) }.apply { targetState = shown },
+    enter = fadeIn(tween(200)), exit = fadeOut(tween(120)) + shrinkVertically(snap(), Alignment.Top, clip = false),
+) { Stack(content) }
 
-/** One of several that come up one after the other. */
+/** One below the other, without a gap for what is only fading out. */
 @Composable
-fun Pops(place: Int, content: @Composable () -> Unit) = AnimatedVisibility(
-    remember { MutableTransitionState(false) }.apply { targetState = true }, enter = fadeIn(tween(200, 40 + place * 30)) + scaleIn(tween(260, 40 + place * 30, GLIDE), .8f),
-) { content() }
-
-private val GLIDE = CubicBezierEasing(.2f, .8f, .2f, 1f)
+fun Stack(content: @Composable () -> Unit) = Layout(content) { parts, room ->
+    val placed = parts.map { it.measure(room.copy(minWidth = 0, minHeight = 0)) }
+    val gap = 12.dp.roundToPx()
+    val tops = placed.runningFold(0) { top, part -> if (part.height > 0) top + part.height + gap else top }
+    layout(placed.maxOfOrNull { it.width } ?: 0, (tops.last() - gap).coerceAtLeast(0)) { placed.forEachIndexed { i, part -> part.placeRelative(0, tops[i]) } }
+}
 
 /** Room for the gesture bar at the end of what scrolls behind it. */
 @Composable

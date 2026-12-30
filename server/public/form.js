@@ -1,13 +1,13 @@
-import { TYPES, ITEMS, KINDS, LANES, el, limits, heading, things, map, dot, bearing, arrow } from "./words.js";
-import { glide, reword } from "./motion.js";
+import { TYPES, SORTS, itemName, KINDS, LANES, el, limits, heading, things, map, dot, bearing, arrow } from "./words.js";
+import { fade, reword } from "./motion.js";
 
 const asked = new URLSearchParams(location.search), main = document.getElementById("main"), NEW = "#d45e00";
 let n = (asked.get("lang") ?? navigator.language).startsWith("zh") ? 0 : 1;
 const t = (zh, en) => [zh, en][n];
-const COMMON = ["speed", "red", "average"], SPEEDS = [30, 40, 50, 60, 70, 80, 90, 100, 110];
-const said = { type: null, way: null, both: false, items: [], limit: null, limit_slow: null, lane: "", note: "", lat: null, lng: null, accuracy: null, at_pole: false };
+const SPEEDS = [30, 40, 50, 60, 70, 80, 90, 100, 110];
+const said = { type: null, way: null, both: false, sorts: [], items: [], limit: null, limit_slow: null, lane: "", note: "", lat: null, lng: null, accuracy: null, at_pole: false };
 // What is folded out, and whether the pole is being placed or the way being drawn.
-const ui = { drawing: false, items: false, slow: false, note: false };
+const ui = { drawing: false, slow: false, note: false };
 /** Names a part, by which it is known again when the page is written anew. */
 const part = (key, e) => { e.dataset.k = key; return e; };
 // The same when it is sent again, so that a lost answer does not make two of it.
@@ -88,7 +88,7 @@ const bad = () => problem && el("p", { class: "bad", "data-k": `bad ${problem[1]
 
 function draw() {
   document.documentElement.lang = t("zh-Hant", "en"); language.textContent = t("English", "中文"); document.title = t("回報執法點 · Pamogug", "Report a point · Pamogug");
-  const put = (...parts) => glide(main, () => main.replaceChildren(...parts.flat().filter(Boolean)));
+  const put = (...parts) => fade(main, () => main.replaceChildren(...parts.flat().filter(Boolean)));
   if (sent) return put(part("sent", el("div", { class: "thanks" }, tick(), el("h1", {}, t("收到了，謝謝", "Received, thank you")), el("p", {}, t("我們看過之後才會更新到地圖上。", "It goes on the map after we have looked at it.")), el("button", { class: "link", type: "button", onclick: takeBack }, t("撤回這筆回報", "Take this report back")))), bad());
 
   const missing = said.type === "missing", placed = missing || said.type === "position", directed = missing || said.type === "direction", { type } = said;
@@ -112,9 +112,15 @@ function draw() {
         ui.drawing && said.way !== null && link("clear", t("清掉箭頭", "Remove the arrow"), () => { said.way = null; said.both = false; }),
         ui.drawing && missing && link("again", t("改位置", "Change the place"), () => { ui.drawing = false; })))),
     // One thing after the other: the rest comes when the place is set.
-    (missing && ui.drawing || type === "kind") && part("items", el("fieldset", {}, el("h2", {}, t("拍什麼？", "What does it watch?")), el("p", { class: "quiet" }, t("可以選多個。", "Choose all that apply.")),
-      chips("items", Object.entries(ITEMS).filter(([k]) => ui.items || COMMON.includes(k) || said.items.includes(k)).map(([k, w]) => [k, w[n]]), true, said.items, (key, on) => { said.items = on ? [...said.items, key] : said.items.filter(i => i !== key); }),
-      !ui.items && link("more", t("其他違規", "Other things"), () => { ui.items = true; }, "add"))),
+    (missing && ui.drawing || type === "kind") && part("items", el("fieldset", {}, el("h2", {}, t("拍什麼？", "What does it watch?")), el("p", { class: "quiet" }, t("兩種都有就都選。", "Choose both if it does both.")),
+      chips("sort", Object.keys(SORTS).map(k => [k, KINDS[k][n]]), true, said.sorts, (key, on) => {
+        said.sorts = on ? [...said.sorts, key] : said.sorts.filter(k => k !== key);
+        // Most speed cameras are of the plain sort. What was chosen below goes with its sort.
+        said.items = on ? (key === "speed" ? [...said.items, "speed"] : said.items) : said.items.filter(i => !SORTS[key].includes(i));
+        draw(); document.querySelector(`[name=sort][value=${key}]`).focus();
+      }),
+      Object.entries(SORTS).filter(([k]) => said.sorts.includes(k)).map(([k, items]) => part(`sort ${k}`, el("div", {}, el("h3", {}, KINDS[k][n]),
+        chips("items", items.map(i => [i, itemName(i, n)]), true, said.items, (key, on) => { said.items = on ? [...said.items, key] : said.items.filter(i => i !== key); })))))),
     (missing && ui.drawing || type === "limit") && part("limit", el("fieldset", {}, el("h2", {}, t("速限多少？", "What is the limit?")), missing && el("p", { class: "quiet" }, t("不知道就跳過。", "Skip it if you do not know.")),
       speeds("limit", said.limit, key => { said.limit = key; }),
       ui.slow ? part("slow", el("div", {}, el("h3", {}, t("慢車道速限", "Slow lane")), speeds("limit_slow", said.limit_slow, key => { said.limit_slow = key; said.lane = ""; draw(); }), chips("lane", [["", t("快慢車道都拍", "All lanes")], ...Object.entries(LANES).map(([k, w]) => [k, w[n]])], false, said.lane, key => { said.lane = key; if (key) said.limit_slow = null; draw(); })))
@@ -136,14 +142,15 @@ function locate() {
 
 function tick() {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), line = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  svg.setAttribute("viewBox", "0 0 64 64"); svg.setAttribute("aria-hidden", "true"); line.setAttribute("d", "M18 33l10 10 19-21"); line.setAttribute("pathLength", 1); svg.append(line);
+  svg.setAttribute("viewBox", "0 0 64 64"); svg.setAttribute("aria-hidden", "true"); line.setAttribute("d", "M18 33l10 10 19-21"); svg.append(line);
   return svg;
 }
 
 async function send() {
   const { type } = said, missing = type === "missing", placed = missing || type === "position";
   problem = placed && !board.near() ? ["請把地圖放大，對準桿子的位置。", "Zoom in and put the cross on the pole."]
-    : (missing || type === "kind") && !said.items.length ? ["請選拍什麼。", "Choose what it watches."]
+    : (missing || type === "kind") && !said.sorts.length ? ["請選拍什麼。", "Choose what it watches."]
+    : (missing || type === "kind") && said.sorts.some(k => !SORTS[k].some(i => said.items.includes(i))) ? ["請選下面的項目。", "Choose from the list below it."]
     : type === "direction" && said.way === null ? ["請在地圖上畫出車子開的方向。", "Draw on the map which way the cars go."]
     : type === "limit" && !said.limit ? ["請選速限。", "Choose the limit."]
     : said.limit_slow && !(said.limit >= said.limit_slow) ? ["慢車道速限不能比快車道高，兩個都要選。", "Choose both limits. The slow lane cannot have the higher one."] : null;

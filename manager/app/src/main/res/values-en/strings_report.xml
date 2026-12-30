@@ -27,6 +27,7 @@
     <string name="report_send">Send</string>
     <string name="report_sending">Sending</string>
     <string name="report_needs_items">Choose what it watches.</string>
+    <string name="report_needs_below">Choose from the list below it.</string>
     <string name="report_needs_to">Draw on the map which way the cars go.</string>
     <string name="report_needs_limit">Choose the limit.</string>
     <string name="report_wrong_limit">Choose both limits. The slow lane cannot have the higher one.</string>
@@ -43,10 +44,10 @@
     <string name="report_both">It watches the other way too</string>
     <string name="report_place_right">This is the place</string>
     <string name="report_place_again">Change the place</string>
-    <string name="report_items_how">Choose all that apply.</string>
-    <string name="report_more">Other things</string>
+    <string name="report_items_how">Choose both if it does both.</string>
     <string name="report_speed_more">The slow lane differs</string>
     <string name="report_skip">Skip it if you do not know.</string>
     <string name="report_note_add">Add a note</string>
     <string name="report_to_clear">Remove the arrow</string>
+    <string name="report_speed_plain">spot speed</string>
 </resources>

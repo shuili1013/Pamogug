@@ -1,5 +1,5 @@
-import { TYPES, ITEMS, KINDS, WINDS, LANES, el, limits, heading, things, map, dot, way, wind } from "/words.js";
-import { calm, glide, unfold } from "/motion.js";
+import { TYPES, SORTS, itemName, KINDS, WINDS, LANES, el, limits, heading, things, map, dot, way, wind } from "/words.js";
+import { calm, fade } from "/motion.js";
 
 const $ = id => document.getElementById(id);
 const STATES = { pending: "待審", approved: "已核准", rejected: "已退回", published: "已發布" }, ACTS = { approve: "核准", reject: "退回", undo: "復原" };
@@ -52,7 +52,7 @@ function together(reports) {
 async function list(next = 0) {
   const back = await ask(`reports?status=${state}`);
   groups = together(back.reports);
-  glide($("tabs"), () => $("tabs").replaceChildren(...Object.entries(STATES).map(([key, word]) => el("button", { type: "button", "aria-current": key === state && "true", onclick: () => { state = key; $("desk").classList.remove("open"); list().catch(wrong); } }, key === state && el("i", { "data-k": "here" }), word, el("span", {}, `${back.counts[key] ?? 0}`)))));
+  $("tabs").replaceChildren(...Object.entries(STATES).map(([key, word]) => el("button", { type: "button", "aria-current": key === state && "true", onclick: () => { state = key; $("desk").classList.remove("open"); list().catch(wrong); } }, word, el("span", {}, `${back.counts[key] ?? 0}`))));
   chosen = groups[next] ?? groups.at(-1) ?? null;
   names();
   if (chosen) return show();
@@ -62,7 +62,7 @@ async function list(next = 0) {
 
 function names() {
   let place = null;
-  glide($("list"), () => $("list").replaceChildren(...groups.map(g => {
+  fade($("list"), () => $("list").replaceChildren(...groups.map(g => {
     const [r] = g.rows, same = g.place === place, note = g.rows.find(x => x.note)?.note; place = g.place;
     return el("button", { type: "button", "data-k": g.key, class: same && "same", "aria-current": g === chosen && "true", onclick: e => { chosen = g; for (const b of $("list").children) b.toggleAttribute("aria-current", b === e.currentTarget); $("desk").classList.add("open"); show().catch(wrong); } },
       el("b", {}, brief(r, r.now), g.rows.length > 1 && el("span", { class: "many" }, `${g.rows.length} 筆`)),
@@ -124,7 +124,7 @@ function draw(r, point, close) {
 
 /** Approve, change or send back, always at the same place. */
 function buttons(mine, r, status) {
-  const many = mine.rows.length > 1 ? ` ${mine.rows.length} 筆` : "", put = (...parts) => unfold($("acts"), () => $("acts").replaceChildren(...parts.flat().filter(Boolean)));
+  const many = mine.rows.length > 1 ? ` ${mine.rows.length} 筆` : "", put = (...parts) => $("acts").replaceChildren(...parts.flat().filter(Boolean));
   const button = (word, look, press) => el("button", { type: "button", class: look, onclick: press }, word);
   const act = (action, body = {}) => async () => {
     const all = [...$("acts").querySelectorAll("button")], ids = mine.rows.map(x => x.id), at = groups.indexOf(mine);
@@ -152,22 +152,23 @@ function buttons(mine, r, status) {
   if (status === "pending") first(); else put(status !== "published" && button("放回待審", "plain", act("undo")));
 }
 
-/** The line that is done closes up before the list is written anew. */
+/** The line that is done fades before the list is written anew. */
 async function leave(at) {
   const line = $("list").children[at];
   if (!line || calm.matches) return;
-  await line.animate([{ height: `${line.offsetHeight}px`, opacity: 1 }, { height: 0, paddingBlock: 0, opacity: 0 }], { duration: 200, easing: "ease-in-out" }).finished.catch(() => {});
+  await line.animate({ opacity: 0 }, { duration: 120, fill: "forwards" }).finished.catch(() => {});
 }
 
 /** Only what this kind of report can say. */
 function form(r) {
   const all = r.type === "missing", box = {}, field = (name, word, value) => el("label", {}, word, box[name] = el("input", { type: "text", inputmode: "decimal", value: value ?? "" }));
+  const only = keys => Object.fromEntries(keys.map(k => [k, [itemName(k, 0)]]));
   const ticks = (name, words, now) => el("div", { class: "chips" }, Object.entries(words).map(([k, w]) => el("label", {}, el("input", { type: "checkbox", name, value: k, checked: now.includes(k) }), el("span", {}, w[0]))));
   const eight = Object.fromEntries(WINDS.map((w, i) => [i * 45, w]));
   // One that was drawn more exactly than the eight winds stays as it is.
   for (const d of r.to) if (!(d in eight)) eight[d] = [`畫的（${wind(d)[0]} ${d}°）`];
   const inside = el("div", { class: "change-form" },
-    (all || r.type === "kind") && [el("h3", {}, "拍什麼"), ticks("items", ITEMS, r.items)], (all || r.type === "direction") && [el("h3", {}, "車子往哪裡開"), ticks("to", eight, r.to.map(String))],
+    (all || r.type === "kind") && Object.entries(SORTS).map(([k, items]) => [el("h3", {}, KINDS[k][0]), ticks("items", only(items), r.items)]).flat(), (all || r.type === "direction") && [el("h3", {}, "車子往哪裡開"), ticks("to", eight, r.to.map(String))],
     (all || r.type === "limit") && el("div", { class: "row" }, field("limit", "速限", r.limit), field("limit_slow", "慢車道速限", r.limit_slow), el("label", {}, "車道", box.lane = el("select", {}, el("option", { value: "" }, "都拍"), Object.entries(LANES).map(([k, w]) => el("option", { value: k, selected: r.lane === k }, w[0]))))),
     (all || r.type === "position") && el("div", { class: "row" }, field("lat", "緯度", r.lat), field("lng", "經度", r.lng)));
   return [inside, () => {

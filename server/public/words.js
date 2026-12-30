@@ -7,6 +7,10 @@ export const ITEMS = {
   wrongway: ["逆向行駛", "Wrong way"], lane: ["未依標線行駛", "Lane markings"], turn: ["違規轉彎", "Illegal turns"], ban: ["禁行車種", "Banned vehicles"],
   box: ["未淨空路口", "Keep junction clear"], sidewalk: ["占用人行道", "Footpath"], belt: ["未繫安全帶", "Seat belts"], junction: ["路口違規", "Junction"],
 };
+/** The two sorts of enforcement, and what each of them can watch. */
+export const SORTS = { speed: ["speed", "average"], enforcement: Object.keys(ITEMS).filter(i => !["speed", "average"].includes(i)) };
+/** What an item is called below its sort. */
+export const itemName = (item, n) => item === "speed" ? ["一般測速", "Spot speed"][n] : ITEMS[item][n];
 export const KINDS = { speed: ["測速照相", "Speed camera"], enforcement: ["科技執法", "Technology enforcement"], zone: ["區間測速", "Average speed check"] };
 export const WINDS = [["北", "North"], ["東北", "Northeast"], ["東", "East"], ["東南", "Southeast"], ["南", "South"], ["西南", "Southwest"], ["西", "West"], ["西北", "Northwest"]];
 export const LANES = { fast: ["只拍快車道", "Fast lane only"], slow: ["只拍慢車道", "Slow lane only"] };

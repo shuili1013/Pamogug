@@ -27,6 +27,7 @@
     <string name="report_send">送出</string>
     <string name="report_sending">送出中</string>
     <string name="report_needs_items">請選拍什麼。</string>
+    <string name="report_needs_below">請選下面的項目。</string>
     <string name="report_needs_to">請在地圖上畫出車子開的方向。</string>
     <string name="report_needs_limit">請選速限。</string>
     <string name="report_wrong_limit">慢車道速限不能比快車道高，兩個都要選。</string>
@@ -43,10 +44,10 @@
     <string name="report_both">對向的車也拍</string>
     <string name="report_place_right">位置對了</string>
     <string name="report_place_again">改位置</string>
-    <string name="report_items_how">可以選多個。</string>
-    <string name="report_more">其他違規</string>
+    <string name="report_items_how">兩種都有就都選。</string>
     <string name="report_speed_more">慢車道不一樣</string>
     <string name="report_skip">不知道就跳過。</string>
     <string name="report_note_add">加備註</string>
     <string name="report_to_clear">清掉箭頭</string>
+    <string name="report_speed_plain">一般測速</string>
 </resources>

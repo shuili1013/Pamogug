@@ -27,7 +27,7 @@ textarea { min-height: 84px; resize: vertical; }
 .leaflet-tile-pane { filter: saturate(.4) brightness(1.03); }
 @media (prefers-color-scheme: dark) { .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.35) brightness(1.05) contrast(.85); } }
 .map { height: 320px; border-radius: 16px; margin-top: 10px; background: var(--raised); z-index: 0; }
-.board { position: relative; margin-top: 10px; } #language { white-space: nowrap; overflow: clip; } .board .map { margin: 0; height: 360px; }
+.board { position: relative; margin-top: 10px; } #language { white-space: nowrap; } .board .map { margin: 0; height: 360px; }
 .over { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 16px; pointer-events: none; } .over.drawing { pointer-events: auto; touch-action: none; cursor: crosshair; background: rgb(0 0 0 / .08); }
 .cross { stroke: #c5221f; stroke-width: 3; fill: none; } .cross.edge { stroke: #fff; stroke-width: 6; }
 fieldset p { margin-top: 6px; } fieldset h3 { margin-top: 16px; } .wide { width: 100%; }
@@ -37,15 +37,11 @@ fieldset p { margin-top: 6px; } fieldset h3 { margin-top: 16px; } .wide { width:
 .add::before { content: "+"; margin-right: 8px; font-weight: 700; } .here::before { content: ""; display: inline-block; width: 11px; height: 11px; margin: 0 10px -1px 2px; border: 3px solid; border-radius: 50%; }
 .does { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 10px; } .does .here { flex: 1; text-align: center; }
 .speeds { display: grid; grid-template-columns: repeat(5, 1fr); } .speeds span { text-align: center; padding-inline: 4px; font-variant-numeric: tabular-nums; }
-.thanks { text-align: center; padding: 48px 0; display: grid; gap: 10px; justify-items: center; } .thanks svg { width: 84px; border-radius: 50%; background: var(--good); } .thanks path { fill: none; stroke: var(--ground); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; } .thanks .link { margin-top: 12px; }
+.thanks { text-align: center; padding: 48px 0; display: grid; gap: 10px; justify-items: center; } .thanks svg { width: 84px; border-radius: 50%; background: var(--good); } .thanks path { fill: none; stroke: var(--ground); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; } .thanks .link { margin-top: 12px; }
 
-/* ---- movement ---- */
+/* ---- what is new fades in ---- */
 @media (prefers-reduced-motion: no-preference) {
-  button, .chips span, .tick, input, summary { transition: background-color .2s, border-color .2s, color .2s, opacity .2s, transform .28s cubic-bezier(.2, .9, .3, 1.6); }
-  .main:active:not(:disabled), .plain:active, .chips label:active span { transform: scale(.94); }
-  .grows { animation: grow .35s cubic-bezier(.2, .9, .3, 1.2) both; }
-  .thanks svg { animation: grow .4s cubic-bezier(.2, .9, .3, 1.3) both; } .thanks path { animation: write .35s .25s ease-out both; }
+  button, .chips span, input { transition: background-color .15s, border-color .15s, color .15s, opacity .15s; }
+  .grows { animation: appear .2s ease-out; }
 }
-@keyframes grow { from { transform: scale(.2); opacity: 0; } }
-@keyframes write { from { stroke-dashoffset: 1; } }
-@keyframes arrive { from { opacity: 0; transform: translateY(14px); } }
+@keyframes appear { from { opacity: 0; } }

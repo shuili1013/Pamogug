@@ -3,14 +3,11 @@ package tw.pamogug.manager.report
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -49,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -83,15 +79,19 @@ import tw.pamogug.manager.map.limits
 import tw.pamogug.manager.map.title
 import tw.pamogug.manager.ui.Arrives
 import tw.pamogug.manager.ui.Block
+import tw.pamogug.manager.ui.Fades
 import tw.pamogug.manager.ui.MainButton
 import tw.pamogug.manager.ui.Note
 import tw.pamogug.manager.ui.Page
-import tw.pamogug.manager.ui.Pops
-import tw.pamogug.manager.ui.Unfolds
+import tw.pamogug.manager.ui.Stack
 import tw.pamogug.manager.ui.color
 
 private const val MAX_NOTE = 200
-private val COMMON = listOf("speed", "red", "average")
+/** The two sorts of enforcement, and what each of them can watch. */
+private val SORTS = listOf(
+    Triple("speed", R.string.map_speed, listOf("speed", "average")),
+    Triple("enforcement", R.string.map_enforcement, ITEMS.keys - setOf("speed", "average")),
+)
 private val SPEEDS = 30..110 step 10
 
 /** The form for the report that was begun. [done] leaves it. */
@@ -111,6 +111,7 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
     var lng by rememberSaveable { mutableStateOf(start.lng) }
     var accuracy by rememberSaveable { mutableStateOf<Int?>(null) }
     var atPole by rememberSaveable { mutableStateOf(false) }
+    var sorts by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var items by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var way by rememberSaveable { mutableStateOf<Int?>(null) }
     var both by rememberSaveable { mutableStateOf(false) }
@@ -119,7 +120,6 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
     var lane by rememberSaveable { mutableStateOf<String?>(null) }
     // For one that is missing, first the pole is placed and then the rest is asked.
     var drawing by rememberSaveable { mutableStateOf(false) }
-    var moreItems by rememberSaveable { mutableStateOf(false) }
     var moreLimits by rememberSaveable { mutableStateOf(false) }
     var noted by rememberSaveable { mutableStateOf(false) }
     var note by rememberSaveable { mutableStateOf("") }
@@ -179,9 +179,10 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
         val mapped = chosen.placed || chosen == ReportType.DIRECTION
         var use by remember { mutableStateOf(chosen) }
         if (mapped) use = chosen
-        Unfolds(mapped) { key(use) {
+        Stack {
+        Fades(mapped) { key(use) {
             val draws = use == ReportType.DIRECTION || use == ReportType.MISSING && drawing
-            AnimatedContent(if (!draws) 0 else if (way == null) 1 else 2, transitionSpec = { (fadeIn(tween(220, 80)) + slideInVertically(tween(260, 60)) { it / 5 }) togetherWith fadeOut(tween(100)) }, label = "question") { step ->
+            AnimatedContent(if (!draws) 0 else if (way == null) 1 else 2, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) using SizeTransform { _, _ -> snap() } }, label = "question") { step ->
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Heading(if (step > 0) R.string.report_to else R.string.report_where)
                     Text(stringResource(listOf(R.string.report_where_how, R.string.report_to_how, R.string.report_to_again)[step]))
@@ -222,7 +223,7 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
                     Text(stringResource(R.string.report_here, fix.accuracy))
                 }
             }
-            Unfolds(draws && way != null) { Row(
+            Fades(draws && way != null) { Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(both, role = Role.Checkbox) { both = it },
                 Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
             ) {
@@ -236,19 +237,34 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
             } }
             if (all && drawing) More(R.string.report_place_again, adds = false) { drawing = false }
         } }
-        Unfolds(!all || drawing) {
-        Unfolds(all || chosen == ReportType.KIND) {
+        Fades(!all || drawing) {
+        Fades(all || chosen == ReportType.KIND) {
             Question(R.string.report_items, R.string.report_items_how) {
-                val one = @Composable { item: String, name: Int -> Choice(item in items, stringResource(name), many = true) { items = if (item in items) items - item else items + item } }
-                for ((item, name) in ITEMS) if (item in COMMON) one(item, name)
-                if (moreItems) ITEMS.entries.filter { it.key !in COMMON }.forEachIndexed { place, (item, name) -> Pops(place) { one(item, name) } }
+                for ((sort, name, below) in SORTS) Choice(sort in sorts, stringResource(name), many = true) {
+                    if (sort in sorts) {
+                        sorts = sorts - sort
+                        items = items - below.toSet()
+                    } else {
+                        sorts = sorts + sort
+                        // Most speed cameras are of the plain sort.
+                        if (sort == "speed") items = items + "speed"
+                    }
+                    problem = null
+                }
             }
-            Unfolds(!moreItems, from = true) { More(R.string.report_more) { moreItems = true } }
+            for ((sort, name, below) in SORTS) Fades(sort in sorts) {
+                Question(name) {
+                    for (item in below) Choice(item in items, stringResource(if (item == "speed") R.string.report_speed_plain else ITEMS.getValue(item)), many = true) {
+                        items = if (item in items) items - item else items + item
+                        problem = null
+                    }
+                }
+            }
         }
-        Unfolds(all || chosen == ReportType.LIMIT) {
+        Fades(all || chosen == ReportType.LIMIT) {
             Question(R.string.report_speed, R.string.report_skip.takeIf { all }) { Speeds(limit) { limit = it } }
-            Unfolds(!moreLimits, from = true) { More(R.string.report_speed_more) { moreLimits = true } }
-            Unfolds(moreLimits) {
+            Fades(!moreLimits, from = true) { More(R.string.report_speed_more) { moreLimits = true } }
+            Fades(moreLimits) {
                 Question(R.string.report_speed_slow) {
                     Speeds(limitSlow) {
                         limitSlow = it
@@ -263,13 +279,14 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
                 }
             }
         }
-        Unfolds(noted) { OutlinedTextField(note, { note = it.take(MAX_NOTE) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.report_note)) }, minLines = 2) }
-        Unfolds(!noted, from = true) { More(R.string.report_note_add) { noted = true } }
+        Fades(noted) { OutlinedTextField(note, { note = it.take(MAX_NOTE) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.report_note)) }, minLines = 2) }
+        Fades(!noted, from = true) { More(R.string.report_note_add) { noted = true } }
         Problem(problem)
         MainButton(R.drawable.ic_share, stringResource(if (busy) R.string.report_sending else R.string.report_send), !busy) {
             val slow = limitSlow
             problem = when {
-                (all || chosen == ReportType.KIND) && items.isEmpty() -> R.string.report_needs_items
+                (all || chosen == ReportType.KIND) && sorts.isEmpty() -> R.string.report_needs_items
+                (all || chosen == ReportType.KIND) && SORTS.any { (sort, _, below) -> sort in sorts && below.none { it in items } } -> R.string.report_needs_below
                 chosen == ReportType.DIRECTION && to.isEmpty() -> R.string.report_needs_to
                 chosen == ReportType.LIMIT && limit == null -> R.string.report_needs_limit
                 slow != null && slow > (limit ?: 0) -> R.string.report_wrong_limit
@@ -284,6 +301,7 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
             }
         }
         Note(stringResource(if (chosen.placed) R.string.report_sends_place else R.string.report_sends))
+        }
         }
     }
 }
@@ -306,7 +324,7 @@ private fun Problem(@StringRes text: Int?) {
 private fun Question(@StringRes title: Int?, @StringRes how: Int? = null, answers: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     if (title != null) Heading(title)
     if (how != null) Note(stringResource(how))
-    FlowRow(Modifier.padding(top = 4.dp).animateContentSize(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { answers() }
+    FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { answers() }
 }
 
 /** One answer. [many] of them can be true. */
@@ -333,27 +351,19 @@ private fun Speeds(now: Int?, choose: (Int?) -> Unit) = Column(Modifier.fillMaxW
     }
 }
 
-/** A tick that is written. */
+/** A tick. */
 @Composable
 private fun Tick() {
-    val grown = remember { Animatable(0.4f) }
-    val written = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        launch { grown.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)) }
-        written.animateTo(1f, tween(350, 180))
-    }
     val ground = Status.OK.color()
     val ink = MaterialTheme.colorScheme.surface
     Canvas(Modifier.size(88.dp)) {
-        drawCircle(ground, size.minDimension / 2 * grown.value)
+        drawCircle(ground, size.minDimension / 2)
         val line = Path().apply {
             moveTo(size.width * .29f, size.height * .52f)
             lineTo(size.width * .44f, size.height * .67f)
             lineTo(size.width * .73f, size.height * .36f)
         }
-        val measure = PathMeasure().apply { setPath(line, false) }
-        val part = Path().also { measure.getSegment(0f, measure.length * written.value, it, true) }
-        if (written.value > 0) drawPath(part, ink, style = Stroke(8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(line, ink, style = Stroke(8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 

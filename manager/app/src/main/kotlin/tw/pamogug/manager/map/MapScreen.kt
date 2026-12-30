@@ -8,10 +8,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -179,7 +175,7 @@ fun MapScreen(graph: Graph, open: (Screen) -> Unit) {
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.End, Alignment.CenterVertically) {
-                AnimatedVisibility(graph.reports.open && point == null, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) { ExtendedFloatingActionButton({
+                AnimatedVisibility(graph.reports.open && point == null, enter = fadeIn(tween(200)), exit = fadeOut(tween(120))) { ExtendedFloatingActionButton({
                     val middle = map?.cameraPosition
                     val target = middle?.target
                     // From further away nobody can say where a pole stands.
@@ -207,7 +203,7 @@ fun MapScreen(graph: Graph, open: (Screen) -> Unit) {
                 }) { Icon(painterResource(R.drawable.ic_locate), stringResource(R.string.map_locate)) }
             }
             Credit()
-            AnimatedVisibility(point != null, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+            AnimatedVisibility(point != null, enter = fadeIn(tween(200)), exit = fadeOut(tween(120))) {
                 // Still there while it goes away.
                 val last = remember { mutableStateOf(point) }
                 if (point != null) last.value = point
