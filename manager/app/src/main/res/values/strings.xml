@@ -200,7 +200,7 @@
     <string name="cruise_phone_title">手機</string>
     <string name="cruise_phone_note">開啟 Google 地圖就顯示附近的執法點</string>
     <string name="cruise_car_title">Android Auto</string>
-    <string name="cruise_car_note">車機沒有設定目的地時也會提示</string>
+    <string name="cruise_car_note">沒有設定目的地時也會提示，並顯示附近的執法點</string>
     <string name="road_title">行車中回報</string>
     <string name="road_toggle">在 Google 地圖回報</string>
     <string name="road_note">選單加上「測速照相」等選項</string>

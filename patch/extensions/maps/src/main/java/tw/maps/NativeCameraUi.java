@@ -63,7 +63,7 @@ public final class NativeCameraUi {
     /** The same for the car, where Maps may know another one or none while the phone's screen is off. */
     private static volatile int roadInCar = -1;
     /** Maps' own sizes of what it puts on a route, in dp on the car's screen and on the phone's (aiof). */
-    private static final float CAR_SIZE = 28 / 22f;
+    static final float CAR_SIZE = 28 / 22f;
     /** So close, the badge at the speed says it on the car's screen, and the marker is beside that. */
     private static final int BADGE_METRES = 200;
     /** The cards of ours (bngb) and the camera each is for: the phone and the car have one each at the same time. */
@@ -633,10 +633,10 @@ public final class NativeCameraUi {
         message.getClass().getField("e").set(message, first);
     }
 
-    /** What makes labels (aiob) for the phone's map, as Maps makes one itself (aamw). */
-    static Object maker(Context context, Object pictures, Object labels, Object... rest) throws ReflectiveOperationException {
+    /** What makes labels (aiob) for the phone's map, as Maps makes one itself (aamw), or for the car's (tkh). */
+    static Object maker(Context context, Object pictures, Object labels, boolean dark, boolean car, Object... rest) throws ReflectiveOperationException {
         for (java.lang.reflect.Constructor<?> c : Class.forName("aiob").getConstructors()) {
-            if (c.getParameterTypes().length == 9) return c.newInstance(context, pictures, labels, false, false, null, rest[0], rest[1], rest[2]);
+            if (c.getParameterTypes().length == 9) return c.newInstance(context, pictures, labels, dark, car, null, rest[0], rest[1], rest[2]);
         }
         throw new NoSuchMethodException("aiob");
     }

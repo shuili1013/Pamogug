@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -204,7 +205,7 @@ val nativeSpeedCamerasPatch = bytecodePatch(
         }
         appearance()
         zoneRouteColour()
-        phoneMap()
+        maps()
         roadReports()
     }
 }
@@ -214,16 +215,31 @@ private fun BytecodePatchContext.method(type: String, name: String, vararg param
         it.name == name && it.parameterTypes.map(CharSequence::toString) == parameters.toList()
     } ?: throw PatchException("$type$name not found; Maps changed")
 
-/** The screen with the map gets all its parts from ndg: tw.maps.PhoneMapPoints takes from it what makes labels. */
-private fun BytecodePatchContext.phoneMap() {
-    val made = method("Lndg;", "<init>", "Lnht;", "Lnvr;", "Landroid/app/Activity;")
-    val steps = made.implementation!!.instructions.toList()
-    val begun = steps.indexOfFirst { it.opcode in setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE) && it.method()?.endsWith("-><init>()V") == true }
-    if (begun < 0 || begun > 10) throw PatchException("ndg is made differently; Maps changed")
-    made.addInstructions(
-        begun + 1,
-        "invoke-static/range { p0 .. p3 }, Ltw/maps/PhoneMapPoints;->made(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Landroid/app/Activity;)V",
-    )
+/** The screen with the map gets all its parts from ndg, that of the car from nvu: tw.maps.MapPoints takes from them what makes labels. */
+private fun BytecodePatchContext.maps() {
+    begun("Lndg;", "Lnht;", "Lnvr;", "Landroid/app/Activity;").let { (made, at) ->
+        made.addInstructions(
+            at,
+            "invoke-static/range { p0 .. p3 }, Ltw/maps/PhoneMapPoints;->made(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Landroid/app/Activity;)V",
+        )
+    }
+    begun("Lnvu;", "Lnht;", "Llqd;").let { (made, at) ->
+        made.addInstructions(at, "invoke-static/range { p0 .. p1 }, Ltw/maps/CarMapPoints;->made(Ljava/lang/Object;Ljava/lang/Object;)V")
+    }
+    // The place for cameras on the car's map, told when the map comes and goes. Empty in this version.
+    for ((told, ours) in mapOf(method("Ltzi;", "c", "Lcrko;") to "seen", method("Ltzi;", "d") to "gone")) {
+        if (told.implementation!!.instructions.count() != 1) throw PatchException("tzi does something; Maps changed")
+        told.addInstructions(0, "invoke-static/range { p0 .. p0 }, Ltw/maps/CarMapPoints;->$ours(Ljava/lang/Object;)V")
+    }
+}
+
+/** How something is made of [parameters], and where in that it exists: after the call to Object. */
+private fun BytecodePatchContext.begun(type: String, vararg parameters: String): Pair<MutableMethod, Int> {
+    val made = method(type, "<init>", *parameters)
+    val at = made.implementation!!.instructions.toList()
+        .indexOfFirst { it.opcode in setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE) && it.method()?.endsWith("-><init>()V") == true }
+    if (at < 0 || at > 10) throw PatchException("$type is made differently; Maps changed")
+    return made to at + 1
 }
 
 private fun BytecodePatchContext.appearance() {
@@ -456,6 +472,7 @@ private fun BytecodePatchContext.checkFields() {
         "Lbkie;" to mapOf("a" to "Lbxcn;"),
         "Lbkif;" to mapOf("a" to "F", "b" to "F", "c" to "F", "d" to "F"),
         "Lndg;" to listOf("aa", "J", "ah", "lD", "kW").associateWith { "Lcrng;" }, "Lnht;" to listOf("J", "f", "iR").associateWith { "Lcrng;" },
+        "Lnvu;" to listOf("D", "S", "aq", "d", "h", "z").associateWith { "Lcrng;" },
         "Lbkii;" to mapOf("a" to "Lbkas;", "h" to "F"), "Lbkas;" to mapOf("a" to "D", "b" to "D"), "Lbkvc;" to mapOf("F" to "Lbkvu;"),
         "Lblhx;" to mapOf("h" to "Ljava/lang/Object;"), "Lblhw;" to mapOf("q" to "Lblhw;"),
         "Lciup;" to mapOf("f" to "Lcnry;"), "Lcium;" to mapOf("e" to "Lcitb;"),
@@ -491,7 +508,7 @@ private fun BytecodePatchContext.checkFields() {
         "Laiob;" to "<init>(Landroid/content/Context;Lbkha;Lbkid;ZZLbagn;Laxlv;Lbhrb;Laocv;)V",
         "Lbkhz;" to "b(Lbkhy;)Lcnrb;", "Lbkhz;" to "d()Lcnrb;",
         "Lbfry;" to "be(Landroid/graphics/Bitmap;)Lbifc;", "Lpay;" to "<init>(Lbifc;Lbifc;)V",
-        "Lbhwx;" to "a(Lbhys;)V", "Lfzx;" to "A(Landroid/content/Context;)Z",
+        "Lbhwx;" to "a(Lbhys;)V", "Lapbp;" to "l()Z", "Lfzx;" to "A(Landroid/content/Context;)Z",
     )) {
         if (classDefByOrNull(type)?.methods?.any { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == method } != true) {
             throw PatchException("$type$method not found; Maps changed")

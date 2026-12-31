@@ -197,7 +197,7 @@
     <string name="cruise_phone_title">Phone</string>
     <string name="cruise_phone_note">Show nearby points as soon as Google Maps opens</string>
     <string name="cruise_car_title">Android Auto</string>
-    <string name="cruise_car_note">Alert without a destination on the car screen</string>
+    <string name="cruise_car_note">Alert without a destination and show points nearby</string>
     <string name="road_title">Reports while driving</string>
     <string name="road_toggle">Report in Google Maps</string>
     <string name="road_note">Adds “Speed camera” and more to the menu</string>
