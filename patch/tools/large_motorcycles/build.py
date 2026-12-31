@@ -17,9 +17,9 @@ from collections import defaultdict
 
 SECTIONS = [('65', '土城一', '土城', 1.34), ('74', '草湖', None, 5.235), ('76', '林厝', '中興系統', 6.1), ('78', '古坑', '古坑系統', 4.33), ('82', '嘉義', '水上系統', 2.76), ('88', '五甲系統', '鳳山', 2.4)]
 # The viaduct over Dazhong Road in Kaohsiung has no number, so its ways are named: from Huaxia Road to Wenzi Road and from Wenzi
-# Road to Wenchuan Road; the rest of it is open. The names are those Google Maps has for it. At its east end there is only
+# Road to Wenchuan Road; the rest of it is open. The names are those Google Maps has for it; westbound that is the freeway's. At its east end there is only
 # freeway 10. The places are on the street below; asked on 2026-12-31, Google then leaves it by the exit before.
-DAZHONG = '高雄大中路高架', '國道10', ['高雄都會區快速道路', '都會快速公路', '大中路高架'], [
+DAZHONG = '高雄大中路高架', '國道10', ['高雄都會區快速道路', '都會快速公路', '大中路高架', '國道10'], [
     ('mr-dazhong-1', (313823901, 38367691), [(22.67910, 120.31426), (22.67966, 120.31252)]),
     ('mr-dazhong-2', (24159889,), [(22.67936, 120.31635), (22.68504, 120.30624)])]
 OPEN = {'3甲'}  # The one without a number is the end of freeway 1 at the port of Kaohsiung.
