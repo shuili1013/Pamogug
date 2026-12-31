@@ -7,25 +7,23 @@ final class Sentences {
 
     private Sentences() {}
 
-    /** [place] is so many [metres] ahead, going [speed] km/h. */
+    /** [place] is so many [metres] ahead, going [speed] km/h. Speeds are said without the unit. */
     static String ahead(CameraPlace place, int metres, int speed, boolean chinese) {
         String away = away(metres, chinese), what;
         boolean limited = place.speed && place.limit > 0;
         switch (place.kind) {
-            case ZONE: what = chinese ? limited ? "區間測速 " : "進入區間測速" : "Average speed check"; break;
-            case SPEED: what = chinese ? limited ? "測速 " : "有測速照相" : "Speed camera"; break;
+            case ZONE: what = chinese ? "前方 " + away + (limited ? "有區間測速" : "進入區間測速") : "Average speed check in " + away; break;
+            case SPEED: what = chinese ? "前方 " + away + "有測速照相" : "Speed camera in " + away; break;
             default:
-                String caught = place.caught(chinese);
-                what = chinese ? limited ? "科技執法，測速 " : "有科技執法" + (caught.isEmpty() ? "" : "，取締" + caught) : "Traffic enforcement";
-                if (!chinese && !limited && !caught.isEmpty()) away += ", " + caught;
+                String caught = limited ? "" : place.caught(chinese);
+                if (chinese) what = limited ? "前方科技執法測速 " + away : "前方 " + away + "有科技執法" + (caught.isEmpty() ? "" : "，" + caught);
+                else what = "Traffic enforcement in " + away + (caught.isEmpty() ? "" : ", " + caught);
         }
-        // The longest of them does without the units.
-        String unit = place.kind == CameraPlace.Kind.ENFORCEMENT ? "" : " 公里";
-        String limit = !limited ? "" : chinese ? place.limit + unit : ", limit " + place.limit;
-        if (limited && place.slow > 0) limit += (chinese ? "，慢車道 " : ", slow lane ") + place.slow + (chinese ? unit : "");
+        String limit = !limited ? "" : (chinese ? "，速限 " : ", limit ") + place.limit;
+        if (limited && place.slow > 0) limit += (chinese ? "，慢車道 " : ", slow lane ") + place.slow;
         // Where nobody measures it, it does not matter.
-        String now = !place.speed || speed < 0 ? "" : chinese ? "，目前時速 " + speed + unit : ". Your speed is " + speed;
-        return chinese ? away + "後" + what + limit + now : what + " in " + away + limit + now;
+        String now = !place.speed || speed < 0 ? "" : (chinese ? "，目前時速 " : ". Your speed is ") + speed;
+        return what + limit + now;
     }
 
     /** As CameraAhead.text, for the ear. */
@@ -35,11 +33,11 @@ final class Sentences {
     }
 
     static String speeding(int speed, int limit, boolean chinese) {
-        return chinese ? "超速了，目前時速 " + speed + "，速限 " + limit : "You are speeding. " + speed + ", limit " + limit;
+        return chinese ? "超速，目前時速 " + speed + "，速限 " + limit : "You are speeding. " + speed + ", limit " + limit;
     }
 
     static String entered(int limit, boolean chinese) {
-        return (chinese ? "進入區間測速" : "Average speed check") + (limit <= 0 ? "" : (chinese ? "，速限 " + limit + " 公里" : ", limit " + limit));
+        return (chinese ? "進入區間測速" : "Average speed check") + (limit <= 0 ? "" : (chinese ? "，速限 " : ", limit ") + limit);
     }
 
     static String average(int average, int limit, boolean chinese) {
@@ -47,8 +45,8 @@ final class Sentences {
     }
 
     static String left(int average, boolean chinese) {
-        return (chinese ? "離開區間測速" : "End of average speed check") + (average < 0 ? "" : (chinese ? "，平均時速 " : ", average ") + average);
+        return (chinese ? "區間測速終點" : "End of average speed check") + (average < 0 ? "" : (chinese ? "，平均時速 " : ", average ") + average);
     }
 
-    static String passed(boolean chinese) { return chinese ? "已通過" : "Passed"; }
+    static String passed(boolean chinese) { return chinese ? "通過" : "Passed"; }
 }
