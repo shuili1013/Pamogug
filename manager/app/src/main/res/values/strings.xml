@@ -205,6 +205,14 @@
     <string name="road_toggle">在 Google 地圖回報</string>
     <string name="road_note">選單加上「測速照相」等選項</string>
     <string name="road_more">導航時按 Google 地圖的回報按鈕，選單會多出「測速照相」、「闖紅燈照相」和「測速＋闖紅燈」，用來回報地圖上沒有的執法點。手機和車機都有。\n\n這些回報會送給 Pamogug 審核，不會送給 Google。車禍、壅塞等其他選項維持 Google 原本的功能。\n\n會送出按下時的位置、車行方向、類型、日期和 App 版本。沒有網路時先存在手機，連線後再送出。</string>
+    <string name="sound_title">提示方式</string>
+    <string name="sound_note">語音無法播放時會改用提示音</string>
+    <string name="sound_tone">提示音</string>
+    <string name="sound_voice">語音</string>
+    <string name="sound_both">兩者</string>
+    <string name="times_title">超速語音</string>
+    <string name="times_note">持續超速時最多說幾次</string>
+    <string name="times">%1$d 次</string>
     <string name="speeding_title">超速提示音</string>
     <string name="speeding_off">關閉</string>
     <string name="speeding_3">連續 3 秒</string>

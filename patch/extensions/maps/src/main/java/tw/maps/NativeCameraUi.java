@@ -71,6 +71,9 @@ public final class NativeCameraUi {
     /** The cameras on the route, and how many metres of it have been driven. */
     private static volatile List<CameraAhead.Item> onRoute = Collections.emptyList();
     private static volatile double reached;
+    /** The same also without a destination, where the metres are those driven so far. */
+    private static volatile List<CameraAhead.Item> near = Collections.emptyList();
+    private static volatile double along;
 
     private NativeCameraUi() {}
 
@@ -134,6 +137,7 @@ public final class NativeCameraUi {
                 items.removeIf(i -> !i.place.wanted(cameras, enforcement));
             }
             double at = ((Number) NativeCameraEvents.call(progress, "b")).doubleValue();
+            near(items, at);
             synchronized (ahead) {
                 double speed = speed(NativeCameraEvents.get(guidance, "a"));
                 ahead.update(items, at, speed);
@@ -172,6 +176,7 @@ public final class NativeCameraUi {
                     speedCameras ? all.zones : null,
                     ((Number) NativeCameraEvents.get(at, "c")).doubleValue(), ((Number) NativeCameraEvents.get(at, "d")).doubleValue(),
                     speed, optional(at, "h"), SystemClock.elapsedRealtime());
+            near(items, cruise.driven);
             ahead.update(items, cruise.driven, speed);
             if (ahead.passed) {
                 Log.i(TAG, "camera passed without a route");
@@ -194,7 +199,24 @@ public final class NativeCameraUi {
             speeding(Double.NaN);
         }
         onRoute = Collections.emptyList();
+        near(Collections.emptyList(), 0);
         show();
+    }
+
+    private static void near(List<CameraAhead.Item> items, double at) {
+        near = Collections.emptyList();
+        along = at;
+        near = items;
+    }
+
+    /** The place ahead that this camera is part of, with the metres to it, or null. */
+    static CameraAhead.Item ahead(String camera) {
+        List<CameraAhead.Item> items = near;
+        double at = along;
+        for (CameraAhead.Item i : items) {
+            if (i.metres > at && !i.place.end && i.place.ids().contains(camera)) return new CameraAhead.Item(i.id, (int) (i.metres - at), i.place);
+        }
+        return null;
     }
 
     /** The average speed zones of a route, [at] metres on it or NaN. */
@@ -208,14 +230,14 @@ public final class NativeCameraUi {
             entered(zones.inside == null ? null : zones.inside.match, app);
             if (left != null) {
                 Log.i(TAG, "zone passed");
-                SpeedCameraAlerts.passed();
+                SpeedCameraAlerts.zoneLeft(zones.ended != null && zones.ended.sure ? zones.ended.average : Sentences.UNKNOWN);
                 main.removeCallbacks(expired);
                 main.postDelayed(expired, ZoneWatch.ENDED_MS + 50);
             }
             if (zones.entered) {
                 opened[0] = opened[1] = null;
                 Log.i(TAG, "zone entered");
-                SpeedCameraAlerts.zoneEntered();
+                SpeedCameraAlerts.zoneEntered(zones.inside.match.zone.limit);
             }
         } catch (Throwable t) {
             zones.clear();
@@ -247,6 +269,7 @@ public final class NativeCameraUi {
         // The same all through the zone, also when Maps has a new route.
         long zone = in == null ? 0 : -1 - (in.match.zone.id.hashCode() & 0xFFFFFFFFL);
         long at = zone == 0 || ahead.announced && ahead.limitOf() != 0 ? ahead.limitOf() : zone;
+        SpeedCameraAlerts.average(in != null && in.sure && in.over ? in.average : Sentences.UNKNOWN, in == null ? 0 : in.match.zone.limit);
         SpeedCameraAlerts.speeding(at, CameraBoard.sign(ahead, zones), speed);
     }
 

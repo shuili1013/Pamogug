@@ -28,6 +28,18 @@ enum class SpeedingSound(val wire: String) {
     }
 }
 
+/** How alerts are heard. */
+enum class AlertSound(val wire: String) {
+    TONE("tone"),
+    /** Spoken by the voice of Maps, and a tone where that cannot be. */
+    VOICE("voice"),
+    BOTH("both");
+
+    companion object {
+        fun of(wire: String?): AlertSound = entries.firstOrNull { it.wire == wire } ?: TONE
+    }
+}
+
 /**
  * How the patched Maps reads the settings kept in the manager, without being patched again.
  *
@@ -59,6 +71,12 @@ object SettingsContract {
     const val KEY_CRUISE_PHONE = "cruise_phone"
     /** Tiles for missing points in Maps' own report menu: "true" or "false"; missing means false. */
     const val KEY_ROAD_REPORTS = "road_reports"
+    /** [AlertSound.wire]; missing means tones. */
+    const val KEY_ALERT_SOUND = "alert_sound"
+    /** How often it is said that one is too fast, "0" to "3"; missing means 2. Only where alerts are spoken. */
+    const val KEY_SPEEDING_TIMES = "speeding_times"
+    const val SPEEDING_TIMES_DEFAULT = 2
+    const val SPEEDING_TIMES_MOST = 3
 }
 
 /**
