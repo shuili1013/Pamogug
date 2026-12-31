@@ -65,7 +65,7 @@ public final class SpeedCameraAlerts {
     /** How fast it is, in km/h or NaN, and when that was known; and the limit here, or 0. */
     private static volatile double kmh = Double.NaN;
     private static volatile long kmhAt;
-    /** The same from the positions themselves. */
+    /** The same from the positions themselves, which know earlier that one has set off. */
     private static volatile double driven = Double.NaN;
     private static volatile long drivenAt;
     private static volatile int limitHere;
@@ -197,7 +197,7 @@ public final class SpeedCameraAlerts {
     /** As the speedometer shows it, or below 0 when it is not known or next to nothing. */
     private static int speed() {
         long since = SystemClock.elapsedRealtime() - Speeding.STALE_MS;
-        double now = !Double.isNaN(kmh) && kmhAt >= since ? kmh : drivenAt >= since ? driven : Double.NaN;
+        double now = kmh >= 5 && kmhAt >= since ? kmh : drivenAt >= since ? driven : Double.NaN;
         return now >= 5 ? (int) Math.round(now) : Sentences.UNKNOWN;
     }
 
