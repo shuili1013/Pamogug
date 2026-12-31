@@ -105,7 +105,7 @@ public final class NativeCameraEvents {
     /** Whether the event (cjqg) is the end of a zone, which is on the map and never announced, whatever Maps' table says. */
     public static boolean silent(Object event) {
         try {
-            CameraPlace place = place(id(event));
+            CameraPlace place = placeOf(id(event));
             return place != null && place.end;
         } catch (Throwable t) {
             return false;
@@ -171,6 +171,7 @@ public final class NativeCameraEvents {
         try {
             CameraPlace place = place(prompt);
             if (place == null) return false;
+            if (prompt.getClass().getSimpleName().equals("bmgd") && RoadQuestions.open(get(prompt, "f"))) return true;
             for (String id : place.ids()) if (SpeedCameraAlerts.alerter.sounded(id)) return true;
         } catch (Throwable t) {
             Log.w(TAG, "prompt not read", t);
@@ -206,12 +207,14 @@ public final class NativeCameraEvents {
                 continue;
             }
             if (!announcement.getType().getSimpleName().equals("bmra")) continue;
-            return place((long) get(announcement.get(prompt), "a"));
+            return placeOf((long) get(announcement.get(prompt), "a"));
         }
         return null;
     }
 
-    static CameraPlace place(long id) {
+    static CameraPlace placeOf(long id) {
+        CameraPlace asked = RoadQuestions.asked(id);
+        if (asked != null) return asked;
         synchronized (places) {
             return places.get(id);
         }
@@ -256,7 +259,7 @@ public final class NativeCameraEvents {
     // --------------------------------------------------------------------------------------
 
     /** That many as a Duration of the class of [like]: Maps has its own. */
-    private static Object lasting(Object like, long seconds) throws ReflectiveOperationException {
+    static Object lasting(Object like, long seconds) throws ReflectiveOperationException {
         return like.getClass().getMethod("ofSeconds", long.class).invoke(null, seconds);
     }
 
@@ -288,7 +291,7 @@ public final class NativeCameraEvents {
                 // As in id(): the kind of place, 4 being cjpt, whose c is where it starts.
                 Object stretch = get(get(event, "d"), "p");
                 if (stretch == null || (int) get(stretch, "c") != 4) continue;
-                CameraPlace place = place(id);
+                CameraPlace place = placeOf(id);
                 if (place != null && place.end) continue;
                 int metres = (int) get(get(stretch, "d"), "c");
                 seconds.put(metres, seconds(event));
