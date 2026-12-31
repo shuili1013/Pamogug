@@ -114,9 +114,11 @@ test("photos and an address are only for the reviewer", async () => {
 
 test("thirty days after the decision photos and addresses are gone", async () => {
   const { default: worker } = await import("../src/index.ts"), asked: [string, string][] = [];
-  const DB = { prepare: (sql: string) => ({ bind: (day: string) => asked.push([sql, day]), first: async () => ({ day: today() }) }), batch: async () => [] };
+  const DB = { prepare: (sql: string) => ({ bind: (day: string) => { asked.push([sql, day]); return { run: async () => ({}) }; }, first: async () => ({ day: today() }) }), batch: async () => [] };
   await worker.scheduled({} as any, { DB } as any);
-  assert.deepEqual(asked.map(a => a[0].split(" ").slice(0, 2).join(" ")), ["DELETE FROM", "UPDATE reports"]);
+  assert.deepEqual(asked.map(a => a[0].split(" ").slice(0, 2).join(" ")), ["DELETE FROM", "UPDATE reports", "DELETE FROM"]);
+  // Answers from inside of Maps: at most 60 days, as the privacy page says, also in the nights without a digest.
+  const [sql, from] = asked.pop()!; assert.match(sql, /^DELETE FROM taps WHERE day <= \?$/); assert.equal(from, today(Date.now() - 60 * 86400e3));
   for (const [, day] of asked) assert.ok(Math.abs(Date.now() - Date.parse(day) - 30 * 86400e3) < 60e3);
 });
 

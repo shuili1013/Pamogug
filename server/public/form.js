@@ -113,7 +113,7 @@ function draw() {
       ui.drawing && said.way !== null && part("both", el("label", { class: "tick" }, el("input", { type: "checkbox", checked: said.both, onchange: e => { said.both = e.target.checked; board.show(); } }), t("對向的車也拍", "It watches the other way too"))),
       el("div", { class: "does" },
         !ui.drawing && missing && el("button", { class: "main wide", "data-k": "right", type: "button", onclick: () => { problem = board.near() ? null : ["請把地圖放大，對準桿子的位置。", "Zoom in and put the cross on the pole."]; ui.drawing = !problem; draw(); } }, t("位置對了", "This is the place")),
-        !ui.drawing && navigator.geolocation && el("button", { class: "link here", "data-k": "here", type: "button", onclick: locate }, t("我就在桿子旁邊", "I am next to the pole")),
+        !ui.drawing && navigator.geolocation && el("button", { class: "link here", "data-k": "here", type: "button", onclick: locate }, t("使用目前位置", "Use my current location")),
         // A finger that only wanted to scroll draws too.
         ui.drawing && said.way !== null && link("clear", t("清掉箭頭", "Remove the arrow"), () => { said.way = null; said.both = false; }),
         ui.drawing && missing && link("again", t("改位置", "Change the place"), () => { ui.drawing = false; })))),

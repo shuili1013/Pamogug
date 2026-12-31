@@ -2,7 +2,7 @@ import { allowed } from "./access.ts";
 import { type Gate, household } from "./gate.ts";
 import { human } from "./human.ts";
 import { applied, decide, digest, due, open as suggestions, undo, type Mind } from "./digest.ts";
-import { taps } from "./taps.ts";
+import { COUNTS, taps } from "./taps.ts";
 import { MAX_PHOTO, MOST_PHOTOS, plain, toBytes, toText } from "./photo.ts";
 import { check, contact, MAX_BODY, today, whole, Wrong, type Report } from "./check.ts";
 
@@ -72,6 +72,8 @@ export default {
       env.DB.prepare(`DELETE FROM photos WHERE report IN (${old})`).bind(before),
       env.DB.prepare(`UPDATE reports SET contact = NULL WHERE contact IS NOT NULL AND id IN (${old})`).bind(before),
     ]);
+    // The privacy page promises it, so not only in the nights when there is a digest.
+    await env.DB.prepare("DELETE FROM taps WHERE day <= ?").bind(today(Date.now() - COUNTS * 86400_000)).run();
     if (await due(env.DB)) await digest(env.DB, env.AI);
   },
 } satisfies ExportedHandler<Env>;
