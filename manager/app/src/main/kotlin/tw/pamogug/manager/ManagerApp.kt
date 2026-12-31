@@ -17,6 +17,7 @@ import tw.pamogug.manager.report.ReportDesk
 import tw.pamogug.manager.settings.AppearanceStore
 import tw.pamogug.manager.settings.SettingsStore
 import tw.pamogug.manager.shizuku.ShizukuShell
+import tw.pamogug.manager.taps.TapBox
 import tw.pamogug.manager.update.UpdateFlow
 import tw.pamogug.runner.AndroidPatchRunner
 import tw.pamogug.runner.KeyBackup
@@ -29,6 +30,7 @@ class Graph(context: Context) {
     val settings by lazy { SettingsStore(context) }
     val points by lazy { PointStore(context) }
     val reports by lazy { ReportDesk() }
+    val taps by lazy { TapBox(context.getSharedPreferences("taps", Context.MODE_PRIVATE), reports) }
     val appearance by lazy { AppearanceStore(context) }
     val keys by lazy { KeyBackup(context) }
     val health by lazy { HealthProbe(context, phone) }

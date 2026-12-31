@@ -139,7 +139,7 @@ fun ManagerUi(graph: Graph, opened: Boolean, onOpened: () -> Unit) {
                         Screen.RUN -> RunScreen(graph.flow, graph.installer, open)
                         Screen.HEALTH -> HealthScreen(checks, graph, onLinksChanged = { linksChanged++ }, onPatch = { open(Screen.FILE) }, onInstall = { open(Screen.RUN) }, hasOutput = state.output != null)
                         Screen.LOG -> LogScreen(graph.flow)
-                        Screen.SETTINGS -> SettingsScreen(graph.settings, graph.appearance, graph.points, open)
+                        Screen.SETTINGS -> SettingsScreen(graph.settings, graph.appearance, graph.points, graph.reports.open, open)
                         Screen.KEYS -> KeysScreen(graph.keys)
                         Screen.ABOUT -> AboutScreen(open)
                         Screen.LICENCE -> DocumentScreen("LICENSE", reflow = true)

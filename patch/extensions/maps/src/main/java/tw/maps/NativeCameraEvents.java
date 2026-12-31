@@ -419,7 +419,7 @@ public final class NativeCameraEvents {
         }
     }
 
-    private static Object parse(Object like, byte[] bytes) throws ReflectiveOperationException {
+    static Object parse(Object like, byte[] bytes) throws ReflectiveOperationException {
         Class<?> message = like.getClass().getSuperclass();
         return message.getMethod("parseFrom", message, byte[].class).invoke(null, like, bytes);
     }

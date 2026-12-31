@@ -193,11 +193,15 @@
     <string name="cameras_more">• Fixed speed cameras are shown on the map.\n\n• During navigation, a badge at the lower left shows the distance to the next one. Below it are the limit and your speed; the lower part turns red above the limit.\n\n• A card and a sound come about 30 seconds before.\n\n• Average-speed zones show your average speed and the remaining distance. Two long rising notes sound when you enter one.\n\n• Leaving a zone, like passing a camera or an enforcement place, sounds two long falling notes.\n\n• Near a camera or inside a zone, a speeding tone sounds when you are more than 5 km/h over the limit. Set how long under “Speeding tone” below.\n\nIf Maps cannot show them this way, spare tones are used instead: two rising notes about 20 seconds before, or a faster alternating sound when clearly over the limit. “Ahead” and “Too fast” play them; the alternating one is also the speeding tone.\n\nThe data is open data on speed enforcement sites by Taiwan\'s National Police Agency, refreshed weekly. It may be outdated or incomplete. For reference only.</string>
 
     <string name="cruise_title">Cruise</string>
-    <string name="cruise_more">For driving without a destination. Which points are shown and announced depends on Alerts above.\n\nWithout a route, only your position and direction are used. Where an elevated road runs above a street, you may be alerted to a point on the other level.\n\nFor average-speed zones only the start is announced; your average is not calculated.</string>
+    <string name="cruise_more">For driving without a destination. Which points are shown and announced depends on Alerts above.\n\nWithout a route, only your position and direction are used. Where an elevated road runs above a street, you may be alerted to a point on the other level.\n\nFor some average-speed zones the data is incomplete: only the start is announced, and your average is not calculated.</string>
     <string name="cruise_phone_title">Phone</string>
     <string name="cruise_phone_note">Show nearby points as soon as Google Maps opens</string>
     <string name="cruise_car_title">Android Auto</string>
     <string name="cruise_car_note">Alert without a destination on the car screen</string>
+    <string name="road_title">Reports while driving</string>
+    <string name="road_toggle">Report in Google Maps</string>
+    <string name="road_note">Adds “Speed camera” and more to the menu</string>
+    <string name="road_more">When you press the report button in Google Maps during navigation, the menu also has “Speed camera”, “Red light camera” and “Speed + red light”, for points that are missing from the map. This works on the phone and on the car screen.\n\nThese reports go to Pamogug for review, not to Google. Crashes, slowdowns and the other options stay Google\'s own.\n\nYour position when you press, the direction of travel, the type, the date and the app version are sent. Without a network they are kept on the phone and sent later.</string>
     <string name="speeding_title">Speeding tone</string>
     <string name="speeding_off">Off</string>
     <string name="speeding_3">For 3 seconds</string>

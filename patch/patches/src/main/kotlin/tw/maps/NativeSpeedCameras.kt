@@ -205,6 +205,7 @@ val nativeSpeedCamerasPatch = bytecodePatch(
         appearance()
         zoneRouteColour()
         phoneMap()
+        roadReports()
     }
 }
 

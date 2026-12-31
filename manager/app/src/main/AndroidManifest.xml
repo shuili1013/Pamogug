@@ -85,7 +85,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Read by the patched Maps; holds nothing private and refuses every write. -->
+        <!-- Read by the patched Maps; holds nothing private and refuses every write but the answers of that Maps. -->
         <provider
             android:name=".settings.SettingsProvider"
             android:authorities="tw.pamogug.app.settings"
@@ -93,6 +93,11 @@
 
         <service
             android:name=".points.PointUpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
+            android:name=".taps.TapJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 

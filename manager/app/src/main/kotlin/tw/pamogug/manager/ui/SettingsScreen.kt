@@ -55,7 +55,7 @@ import tw.pamogug.manager.settings.SettingsStore
 import tw.pamogug.manager.settings.Theme
 
 @Composable
-fun SettingsScreen(store: SettingsStore, look: AppearanceStore, points: PointStore, open: (Screen) -> Unit) {
+fun SettingsScreen(store: SettingsStore, look: AppearanceStore, points: PointStore, reports: Boolean, open: (Screen) -> Unit) {
     val settings by store.settings.collectAsStateWithLifecycle()
     val appearance by look.appearance.collectAsStateWithLifecycle()
     val held by points.state.collectAsStateWithLifecycle()
@@ -99,6 +99,12 @@ fun SettingsScreen(store: SettingsStore, look: AppearanceStore, points: PointSto
         Divided(R.string.cruise_title) { Info(cruise, stringResource(R.string.cruise_more)) }
         Toggle(R.drawable.ic_map, R.string.cruise_phone_title, R.string.cruise_phone_note, settings.cruisePhone) { store.set(settings.copy(cruisePhone = it)) }
         Toggle(R.drawable.ic_car, R.string.cruise_car_title, R.string.cruise_car_note, settings.cruiseCar) { store.set(settings.copy(cruiseCar = it)) }
+
+        if (reports) {
+            val road = stringResource(R.string.road_title)
+            Divided(R.string.road_title) { Info(road, stringResource(R.string.road_more)) }
+            Toggle(R.drawable.ic_add, R.string.road_toggle, R.string.road_note, settings.roadReports) { store.set(settings.copy(roadReports = it)) }
+        }
 
         Divided(R.string.look_title)
         Link(R.drawable.ic_theme, stringResource(R.string.theme_title), stringResource(appearance.theme.label)) { theming = true }

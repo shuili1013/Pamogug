@@ -57,6 +57,8 @@ object SettingsContract {
     const val KEY_CRUISE_CAR = "cruise_car"
     /** The points on the phone's map without navigation: "true" or "false"; missing means false. */
     const val KEY_CRUISE_PHONE = "cruise_phone"
+    /** Tiles for missing points in Maps' own report menu: "true" or "false"; missing means false. */
+    const val KEY_ROAD_REPORTS = "road_reports"
 }
 
 /**
@@ -91,6 +93,25 @@ object PointsContract {
     const val HAVE = "have"
     /** The same for the points users reported. An older Maps does not send it. */
     const val HAVE_COMMUNITY = "have_community"
+}
+
+/**
+ * What was pressed in the patched Maps about a point, handed to the manager by inserting it at [URI]: the one thing that may
+ * be written there, only by [Packages.PATCHED_MAPS] and only while [SettingsContract.KEY_ROAD_REPORTS] is on. Whatever is
+ * not as described here is passed over.
+ */
+object TapsContract {
+    const val URI = "${SettingsContract.URI}/taps"
+    /** "still", "gone" or "new". */
+    const val ANSWER = "answer"
+    /** The id of the point, with the first two. */
+    const val POINT = "point"
+    /** Degrees, and the way driven from 0 to 359, with "new". */
+    const val LAT = "lat"
+    const val LNG = "lng"
+    const val HEADING = "heading"
+    /** "speed", "red" or "both", with "new". */
+    const val KIND = "kind"
 }
 
 object Packages {

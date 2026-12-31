@@ -9,14 +9,17 @@ import android.os.ParcelFileDescriptor
 import tw.pamogug.core.Packages
 import tw.pamogug.core.PointsContract
 import tw.pamogug.core.SettingsContract
+import tw.pamogug.core.TapsContract
 import tw.pamogug.manager.graph
 import tw.pamogug.manager.points.PointFile
 import tw.pamogug.manager.points.PointUpdateJob
+import tw.pamogug.manager.taps.Tap
+import tw.pamogug.manager.taps.TapJob
 import androidx.core.net.toUri
 import java.io.FileNotFoundException
 import java.io.IOException
 
-/** Read-only and exported: [SettingsContract] describes what the patched Maps gets from it. */
+/** Exported, and read-only but for what is pressed in the patched Maps: [SettingsContract] and [TapsContract] describe what it gets and gives. */
 class SettingsProvider : ContentProvider() {
     override fun onCreate() = true
 
@@ -76,7 +79,20 @@ class SettingsProvider : ContentProvider() {
 
     override fun getType(uri: Uri): String = "vnd.android.cursor.dir/vnd.${SettingsContract.AUTHORITY}"
 
-    override fun insert(uri: Uri, values: ContentValues?): Uri = readOnly()
+    /** Null if it is not kept, which Maps need not know the reason of. */
+    override fun insert(uri: Uri, values: ContentValues?): Uri? {
+        if (uri.path != TapsContract.URI.toUri().path || callingPackage != Packages.PATCHED_MAPS) readOnly()
+        val graph = context!!.graph
+        if (values == null || !graph.settings.settings.value.roadReports) return null
+        val tap = Tap.of(
+            values.getAsString(TapsContract.ANSWER), values.getAsString(TapsContract.POINT), values.getAsDouble(TapsContract.LAT),
+            values.getAsDouble(TapsContract.LNG), values.getAsInteger(TapsContract.HEADING), values.getAsString(TapsContract.KIND),
+        )
+        if (tap == null || !graph.taps.put(tap)) return null
+        TapJob.schedule(context!!)
+        return uri
+    }
+
     override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<String>?): Int = readOnly()
     override fun delete(uri: Uri, selection: String?, args: Array<String>?): Int = readOnly()
 

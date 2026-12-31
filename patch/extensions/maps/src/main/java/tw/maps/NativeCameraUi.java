@@ -112,6 +112,7 @@ public final class NativeCameraUi {
                 }
                 return;
             }
+            RoadReports.driving(optional(NativeCameraEvents.get(guidance, "a"), "h"));
             SpeedCameraAlerts.cruising(false);
             boolean cameras = ManagerSettings.speedCameras(app), enforcement = ManagerSettings.techEnforcement(app);
             RouteZones through = cameras ? NativeCameraEvents.zones(NativeCameraEvents.get(progress, "b")) : null;
@@ -154,6 +155,7 @@ public final class NativeCameraUi {
 
     /** Without a destination, being [at] (ajua). Whether there is to be anything then. */
     private static boolean cruise(Object at, Context app) throws ReflectiveOperationException {
+        if (at != null) RoadReports.driving(optional(at, "h"));
         if (at == null || !ManagerSettings.cruiseInCar(app) || !CarConnection.projecting(app, SystemClock.elapsedRealtime())) return false;
         boolean speedCameras = ManagerSettings.speedCameras(app), enforcement = ManagerSettings.techEnforcement(app);
         if (!speedCameras && !enforcement) return false;
@@ -269,7 +271,7 @@ public final class NativeCameraUi {
         return optional(location, "j");
     }
 
-    private static double optional(Object location, String field) throws ReflectiveOperationException {
+    static double optional(Object location, String field) throws ReflectiveOperationException {
         Object value = location == null ? null : NativeCameraEvents.get(location, field);
         if (value == null || !(boolean) NativeCameraEvents.call(value, "isPresent")) return Double.NaN;
         return (double) NativeCameraEvents.call(value, "getAsDouble");

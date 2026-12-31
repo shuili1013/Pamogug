@@ -33,6 +33,7 @@ public final class ManagerSettings {
     public static final String SPEEDING_SOUND = "speeding_sound";
     public static final String CRUISE_CAR = "cruise_car";
     public static final String CRUISE_PHONE = "cruise_phone";
+    public static final String ROAD_REPORTS = "road_reports";
     private static final long FIRST_READ_MS = 400;
 
     static volatile Map<String, String> values;
@@ -61,6 +62,11 @@ public final class ManagerSettings {
     /** Whether the phone's map shows the points when there is no navigation. */
     public static boolean cruiseOnPhone(Context context) {
         return "true".equals(get(context, CRUISE_PHONE));
+    }
+
+    /** Whether points can be reported while driving. */
+    public static boolean roadReports(Context context) {
+        return "true".equals(get(context, ROAD_REPORTS));
     }
 
     /** For how many ms the tone for going too fast sounds, see {@link Speeding}. */

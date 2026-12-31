@@ -28,7 +28,7 @@ sealed interface Answer {
 }
 
 /**
- * Sends reports to the server in server/, when the user presses the button and not before. Nothing is kept on the phone.
+ * Sends reports to the server in server/, when the user presses the button and not before. None of these is kept on the phone.
  * [address] is empty until there is a server: then nothing in the app offers to report.
  */
 class ReportDesk(
@@ -69,6 +69,9 @@ class ReportDesk(
         body.write("--$border--\r\n".encodeToByteArray())
         return ask("POST", "v1/reports", body.toByteArray(), "multipart/form-data; boundary=$border")
     }
+
+    /** What was pressed in Maps, see [tw.pamogug.manager.taps.TapBox]. Blocks. */
+    fun taps(json: String) = ask("POST", "v1/taps", json.encodeToByteArray(), "application/json")
 
     fun takeBack(id: String) = ask("DELETE", "v1/reports/$id", null)
 
