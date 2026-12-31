@@ -18,7 +18,7 @@ import org.json.JSONObject;
 
 /**
  * The roads a motorcycle over 250 cc may not take, and where to pass to keep off them: freeways, and sections of six
- * expressways. Made by tools/large_motorcycles, which says where it is from.
+ * expressways and of the viaduct over Dazhong Road in Kaohsiung. Made by tools/large_motorcycles, which says where it is from.
  */
 final class LargeRoads {
     private static final String TAG = "PamogugRoute", FILE = "tw_large_motorcycle/roads.json";
@@ -26,8 +26,8 @@ final class LargeRoads {
     /** How far the line of Maps may be from that of OpenStreetMap, how alike the direction (cosine), and how often it is looked. */
     private static final double BESIDE = 12, ALIKE = 0.94, EVERY = 60;
     /**
-     * What is less is a road beside or below, or a ramp. A freeway counts without its name from the longer distance on;
-     * an expressway on a viaduct never does, as the street below has the same line.
+     * What is less is a road beside or below, or a ramp; of a short section it is half. A freeway counts without its name
+     * from the longer distance on; an expressway on a viaduct never does, as the street below has the same line.
      */
     private static final double FREEWAY = 300, FREEWAY_UNNAMED = 1500, SECTION = 700;
     private static final Pattern FREEWAY_NAME = Pattern.compile("國道|国道|高速公路|Freeway|Fwy|National H");
@@ -39,13 +39,36 @@ final class LargeRoads {
         final double[][] line;
         /** Any one of these leads round it, the best first. */
         final double[][] past;
+        /** The freeway into which it leads and out of which it comes, so that who keeps off it is off that as well, or "". */
+        final String joins;
         private final Pattern name;
+        private final double least;
 
-        Stretch(String id, String road, boolean whole, double[][] line, double[][] past) {
-            this.id = id; this.road = road; this.whole = whole; this.line = line; this.past = past;
+        Stretch(String id, String road, boolean whole, double[][] line, double[][] past) { this(id, road, whole, line, past, "", Collections.emptyList()); }
+
+        /** [names] is what it is called if it has no number. */
+        Stretch(String id, String road, boolean whole, double[][] line, double[][] past, String joins, List<String> names) {
+            this.id = id; this.road = road; this.whole = whole; this.line = line; this.past = past; this.joins = joins;
+            double length = 0;
+            for (int i = 1; i < line.length; i++) length += metres(line[i - 1], line[i]);
+            least = Math.min(SECTION, length / 2);
+            if (!names.isEmpty()) {
+                StringBuilder any = new StringBuilder();
+                for (String n : names) any.append(any.length() == 0 ? "" : "|").append(Pattern.quote(n));
+                name = Pattern.compile(any.toString());
+                return;
+            }
             String number = road.replaceAll("\\D", "");
             name = whole ? FREEWAY_NAME : Pattern.compile("[台臺]" + number + "(?!\\d)|(Highway|Hwy|Route|Expressway|Expy)\\.? ?" + number + "(?!\\d)|快速(道路|公路)" + number + "(?!\\d)");
         }
+    }
+
+    /** A part of a way, from one of its points to where the next begins, and what the road is called there: nothing for most ramps. */
+    static final class Step {
+        final int from;
+        final String road;
+
+        Step(int from, String road) { this.from = from; this.road = road; }
     }
 
     /** Places on an expressway that is open, in the order they are driven, to the north or to the south. */
@@ -108,7 +131,8 @@ final class LargeRoads {
         JSONArray list = all.getJSONArray("barred");
         for (int i = 0; i < list.length(); i++) {
             JSONObject s = list.getJSONObject(i);
-            barred.add(new Stretch(s.getString("id"), s.getString("road"), s.getBoolean("whole"), line(s.getString("line")), line(s.optString("past"))));
+            barred.add(new Stretch(s.getString("id"), s.getString("road"), s.getBoolean("whole"), line(s.getString("line")), line(s.optString("past")),
+                    s.optString("joins"), names(s.optJSONArray("names"))));
         }
         List<Along> along = new ArrayList<>();
         list = all.getJSONArray("along");
@@ -117,6 +141,12 @@ final class LargeRoads {
             along.add(new Along(s.getString("road"), s.getString("way").equals("N"), line(s.getString("line"))));
         }
         return new LargeRoads(barred, along);
+    }
+
+    private static List<String> names(JSONArray of) throws JSONException {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; of != null && i < of.length(); i++) out.add(of.getString(i));
+        return out;
     }
 
     /** An encoded polyline of 1e-5 degrees. */
@@ -136,23 +166,32 @@ final class LargeRoads {
 
     /**
      * What a way takes of them: which, by the first stretch of each road or section, in the order they come, with the
-     * metres on it. [text] is all that is written in its directions.
+     * metres on it. Which road it is on is told by its [steps]: streets run right below freeways and viaducts, and the
+     * directions there name both, one of them being where a sign points to. Without steps [text], all that is written in
+     * its directions, has to do.
      */
-    Map<Stretch, Double> on(double[][] way, String text) {
+    Map<Stretch, Double> on(double[][] way, List<Step> steps, String text) {
         Map<String, Stretch> first = new LinkedHashMap<>();
         Map<String, Double> metres = new HashMap<>();
-        for (int i = 1; i < way.length; i++) {
+        double unnamed = 0;
+        for (int i = 1, step = 0; i < way.length; i++) {
             double[] a = way[i - 1], b = way[i];
+            while (steps != null && step + 1 < steps.size() && steps.get(step + 1).from <= i - 1) step++;
+            String road = steps == null ? null : steps.get(step).road;
             double far = metres(a, b);
             if (far < 1) continue;
-            int steps = (int) (far / EVERY) + 1;
-            for (int k = 0; k < steps; k++) {
-                double t = (k + 0.5) / steps;
+            int parts = (int) (far / EVERY) + 1;
+            for (int k = 0; k < parts; k++) {
+                double t = (k + 0.5) / parts;
                 Stretch s = at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, heading(a, b));
                 if (s == null) continue;
+                if (road != null && !s.name.matcher(road).find()) {
+                    if (!s.whole || !road.isEmpty()) continue;
+                    unnamed += far / parts;
+                }
                 String key = s.whole ? s.road : s.id;
                 first.putIfAbsent(key, s);
-                metres.merge(key, far / steps, Double::sum);
+                metres.merge(key, far / parts, Double::sum);
             }
         }
         double freeways = 0;
@@ -160,8 +199,8 @@ final class LargeRoads {
         Map<Stretch, Double> out = new LinkedHashMap<>();
         for (Map.Entry<String, Stretch> e : first.entrySet()) {
             Stretch s = e.getValue();
-            boolean named = s.name.matcher(text).find();
-            if (s.whole ? freeways >= FREEWAY_UNNAMED || named && freeways >= FREEWAY : named && metres.get(e.getKey()) >= SECTION) out.put(s, metres.get(e.getKey()));
+            boolean named = steps != null || s.name.matcher(text).find();
+            if (s.whole ? freeways >= FREEWAY_UNNAMED || named && freeways - unnamed >= FREEWAY : named && metres.get(e.getKey()) >= s.least) out.put(s, metres.get(e.getKey()));
         }
         return out;
     }

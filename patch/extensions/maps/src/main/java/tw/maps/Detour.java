@@ -64,10 +64,12 @@ final class Detour {
     private static final int PLACES = 3;
     /** Another way has to be this much quicker to be worth not taking the plain one. */
     private static final double WORTH = 0.95;
+    /** So much of a freeway that joins a section is gone round together with it. */
+    private static final double JOINING = 2500;
     /** For less it is not worth going to the coast. */
     private static final double FAR = 60_000;
 
-    private final LargeRoads roads;
+    final LargeRoads roads;
     /** More than one leg: a place would have to be told which it belongs to. */
     private final boolean single;
     private int asked;
@@ -127,11 +129,18 @@ final class Detour {
     private Question past(boolean avoid, Trip trip, int place) {
         if (!single || trip.barred.isEmpty()) return null;
         List<double[]> through = new ArrayList<>();
-        for (LargeRoads.Stretch s : trip.barred.keySet()) {
+        for (Map.Entry<LargeRoads.Stretch, Double> e : trip.barred.entrySet()) {
+            LargeRoads.Stretch s = e.getKey();
+            if (s.whole && e.getValue() <= JOINING && joined(s, trip)) continue;
             if (s.whole || s.past.length == 0) return null;
             through.add(s.past[Math.min(place, s.past.length - 1)]);
         }
         return new Question(avoid, through, place, false);
+    }
+
+    private static boolean joined(LargeRoads.Stretch freeway, Trip trip) {
+        for (LargeRoads.Stretch s : trip.barred.keySet()) if (s.joins.equals(freeway.road)) return true;
+        return false;
     }
 
     private Question coast() {
