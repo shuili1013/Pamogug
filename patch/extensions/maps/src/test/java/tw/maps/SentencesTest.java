@@ -33,7 +33,7 @@ public class SentencesTest {
         says("前方 150 公尺有科技執法，闖紅燈", "Traffic enforcement in 150 meters, red light", place(50, 0, "red"), 149, 62);
         says("前方 150 公尺有科技執法", "Traffic enforcement in 150 meters", place(0, 0, "red", "lane", "turn"), 149, 62);
         says("前方 150 公尺有科技執法", "Traffic enforcement in 150 meters", place(0, 0, "something new"), 149, 62);
-        says("前方科技執法測速 150 公尺，速限 50，目前時速 62", "Traffic enforcement in 150 meters, limit 50. Your speed is 62", place(50, 0, "red", "speed"), 149, 62);
+        says("前方 150 公尺有科技執法測速，速限 50，目前時速 62", "Traffic enforcement in 150 meters, limit 50. Your speed is 62", place(50, 0, "red", "speed"), 149, 62);
     }
 
     @Test public void distancesAreRoundedAsEverywhere() {
@@ -51,7 +51,7 @@ public class SentencesTest {
         assertEquals("進入區間測速", Sentences.entered(0, true));
         assertEquals("Average speed check, limit 70", Sentences.entered(70, false));
         assertEquals("平均時速 75，超過速限 5", Sentences.average(75, 70, true));
-        assertEquals("Average speed 75, limit 70", Sentences.average(75, 70, false));
+        assertEquals("Average speed 75, 5 over the limit", Sentences.average(75, 70, false));
         assertEquals("區間測速終點，平均時速 68", Sentences.left(68, true));
         assertEquals("區間測速終點", Sentences.left(Sentences.UNKNOWN, true));
         assertEquals("End of average speed check, average 68", Sentences.left(68, false));

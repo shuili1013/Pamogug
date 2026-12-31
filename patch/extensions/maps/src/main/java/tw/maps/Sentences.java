@@ -16,7 +16,7 @@ final class Sentences {
             case SPEED: what = chinese ? "前方 " + away + "有測速照相" : "Speed camera in " + away; break;
             default:
                 String caught = limited ? "" : place.caught(chinese);
-                if (chinese) what = limited ? "前方科技執法測速 " + away : "前方 " + away + "有科技執法" + (caught.isEmpty() ? "" : "，" + caught);
+                if (chinese) what = "前方 " + away + "有科技執法" + (limited ? "測速" : caught.isEmpty() ? "" : "，" + caught);
                 else what = "Traffic enforcement in " + away + (caught.isEmpty() ? "" : ", " + caught);
         }
         String limit = !limited ? "" : (chinese ? "，速限 " : ", limit ") + place.limit;
@@ -41,7 +41,7 @@ final class Sentences {
     }
 
     static String average(int average, int limit, boolean chinese) {
-        return chinese ? "平均時速 " + average + "，超過速限 " + (average - limit) : "Average speed " + average + ", limit " + limit;
+        return chinese ? "平均時速 " + average + "，超過速限 " + (average - limit) : "Average speed " + average + ", " + (average - limit) + " over the limit";
     }
 
     static String left(int average, boolean chinese) {
