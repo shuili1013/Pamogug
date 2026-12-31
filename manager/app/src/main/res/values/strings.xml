@@ -181,7 +181,21 @@
     <string name="vehicle_more">只影響機車導航，不影響汽車導航。\n\n改完不必重新修補，下一次搜尋路線時生效。正在導航的話，請結束後重新開始。\n\n需要用本 App 修補的地圖。移除本 App 後，地圖下次啟動會恢復為普通重型機車；兩種提示則維持移除前的開關，繼續使用地圖自己保存的資料。</string>
 
     <string name="large_title">要改為大型重型機車嗎？</string>
-    <string name="large_text">這是實驗功能，路線可能有錯。\n\n• 機車路線會改用「避開高速公路」的汽車路線計算，所以時間、路況與語音都是汽車的。\n\n• 它不知道哪些路段禁止大型重型機車。機車禁止行駛國道，只有少數公告路段例外；部分快速公路路段也禁止大型重型機車。即使路線導向這些路段，也不要駛入。\n\n• 一律以現場標誌、標線與號誌為準。\n\n• 離線路線仍是普通重型機車的路線。\n\n• 下一次搜尋路線時生效。正在導航的話，請結束後重新開始。\n\n• 只影響機車導航，不影響汽車導航。</string>
+    <string name="large_text">這是實驗功能，路線可能有錯。\n\n• 機車路線會改用汽車路線計算，所以時間、路況與語音都是汽車的。\n\n• 會避開國道，以及台65、台74、台76、台78、台82、台88 公告禁行的路段。繞路時會發通知，告訴你差多少時間和距離。\n\n• 它不知道所有禁行路段，例如市區道路與臨時管制。即使路線導向這些路段，也不要駛入。\n\n• 一律以現場標誌、標線與號誌為準。\n\n• 離線路線仍是普通重型機車的路線。\n\n• 下一次搜尋路線時生效。正在導航的話，請結束後重新開始。\n\n• 只影響機車導航，不影響汽車導航。</string>
+    <string name="detour_channel">大型重機繞路</string>
+    <string name="detour_title">偵測到非大型重機路線</string>
+    <string name="detour_through">原路線經過大型重機禁行路段（%1$s），已設置途經點繞過。</string>
+    <string name="detour_other">原路線經過大型重機禁行路段（%1$s），已改走其他路線。</string>
+    <string name="detour_cost">%1$s，%2$s。</string>
+    <string name="detour_longer">多 %1$d 分鐘</string>
+    <string name="detour_quicker">少 %1$d 分鐘</string>
+    <string name="detour_same_time">時間差不多</string>
+    <string name="detour_further">多 %1$s 公里</string>
+    <string name="detour_shorter">少 %1$s 公里</string>
+    <string name="detour_same_way">距離差不多</string>
+    <string name="detour_and">、</string>
+    <string name="detour_none_title">找不到大型重機能走的路線</string>
+    <string name="detour_none">目前的路線經過大型重機禁行路段（%1$s）。請不要駛入，依現場標誌改道。</string>
     <string name="large_confirm">我了解，改為大型重機</string>
 
     <string name="alerts_title">提示</string>
@@ -329,7 +343,7 @@
     <string name="about_credit_dutch">JohninNL 與貢獻者，地圖修補的基礎，GPLv3</string>
     <string name="about_credit_king">fcaronte，安裝方法，GPLv3</string>
     <string name="about_data_title">資料來源</string>
-    <string name="about_data">內政部警政署、國道公路警察局、各縣市警察局與縣市政府的資料，經過整理與修改。開放資料依「政府資料開放授權條款第 1 版」使用；警察局網站上的公告依各網站的規定使用。完整來源列在第三方聲明。標示「網友回報」的執法點與更正不是政府資料。提供機關並未為本 App 背書。</string>
+    <string name="about_data">內政部警政署、國道公路警察局、各縣市警察局與縣市政府的資料，經過整理與修改。開放資料依「政府資料開放授權條款第 1 版」使用；警察局網站上的公告依各網站的規定使用。完整來源列在第三方聲明。標示「網友回報」的執法點與更正不是政府資料。提供機關並未為本 App 背書。\n\n大型重機禁行路段依公路局與高公局的公告，道路線形來自 © OpenStreetMap 貢獻者（ODbL）。</string>
     <string name="about_notice_title">第三方聲明</string>
     <string name="about_credit_microg">登入 Google 帳號</string>
     <string name="about_notice_note">使用的程式與資料來源</string>

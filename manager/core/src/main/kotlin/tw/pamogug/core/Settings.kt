@@ -114,8 +114,8 @@ object PointsContract {
 }
 
 /**
- * What was pressed in the patched Maps about a point, handed to the manager by inserting it at [URI]: the one thing that may
- * be written there, only by [Packages.PATCHED_MAPS] and only while [SettingsContract.KEY_ROAD_REPORTS] is on. Whatever is
+ * What was pressed in the patched Maps about a point, handed to the manager by inserting it at [URI]: one of the two
+ * things that may be written there, with [DetoursContract], only by [Packages.PATCHED_MAPS] and only while [SettingsContract.KEY_ROAD_REPORTS] is on. Whatever is
  * not as described here is passed over.
  */
 object TapsContract {
@@ -130,6 +130,21 @@ object TapsContract {
     const val HEADING = "heading"
     /** "speed", "red" or "both", with "new". */
     const val KIND = "kind"
+}
+
+/**
+ * What the patched Maps did about a route over roads a large motorcycle may not take, inserted at [URI] under the rules of
+ * [TapsContract], but while [SettingsContract] says large motorcycle. The manager tells the rider.
+ */
+object DetoursContract {
+    const val URI = "${SettingsContract.URI}/detours"
+    /** The roads, as in "台74、國道1". */
+    const val ROADS = "roads"
+    /** "through" places it was made to pass, "other" for another way Google had, "none" if there is none that is allowed. */
+    const val HOW = "how"
+    /** Whole numbers: how much longer it takes and is than the way it was kept off, or less than zero. */
+    const val SECONDS = "seconds"
+    const val METRES = "metres"
 }
 
 object Packages {

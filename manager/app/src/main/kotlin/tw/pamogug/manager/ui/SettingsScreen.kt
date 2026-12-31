@@ -1,5 +1,10 @@
 package tw.pamogug.manager.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -41,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -134,8 +140,14 @@ fun SettingsScreen(store: SettingsStore, look: AppearanceStore, points: PointSto
         Link(R.drawable.ic_key, stringResource(R.string.keys_title), stringResource(R.string.keys_entry_note)) { open(Screen.KEYS) }
         Link(R.drawable.ic_info, stringResource(R.string.about_title), stringResource(R.string.about_entry_note)) { open(Screen.ABOUT) }
     }
+    val context = LocalContext.current
+    // It is told when a route has been changed. The setting holds whatever the answer is.
+    val notify = rememberLauncherForActivityResult(RequestPermission()) {}
     if (confirming) Confirm(R.string.large_title, R.string.large_text, R.string.large_confirm, { confirming = false }) {
         store.set(settings.copy(vehicle = VehicleClass.LARGE))
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notify.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
     if (theming) Pick(R.string.theme_title, Theme.entries, appearance.theme, { it.label }, { theming = false }) { look.set(appearance.copy(theme = it)) }
     if (timing) Pick(R.string.speeding_title, SpeedingSound.entries, settings.speedingSound, { it.label }, { timing = false }) {

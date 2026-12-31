@@ -178,7 +178,21 @@
     <string name="vehicle_more">Affects motorcycle navigation only, never car navigation.\n\nNo new patching is needed. It applies to the next route search; end a running navigation and start it again.\n\nOnly works with a Maps patched by this app. After this app is removed, Maps goes back to the ordinary motorcycle at its next start. Both alerts stay as they were, with the data Maps has kept.</string>
 
     <string name="large_title">Switch to large heavy motorcycle?</string>
-    <string name="large_text">This is experimental and routes may be wrong.\n\n• Motorcycle routes are calculated as car routes that avoid highways, so times, traffic and voice are those of a car.\n\n• It does not know which roads are closed to large motorcycles. Motorcycles are prohibited on freeways, apart from a few announced sections, and some expressway sections are closed to large motorcycles. Do not enter one even if the route says so.\n\n• Always follow the signs, markings and signals on the road.\n\n• Offline routes stay those of an ordinary motorcycle.\n\n• It applies to the next route search. End a running navigation and start it again.\n\n• Affects motorcycle navigation only, not car navigation.</string>
+    <string name="large_text">This is experimental and routes may be wrong.\n\n• Motorcycle routes are calculated as car routes, so times, traffic and voice are those of a car.\n\n• Freeways and the announced closed sections of expressways 65, 74, 76, 78, 82 and 88 are avoided. A notification tells you when, and what it costs in time and distance.\n\n• It does not know every closed road, such as city streets and temporary closures. Do not enter one even if the route says so.\n\n• Always follow the signs, markings and signals on the road.\n\n• Offline routes stay those of an ordinary motorcycle.\n\n• It applies to the next route search. End a running navigation and start it again.\n\n• Affects motorcycle navigation only, not car navigation.</string>
+    <string name="detour_channel">Large motorcycle detours</string>
+    <string name="detour_title">Route closed to large motorcycles</string>
+    <string name="detour_through">The route used roads closed to large motorcycles (%1$s). Waypoints now lead around them: </string>
+    <string name="detour_other">The route used roads closed to large motorcycles (%1$s). Another route was taken: </string>
+    <string name="detour_cost">%1$s, %2$s.</string>
+    <string name="detour_longer">%1$d min longer</string>
+    <string name="detour_quicker">%1$d min quicker</string>
+    <string name="detour_same_time">about the same time</string>
+    <string name="detour_further">%1$s km further</string>
+    <string name="detour_shorter">%1$s km shorter</string>
+    <string name="detour_same_way">about the same distance</string>
+    <string name="detour_and">, </string>
+    <string name="detour_none_title">No route open to large motorcycles</string>
+    <string name="detour_none">This route uses roads closed to large motorcycles (%1$s). Do not enter them; follow the signs.</string>
     <string name="large_confirm">I understand, switch</string>
 
     <string name="alerts_title">Alerts</string>
@@ -326,7 +340,7 @@
     <string name="about_credit_dutch">JohninNL and contributors, basis of the Maps patches, GPLv3</string>
     <string name="about_credit_king">fcaronte, the way of installing, GPLv3</string>
     <string name="about_data_title">Data sources</string>
-    <string name="about_data">Data of Taiwan\'s National Police Agency, the Highway Police Bureau, and county police departments and governments, compiled and modified. Open data is used under the Open Government Data License, version 1.0, and notices on police websites under the terms of each site. The third-party notices list every source. Points and corrections marked \"Reported by users\" are not government data. The agencies do not endorse this app.</string>
+    <string name="about_data">Data of Taiwan\'s National Police Agency, the Highway Police Bureau, and county police departments and governments, compiled and modified. Open data is used under the Open Government Data License, version 1.0, and notices on police websites under the terms of each site. The third-party notices list every source. Points and corrections marked \"Reported by users\" are not government data. The agencies do not endorse this app.\n\nRoads closed to large motorcycles follow the announcements of the highway and freeway bureaus; the lines of the roads are © OpenStreetMap contributors (ODbL).</string>
     <string name="about_notice_title">Third-party notices</string>
     <string name="about_credit_microg">Signing in to Google</string>
     <string name="about_notice_note">Software and data this app uses</string>

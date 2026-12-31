@@ -6,10 +6,14 @@ import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import tw.pamogug.core.DetoursContract
 import tw.pamogug.core.Packages
 import tw.pamogug.core.PointsContract
 import tw.pamogug.core.SettingsContract
 import tw.pamogug.core.TapsContract
+import tw.pamogug.core.VehicleClass
+import tw.pamogug.manager.detour.Detour
+import tw.pamogug.manager.detour.DetourNotification
 import tw.pamogug.manager.graph
 import tw.pamogug.manager.points.PointFile
 import tw.pamogug.manager.points.PointUpdateJob
@@ -19,7 +23,7 @@ import androidx.core.net.toUri
 import java.io.FileNotFoundException
 import java.io.IOException
 
-/** Exported, and read-only but for what is pressed in the patched Maps: [SettingsContract] and [TapsContract] describe what it gets and gives. */
+/** Exported, and read-only but for what the patched Maps has to tell: [SettingsContract], [TapsContract] and [DetoursContract] describe what it gets and gives. */
 class SettingsProvider : ContentProvider() {
     override fun onCreate() = true
 
@@ -81,7 +85,9 @@ class SettingsProvider : ContentProvider() {
 
     /** Null if it is not kept, which Maps need not know the reason of. */
     override fun insert(uri: Uri, values: ContentValues?): Uri? {
-        if (uri.path != TapsContract.URI.toUri().path || callingPackage != Packages.PATCHED_MAPS) readOnly()
+        if (callingPackage != Packages.PATCHED_MAPS) readOnly()
+        if (uri.path == DetoursContract.URI.toUri().path) return detour(uri, values)
+        if (uri.path != TapsContract.URI.toUri().path) readOnly()
         val graph = context!!.graph
         if (values == null || !graph.settings.settings.value.roadReports) return null
         val tap = Tap.of(
@@ -90,6 +96,16 @@ class SettingsProvider : ContentProvider() {
         )
         if (tap == null || !graph.taps.put(tap)) return null
         TapJob.schedule(context!!)
+        return uri
+    }
+
+    private fun detour(uri: Uri, values: ContentValues?): Uri? {
+        if (values == null || context!!.graph.settings.settings.value.vehicle != VehicleClass.LARGE) return null
+        val detour = Detour.of(
+            values.getAsString(DetoursContract.ROADS), values.getAsString(DetoursContract.HOW),
+            values.getAsInteger(DetoursContract.SECONDS), values.getAsInteger(DetoursContract.METRES),
+        ) ?: return null
+        DetourNotification.show(context!!, detour)
         return uri
     }
 
