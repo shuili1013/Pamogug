@@ -19,6 +19,8 @@ OPEN = {'3甲'}  # The one without a number is the end of freeway 1 at the port 
 # Asked of Google Maps on 2026-12-31: through these it goes back onto the expressway.
 NO_HELP = {('65', '擺接堡路'), ('65', '員安路'), ('65', '大安路'), ('74', '中137'), ('74', '環中東路七段'), ('76', '員南路'), ('88', '中安路')}
 LAST = {'出水巷', '中崙五路'}
+# Places on the coastal expressway for which Google leaves it, 10 to 26 km the longer; asked on 2026-12-31 with each left out in turn.
+OFF = {('N', 23.14036, 120.08920), ('N', 23.18511, 120.09628), ('N', 23.75719, 120.26839), ('N', 23.90203, 120.30298), ('N', 24.31817, 120.56501), ('N', 25.14555, 121.38650), ('N', 25.17954, 121.41941), ('S', 23.21738, 120.10093), ('S', 23.39328, 120.16745), ('S', 23.83692, 120.29113), ('S', 23.99632, 120.37842), ('S', 24.03826, 120.39653), ('S', 24.85943, 120.95001)}
 # How far apart the places along an expressway are: with fewer, "avoid highways" leaves it in between.
 STEP_KM = 5
 
@@ -144,7 +146,7 @@ def along(ways, road, way):
         # One on a bridge a little further on is better.
         near = [q for q, l in P[i:i + 400] if not l and D(p, q) < 2000] if low else []
         out.append(near[0] if near else p)
-    return out
+    return [p for p in out if (way, round(p[0], 5), round(p[1], 5)) not in OFF]
 
 
 if __name__ == '__main__':
