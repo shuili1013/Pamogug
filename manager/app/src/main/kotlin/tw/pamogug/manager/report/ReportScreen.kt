@@ -316,16 +316,16 @@ fun ReportScreen(desk: ReportDesk, done: () -> Unit) {
                     Question(R.string.report_more) {
                         OutlinedTextField(note, { note = it.take(MAX_NOTE) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.report_note)) }, shape = TILE, minLines = 3, maxLines = 6)
                         Photos(desk.photos, { if (!busy) desk.photos.remove(it) }) { if (!busy) pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                        OutlinedTextField(
-                            contact, { contact = it.take(MAX_CONTACT); if (problem == R.string.report_wrong_contact) problem = null }, Modifier.fillMaxWidth(),
-                            label = { Text(stringResource(R.string.report_contact)) }, supportingText = { Text(stringResource(R.string.report_contact_why)) },
-                            isError = problem == R.string.report_wrong_contact, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), shape = TILE,
-                        )
+                        Stack(4.dp) {
+                            OutlinedTextField(
+                                contact, { contact = it.take(MAX_CONTACT); if (problem == R.string.report_wrong_contact) problem = null }, Modifier.fillMaxWidth(),
+                                label = { Text(stringResource(R.string.report_contact)) },
+                                isError = problem == R.string.report_wrong_contact, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), shape = TILE,
+                            )
+                            Note(stringResource(R.string.report_contact_why))
+                        }
                     }
-                    Column {
-                        Note(stringResource(R.string.report_anonymous))
-                        TextButton({ links.openUri(URL(URL(desk.address), "privacy").toString()) }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.report_privacy)) }
-                    }
+                    TextButton({ links.openUri(URL(URL(desk.address), "privacy").toString()) }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.report_privacy)) }
                 } }
             } } }
             // Always within reach, and what is wrong is said where the button was pressed.

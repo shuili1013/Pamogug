@@ -54,7 +54,6 @@
     <string name="report_contact">Email</string>
     <string name="report_contact_why">Only for reviewers to contact you if needed. Never made public.</string>
     <string name="report_wrong_contact">Enter a valid email address.</string>
-    <string name="report_anonymous">You don\'t need to sign in or give your name.</string>
     <string name="report_privacy">Report privacy</string>
     <string name="report_send">Submit report</string>
     <string name="report_sending">Submitting…</string>

@@ -54,7 +54,6 @@
     <string name="report_contact">電子郵件</string>
     <string name="report_contact_why">僅供審核人員在需要時與你聯絡，不會公開。</string>
     <string name="report_wrong_contact">電子郵件格式不正確。</string>
-    <string name="report_anonymous">回報不需要登入或提供姓名。</string>
     <string name="report_privacy">回報隱私說明</string>
     <string name="report_send">送出回報</string>
     <string name="report_sending">送出中…</string>
