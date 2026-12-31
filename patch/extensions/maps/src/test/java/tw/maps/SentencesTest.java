@@ -50,7 +50,7 @@ public class SentencesTest {
         assertEquals("進入區間測速，速限 70", Sentences.entered(70, true));
         assertEquals("進入區間測速", Sentences.entered(0, true));
         assertEquals("Average speed check, limit 70", Sentences.entered(70, false));
-        assertEquals("平均時速 75，超過速限 70", Sentences.average(75, 70, true));
+        assertEquals("平均時速 75，超過速限 5", Sentences.average(75, 70, true));
         assertEquals("Average speed 75, limit 70", Sentences.average(75, 70, false));
         assertEquals("區間測速終點，平均時速 68", Sentences.left(68, true));
         assertEquals("區間測速終點", Sentences.left(Sentences.UNKNOWN, true));

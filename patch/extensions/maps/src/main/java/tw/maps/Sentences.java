@@ -41,7 +41,7 @@ final class Sentences {
     }
 
     static String average(int average, int limit, boolean chinese) {
-        return chinese ? "平均時速 " + average + "，超過速限 " + limit : "Average speed " + average + ", limit " + limit;
+        return chinese ? "平均時速 " + average + "，超過速限 " + (average - limit) : "Average speed " + average + ", limit " + limit;
     }
 
     static String left(int average, boolean chinese) {
