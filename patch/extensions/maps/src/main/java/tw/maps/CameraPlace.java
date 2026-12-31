@@ -35,7 +35,7 @@ final class CameraPlace {
     final boolean speed;
     final int limit;
     /** The limits of the fast and of the slow lane where they differ, or 0. */
-    private final int fast, slow;
+    final int fast, slow;
     /** Of which this is the start, or null: a zone whose length is not known is a place like any other. */
     final RouteZones.Match zone;
     /** Whether this is where [zone] ends: a mark on the map and nothing else, with no camera to warn of. */
@@ -134,6 +134,18 @@ final class CameraPlace {
         if (kinds.contains("red") && named.size() == 1) return "科技執法 闖紅燈照相";
         if (kinds.contains("red") && speed && named.size() == 2) return "科技執法 闖紅燈測速照相";
         return "科技執法 " + named.get(0) + (named.size() > 1 ? "等 " + named.size() + " 項" : "");
+    }
+
+    /** The one thing people are caught for here besides their speed, or "" when it is none or several. */
+    String caught(boolean chinese) {
+        Set<String> kinds = kinds();
+        String only = "";
+        for (String[] name : NAMES) {
+            if (!kinds.contains(name[0]) || name[0].equals("speed")) continue;
+            if (!only.isEmpty()) return "";
+            only = name[chinese ? 1 : 2];
+        }
+        return only;
     }
 
     /** Whose data it is, as its licence asks for. */

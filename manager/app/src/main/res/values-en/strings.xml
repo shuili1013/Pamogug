@@ -202,6 +202,14 @@
     <string name="road_toggle">Report in Google Maps</string>
     <string name="road_note">Adds “Speed camera” and more to the menu</string>
     <string name="road_more">When you press the report button in Google Maps during navigation, the menu also has “Speed camera”, “Red light camera” and “Speed + red light”, for points that are missing from the map. This works on the phone and on the car screen.\n\nThese reports go to Pamogug for review, not to Google. Crashes, slowdowns and the other options stay Google\'s own.\n\nYour position when you press, the direction of travel, the type, the date and the app version are sent. Without a network they are kept on the phone and sent later.</string>
+    <string name="sound_title">Alert sound</string>
+    <string name="sound_note">A tone is used when the voice cannot be</string>
+    <string name="sound_tone">Tone</string>
+    <string name="sound_voice">Voice</string>
+    <string name="sound_both">Both</string>
+    <string name="times_title">Speeding voice</string>
+    <string name="times_note">How often at most while you stay over the limit</string>
+    <string name="times">%1$d×</string>
     <string name="speeding_title">Speeding tone</string>
     <string name="speeding_off">Off</string>
     <string name="speeding_3">For 3 seconds</string>

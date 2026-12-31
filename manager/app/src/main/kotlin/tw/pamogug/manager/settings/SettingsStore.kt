@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import tw.pamogug.core.AlertSound
 import tw.pamogug.core.SettingsContract
 import tw.pamogug.core.SpeedingSound
 import tw.pamogug.core.VehicleClass
@@ -18,6 +19,8 @@ data class ManagerSettings(
     val cruiseCar: Boolean = false,
     val cruisePhone: Boolean = false,
     val roadReports: Boolean = false,
+    val alertSound: AlertSound = AlertSound.TONE,
+    val speedingTimes: Int = SettingsContract.SPEEDING_TIMES_DEFAULT,
 ) {
     /** The rows the patched Maps reads, see [SettingsContract]. */
     fun rows(): List<Pair<String, String>> = listOf(
@@ -28,6 +31,8 @@ data class ManagerSettings(
         SettingsContract.KEY_CRUISE_CAR to cruiseCar.toString(),
         SettingsContract.KEY_CRUISE_PHONE to cruisePhone.toString(),
         SettingsContract.KEY_ROAD_REPORTS to roadReports.toString(),
+        SettingsContract.KEY_ALERT_SOUND to alertSound.wire,
+        SettingsContract.KEY_SPEEDING_TIMES to speedingTimes.toString(),
     )
 }
 
@@ -42,6 +47,8 @@ class SettingsStore(private val context: Context) {
             saved.getBoolean(SettingsContract.KEY_CRUISE_CAR, false),
             saved.getBoolean(SettingsContract.KEY_CRUISE_PHONE, false),
             saved.getBoolean(SettingsContract.KEY_ROAD_REPORTS, false),
+            AlertSound.of(saved.getString(SettingsContract.KEY_ALERT_SOUND, null)),
+            saved.getInt(SettingsContract.KEY_SPEEDING_TIMES, SettingsContract.SPEEDING_TIMES_DEFAULT).coerceIn(0, SettingsContract.SPEEDING_TIMES_MOST),
         ),
     )
     val settings: StateFlow<ManagerSettings> = current.asStateFlow()
@@ -57,6 +64,8 @@ class SettingsStore(private val context: Context) {
             putBoolean(SettingsContract.KEY_CRUISE_CAR, new.cruiseCar)
             putBoolean(SettingsContract.KEY_CRUISE_PHONE, new.cruisePhone)
             putBoolean(SettingsContract.KEY_ROAD_REPORTS, new.roadReports)
+            putString(SettingsContract.KEY_ALERT_SOUND, new.alertSound.wire)
+            putInt(SettingsContract.KEY_SPEEDING_TIMES, new.speedingTimes)
         }
         current.value = new
         context.contentResolver.notifyChange(SettingsContract.URI.toUri(), null)

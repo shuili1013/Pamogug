@@ -1,0 +1,61 @@
+package tw.maps;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+
+import org.junit.Test;
+
+import java.util.Arrays;
+import java.util.Collections;
+
+public class SentencesTest {
+    private static CameraPlace place(int limit, int slow, String... kinds) {
+        return new CameraPlace(0, Collections.singletonList(new SpeedCameraData.Camera("a", false, true, false, false, 0, 0, -1, 0, limit, slow,
+                "", null, Arrays.asList(kinds))));
+    }
+
+    private static void says(String chinese, String english, CameraPlace place, int metres, int speed) {
+        assertEquals(chinese, Sentences.ahead(place, metres, speed, true));
+        assertEquals(english, Sentences.ahead(place, metres, speed, false));
+    }
+
+    @Test public void aCamera() {
+        says("300 公尺後測速 50 公里，目前時速 62 公里", "Speed camera in 300 meters, limit 50. Your speed is 62", place(50, 0, "speed"), 304, 62);
+        says("300 公尺後測速 50 公里", "Speed camera in 300 meters, limit 50", place(50, 0, "speed"), 304, Sentences.UNKNOWN);
+        says("300 公尺後有測速照相，目前時速 62 公里", "Speed camera in 300 meters. Your speed is 62", place(0, 0, "speed"), 304, 62);
+        says("300 公尺後有測速照相", "Speed camera in 300 meters", place(0, 0, "speed"), 304, Sentences.UNKNOWN);
+        says("300 公尺後測速 60 公里，慢車道 50 公里，目前時速 62 公里", "Speed camera in 300 meters, limit 60, slow lane 50. Your speed is 62", place(60, 50, "speed"), 304, 62);
+        says("500 公尺後區間測速 70 公里，目前時速 82 公里", "Average speed check in 500 meters, limit 70. Your speed is 82", place(70, 0, "average"), 510, 82);
+        says("500 公尺後進入區間測速", "Average speed check in 500 meters", place(0, 0, "average"), 510, Sentences.UNKNOWN);
+    }
+
+    @Test public void enforcement() {
+        says("150 公尺後有科技執法，取締闖紅燈", "Traffic enforcement in 150 meters, red light", place(50, 0, "red"), 149, 62);
+        says("150 公尺後有科技執法", "Traffic enforcement in 150 meters", place(0, 0, "red", "lane", "turn"), 149, 62);
+        says("150 公尺後有科技執法", "Traffic enforcement in 150 meters", place(0, 0, "something new"), 149, 62);
+        says("150 公尺後科技執法，測速 50，目前時速 62", "Traffic enforcement in 150 meters, limit 50. Your speed is 62", place(50, 0, "red", "speed"), 149, 62);
+    }
+
+    @Test public void distancesAreRoundedAsEverywhere() {
+        CameraPlace camera = place(0, 0, "speed");
+        for (String[] each : new String[][] {{"44", "40 公尺", "40 meters"}, {"287", "290 公尺", "290 meters"}, {"330", "350 公尺", "350 meters"}, {"640", "650 公尺", "650 meters"},
+                {"975", "1 公里", "1 kilometer"}, {"1000", "1 公里", "1 kilometer"}, {"1240", "1.2 公里", "1.2 kilometers"}, {"2000", "2 公里", "2 kilometers"}}) {
+            says(each[1] + "後有測速照相", "Speed camera in " + each[2], camera, Integer.parseInt(each[0]), Sentences.UNKNOWN);
+        }
+    }
+
+    @Test public void theRest() {
+        assertEquals("超速了，目前時速 62，速限 50", Sentences.speeding(62, 50, true));
+        assertEquals("You are speeding. 62, limit 50", Sentences.speeding(62, 50, false));
+        assertEquals("進入區間測速，速限 70 公里", Sentences.entered(70, true));
+        assertEquals("進入區間測速", Sentences.entered(0, true));
+        assertEquals("Average speed check, limit 70", Sentences.entered(70, false));
+        assertEquals("平均時速 75，超過速限 70", Sentences.average(75, 70, true));
+        assertEquals("Average speed 75, limit 70", Sentences.average(75, 70, false));
+        assertEquals("離開區間測速，平均時速 68", Sentences.left(68, true));
+        assertEquals("離開區間測速", Sentences.left(Sentences.UNKNOWN, true));
+        assertEquals("End of average speed check, average 68", Sentences.left(68, false));
+        assertEquals("已通過", Sentences.passed(true));
+        for (int metres = 1; metres < 3000; metres += 7) assertFalse(Sentences.ahead(place(50, 0, "speed"), metres, 62, true).contains("米"));
+    }
+}

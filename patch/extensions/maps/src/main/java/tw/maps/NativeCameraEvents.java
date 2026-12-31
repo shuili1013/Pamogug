@@ -173,6 +173,10 @@ public final class NativeCameraEvents {
             if (place == null) return false;
             if (prompt.getClass().getSimpleName().equals("bmgd") && RoadQuestions.open(get(prompt, "f"))) return true;
             for (String id : place.ids()) if (SpeedCameraAlerts.alerter.sounded(id)) return true;
+            if (SpeedCameraAlerts.says(place)) {
+                announced(place.ids());
+                return true;
+            }
         } catch (Throwable t) {
             Log.w(TAG, "prompt not read", t);
         }
@@ -188,13 +192,17 @@ public final class NativeCameraEvents {
             if (ms < 0) return;
             CameraPlace place = place(get(field(listener, "b"), "s"));
             if (place == null) return;
-            List<String> cameras = place.ids();
-            quiet(cameras, true);
-            new Handler(Looper.getMainLooper()).postDelayed(() -> quiet(cameras, false), QUIET_MS);
-            Log.i(TAG, "sounded by Maps: " + cameras);
+            announced(place.ids());
+            Log.i(TAG, "sounded by Maps: " + place.ids());
+            SpeedCameraAlerts.sounded(place);
         } catch (Throwable t) {
             Log.w(TAG, "card not read", t);
         }
+    }
+
+    private static void announced(List<String> cameras) {
+        quiet(cameras, true);
+        new Handler(Looper.getMainLooper()).postDelayed(() -> quiet(cameras, false), QUIET_MS);
     }
 
     /** What a prompt of Maps' (bmgd or bmgp) announces, if of ours, or null. */
