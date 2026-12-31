@@ -152,6 +152,7 @@ public class LargeRoadsTest {
         assertEquals(2, on.size());
         assertTrue(roads.on(way, steps(0, "市5鄉道 大中二路"), "都會快速公路 往國道10號").isEmpty());
         assertEquals(1, roads.on(s.line, steps(0, "高雄都會區快速道路"), "").size());
+        assertEquals(1, roads.on(section("mr-dazhong-2").line, steps(0, "國道10號"), "").size());
     }
 
     /** As answered on 2026-12-31: over the open part of the viaduct, down at the last exit, and on below it and freeway 10. */
