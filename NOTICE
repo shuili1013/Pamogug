@@ -114,6 +114,13 @@ Shown and announced through Google Maps' own camera events, cards and card sound
 The round camera icons are drawn by this project (NativeCameraIcons.java) and are not Google's.
 These places come from the data above, not from Google, and Google does not endorse this either.
 
+Roads closed to large motorcycles (bundled, not covered by GPLv3)
+File: patch/patches/src/main/resources/tw_large_motorcycle/roads.json, made by patch/tools/large_motorcycles/build.py
+Contains information from OpenStreetMap, (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+This file is made available under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+Which sections are closed is taken from the lists of the Directorate General of Highways and the Freeway Bureau; only the
+lines of the roads are from OpenStreetMap. It is kept apart from the enforcement points, which are not made from it.
+
 This project does not distribute any Google APK.
 
 Additional terms under GPLv3 section 7

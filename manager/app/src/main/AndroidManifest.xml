@@ -12,7 +12,7 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- The map library asks for this and works without. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove" />
-    <!-- Progress while patching with the screen on something else. -->
+    <!-- Progress while patching with the screen on something else, and when a large motorcycle is led another way. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <queries>
