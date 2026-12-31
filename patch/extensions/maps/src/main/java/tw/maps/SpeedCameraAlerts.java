@@ -236,6 +236,8 @@ public final class SpeedCameraAlerts {
             int speed = speed(), limit = this.limit > 0 ? this.limit : limitHere;
             return limit <= 0 || speed <= limit ? null : Sentences.speeding(speed, limit, NativeCameraEvents.chinese());
         }
+
+        @Override boolean waits() { return true; }
     }
 
     private static final class TooFastOnAverage extends Announcer.Sentence {
@@ -243,6 +245,8 @@ public final class SpeedCameraAlerts {
             int average = averageHere;
             return average < 0 ? null : Sentences.average(average, zoneLimit, NativeCameraEvents.chinese());
         }
+
+        @Override boolean waits() { return true; }
     }
 
     private static final class Run implements LocationListener, Announcer.Out {

@@ -72,8 +72,7 @@ public final class NativeCameraUi {
     private static volatile List<CameraAhead.Item> onRoute = Collections.emptyList();
     private static volatile double reached;
     /** The same also without a destination, where the metres are those driven so far. */
-    private static volatile List<CameraAhead.Item> near = Collections.emptyList();
-    private static volatile double along;
+    private static volatile Near near = new Near(Collections.emptyList(), 0);
 
     private NativeCameraUi() {}
 
@@ -137,7 +136,7 @@ public final class NativeCameraUi {
                 items.removeIf(i -> !i.place.wanted(cameras, enforcement));
             }
             double at = ((Number) NativeCameraEvents.call(progress, "b")).doubleValue();
-            near(items, at);
+            near = new Near(items, at);
             synchronized (ahead) {
                 double speed = speed(NativeCameraEvents.get(guidance, "a"));
                 ahead.update(items, at, speed);
@@ -176,7 +175,7 @@ public final class NativeCameraUi {
                     speedCameras ? all.zones : null,
                     ((Number) NativeCameraEvents.get(at, "c")).doubleValue(), ((Number) NativeCameraEvents.get(at, "d")).doubleValue(),
                     speed, optional(at, "h"), SystemClock.elapsedRealtime());
-            near(items, cruise.driven);
+            near = new Near(items, cruise.driven);
             ahead.update(items, cruise.driven, speed);
             if (ahead.passed) {
                 Log.i(TAG, "camera passed without a route");
@@ -199,22 +198,24 @@ public final class NativeCameraUi {
             speeding(Double.NaN);
         }
         onRoute = Collections.emptyList();
-        near(Collections.emptyList(), 0);
+        near = new Near(Collections.emptyList(), 0);
         show();
     }
 
-    private static void near(List<CameraAhead.Item> items, double at) {
-        near = Collections.emptyList();
-        along = at;
-        near = items;
+    private static final class Near {
+        final List<CameraAhead.Item> items;
+        final double at;
+
+        Near(List<CameraAhead.Item> items, double at) {
+            this.items = items; this.at = at;
+        }
     }
 
     /** The place ahead that this camera is part of, with the metres to it, or null. */
     static CameraAhead.Item ahead(String camera) {
-        List<CameraAhead.Item> items = near;
-        double at = along;
-        for (CameraAhead.Item i : items) {
-            if (i.metres > at && !i.place.end && i.place.ids().contains(camera)) return new CameraAhead.Item(i.id, (int) (i.metres - at), i.place);
+        Near now = near;
+        for (CameraAhead.Item i : now.items) {
+            if (i.metres > now.at && !i.place.end && i.place.ids().contains(camera)) return new CameraAhead.Item(i.id, (int) (i.metres - now.at), i.place);
         }
         return null;
     }

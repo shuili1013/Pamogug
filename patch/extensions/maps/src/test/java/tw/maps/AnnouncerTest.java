@@ -68,7 +68,7 @@ public class AnnouncerTest {
     }
 
     /** A camera so many metres ahead, at so many a second. */
-    private final class Camera extends Announcer.Sentence {
+    private class Camera extends Announcer.Sentence {
         final double from, speed;
         private double metres, taken;
 
@@ -200,6 +200,23 @@ public class AnnouncerTest {
         add(Sound.PASSED, new Camera(3000, 0), false);
         add(Sound.AHEAD, new Camera(300, 15), false);
         heard(15_000, "500 3000 m", "4000 248 m");
+    }
+
+    /** Maps has sounded its own tone, and somebody speaks for longer than a tone would wait. */
+    @Test public void aSentenceWithoutAToneWaitsAsLong() {
+        phone.speaksFrom = 0;
+        phone.speaksTo = 6000;
+        add(null, new Camera(300, 15), true);
+        heard(15_000, "6500 210 m");
+    }
+
+    @Test public void aReminderWaitsForWhatIsAhead() {
+        phone.speaksFrom = 0;
+        phone.speaksTo = 1000;
+        add(null, new Camera(3000, 0) { @Override boolean waits() { return true; } }, false);
+        phone.run(500);
+        add(Sound.AHEAD, new Camera(300, 15), false);
+        heard(15_000, "1500 285 m", "5000 3000 m");
     }
 
     @Test public void theNextZoneSaysItAll() {

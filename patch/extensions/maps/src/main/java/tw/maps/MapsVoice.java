@@ -17,6 +17,7 @@ import java.lang.reflect.Proxy;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Says sentences with the voice guidance of Maps (bnhj), which has one thing at a time played, turns and traffic reports
@@ -44,7 +45,8 @@ public final class MapsVoice {
     /** Whether that is ready, and null until it is known. */
     private Boolean ready;
     private Boolean chinese;
-    private int count, engines;
+    private static final AtomicInteger count = new AtomicInteger();
+    private int engines;
     /** What is being made, by its number. */
     private final Map<String, Announcer.Item> making = new HashMap<>();
     private final Map<String, String> texts = new HashMap<>();
@@ -134,7 +136,7 @@ public final class MapsVoice {
                 return;
             }
             if (!folder.isDirectory() && !folder.mkdirs()) throw new java.io.IOException("no folder");
-            id = String.valueOf(++count);
+            id = String.valueOf(count.incrementAndGet());
             making.put(id, item);
             texts.put(id, text);
             Bundle how = new Bundle();

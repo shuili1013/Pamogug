@@ -33,7 +33,7 @@ public class SentencesTest {
         says("150 公尺後有科技執法，取締闖紅燈", "Traffic enforcement in 150 meters, red light", place(50, 0, "red"), 149, 62);
         says("150 公尺後有科技執法", "Traffic enforcement in 150 meters", place(0, 0, "red", "lane", "turn"), 149, 62);
         says("150 公尺後有科技執法", "Traffic enforcement in 150 meters", place(0, 0, "something new"), 149, 62);
-        says("150 公尺後有科技執法，測速 50 公里，目前時速 62 公里", "Traffic enforcement in 150 meters, limit 50. Your speed is 62", place(50, 0, "red", "speed"), 149, 62);
+        says("150 公尺後科技執法，測速 50，目前時速 62", "Traffic enforcement in 150 meters, limit 50. Your speed is 62", place(50, 0, "red", "speed"), 149, 62);
     }
 
     @Test public void distancesAreRoundedAsEverywhere() {

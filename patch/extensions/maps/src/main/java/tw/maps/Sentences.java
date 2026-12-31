@@ -16,13 +16,15 @@ final class Sentences {
             case SPEED: what = chinese ? limited ? "測速 " : "有測速照相" : "Speed camera"; break;
             default:
                 String caught = place.caught(chinese);
-                what = chinese ? "有科技執法" + (limited ? "，測速 " : caught.isEmpty() ? "" : "，取締" + caught) : "Traffic enforcement";
+                what = chinese ? limited ? "科技執法，測速 " : "有科技執法" + (caught.isEmpty() ? "" : "，取締" + caught) : "Traffic enforcement";
                 if (!chinese && !limited && !caught.isEmpty()) away += ", " + caught;
         }
-        String limit = !limited ? "" : chinese ? place.limit + " 公里" : ", limit " + place.limit;
-        if (limited && place.slow > 0) limit += (chinese ? "，慢車道 " : ", slow lane ") + place.slow + (chinese ? " 公里" : "");
+        // The longest of them does without the units.
+        String unit = place.kind == CameraPlace.Kind.ENFORCEMENT ? "" : " 公里";
+        String limit = !limited ? "" : chinese ? place.limit + unit : ", limit " + place.limit;
+        if (limited && place.slow > 0) limit += (chinese ? "，慢車道 " : ", slow lane ") + place.slow + (chinese ? unit : "");
         // Where nobody measures it, it does not matter.
-        String now = !place.speed || speed < 0 ? "" : chinese ? "，目前時速 " + speed + " 公里" : ". Your speed is " + speed;
+        String now = !place.speed || speed < 0 ? "" : chinese ? "，目前時速 " + speed + unit : ". Your speed is " + speed;
         return chinese ? away + "後" + what + limit + now : what + " in " + away + limit + now;
     }
 

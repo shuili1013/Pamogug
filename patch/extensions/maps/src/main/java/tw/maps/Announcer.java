@@ -1,7 +1,6 @@
 package tw.maps;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
+import java.util.LinkedList;
 
 import tw.maps.SpeedCameraAlerter.Sound;
 
@@ -30,6 +29,9 @@ final class Announcer {
 
         /** Whether what was taken is still about the same as the text last given. */
         boolean right() { return true; }
+
+        /** Whether anything else is said first. */
+        boolean waits() { return false; }
 
         /** Whether there is no time left for a sentence. */
         boolean late(long now) { return false; }
@@ -79,11 +81,16 @@ final class Announcer {
         Item(Sound sound, Sentence sentence, boolean both, long since) {
             this.sound = sound; this.sentence = sentence; this.both = both; this.since = since;
             mute = sentence == null;
+            toned = sound == null;
         }
+
+        private boolean waits() { return sentence != null && sentence.waits(); }
+
+        private boolean begun() { return asked || saying || made != null || toned && sound != null; }
     }
 
     private final Out out;
-    private final Deque<Item> items = new ArrayDeque<>();
+    private final LinkedList<Item> items = new LinkedList<>();
     /** When the last sentence ended. */
     long spoken = Long.MIN_VALUE / 2;
 
@@ -91,10 +98,15 @@ final class Announcer {
 
     boolean isEmpty() { return items.isEmpty(); }
 
-    void add(Item item) { items.add(item); }
+    /** After all others but those that can wait. */
+    void add(Item item) {
+        int at = items.size();
+        while (at > 0 && !item.waits() && items.get(at - 1).waits() && !items.get(at - 1).begun()) at--;
+        items.add(at, item);
+    }
 
     /** Those that wait to say that something has been left or passed, when it is said that something begins. */
-    void drop(Sound sound) { items.removeIf(i -> i.sound == sound && !i.mute && !i.asked && !i.saying && i.made == null); }
+    void drop(Sound sound) { items.removeIf(i -> i.sound == sound && !i.mute && !i.begun()); }
 
     /** Goes on as far as possible. Returns after how many ms to do so again, or -1 when there is nothing left. */
     long step() {
@@ -113,7 +125,7 @@ final class Announcer {
                 next(i);
                 continue;
             }
-            if (!i.toned && i.sound != null && (i.mute || i.both)) {
+            if (!i.toned && (i.mute || i.both)) {
                 if (out.speaking()) return AGAIN_MS;
                 out.tone(i.sound);
                 i.toned = true;
@@ -177,7 +189,7 @@ final class Announcer {
 
     /** Its tone sounds instead, if it has not yet. */
     private void fail(Item i, String why) {
-        out.log(why + (i.toned || i.sound == null ? "" : ", so " + i.sound + " sounds"));
+        out.log(why + (i.toned ? "" : ", so " + i.sound + " sounds"));
         i.asked = i.saying = false;
         if (i.made != null) out.forget(i.made);
         i.made = null;
