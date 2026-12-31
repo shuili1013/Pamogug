@@ -49,7 +49,7 @@ private val barredRoadsPatch = resourcePatch(description = "Adds the roads a lar
 val largeMotorcycleRouting = bytecodePatch(
     name = "Large motorcycle routes (experimental)",
     description = "Experimental. For a motorcycle over 250 cc chosen in Pamogug, two-wheeler routes are " +
-        "calculated as car routes and still shown as two-wheeler. Freeways and the closed sections of six expressways " +
+        "calculated as car routes and still shown as two-wheeler. Freeways and the closed sections of seven expressways " +
         "are left out or gone round. Off until chosen there: an ordinary motorcycle and the car mode are not changed. " +
         "It does not know all roads closed to large motorcycles; follow the signs.",
     default = true,
@@ -211,7 +211,8 @@ private fun BytecodePatchContext.checkMessages() {
         "Lcjty;" to mapOf("b" to "I", "f" to "I", "h" to "Lcjsb;", "i" to list, "o" to "I", "y" to bytes, "z" to bytes),
         "Lcjqy;" to mapOf("c" to "Lcjsb;", "e" to list),
         "Lcjrz;" to mapOf("d" to "Lcjsb;", "e" to list),
-        "Lcjrw;" to mapOf("d" to "Lcjsb;"),
+        "Lcjrw;" to mapOf("d" to "Lcjsb;", "o" to list, "s" to "I"),
+        "Lcjnp;" to mapOf("c" to "I", "d" to "Ljava/lang/String;", "e" to "Ljava/lang/String;"),
         "Lcjsb;" to mapOf("a" to "Lcjsb;", "b" to "I", "c" to "I", "e" to "Lcjns;", "f" to "Lccbm;"),
         "Lcjnf;" to mapOf("a" to "Lcjnf;", "b" to "I", "c" to "I"),
         "Lcnqz;" to mapOf("instance" to "Lcnrh;"),

@@ -264,9 +264,29 @@ public final class MotorcycleRoute {
         for (int i = 0; i < trips.size(); i++) {
             Object summary = get(trips.get(i), "h");
             String text = new String((byte[]) call(trips.get(i), "toByteArray"), StandardCharsets.UTF_8);
-            out.add(new Detour.Trip(number(get(summary, "f"), "c"), number(get(summary, "e"), "c"), known.on(way(response, i), text)));
+            out.add(new Detour.Trip(number(get(summary, "f"), "c"), number(get(summary, "e"), "c"), known.on(way(response, i), steps(trips.get(i)), text)));
         }
         return out;
+    }
+
+    /** What road it is on from which point of its line on, or null if that is not told as expected. */
+    private static List<LargeRoads.Step> steps(Object trip) {
+        try {
+            List<LargeRoads.Step> out = new ArrayList<>();
+            for (Object leg : list(trip, "i")) for (Object group : list(leg, "e")) for (Object step : list(group, "e")) {
+                StringBuilder road = new StringBuilder();
+                // Those of another kind (cjnp.c) are where a sign points to, or cross it.
+                for (Object name : list(step, "o")) if (number(name, "c") == 0) road.append(get(name, "d")).append(' ').append(get(name, "e")).append(' ');
+                int from = number(step, "s");
+                if (!out.isEmpty() && from < out.get(out.size() - 1).from) return null;
+                out.add(new LargeRoads.Step(from, road.toString().trim()));
+            }
+            // All at the start would be no places at all.
+            return out.isEmpty() || out.size() > 2 && out.get(out.size() - 1).from == 0 ? null : out;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Log.w(TAG, "steps not read", e);
+            return null;
+        }
     }
 
     /** The line of a trip (cqza, cjty.o says which), as Maps reads it. */

@@ -70,6 +70,22 @@ public class DetourTest {
         assertEquals(Collections.singleton("台74"), detour.avoided);
     }
 
+    @Test public void theFreewayASectionLeadsIntoIsGoneRoundWithIt() {
+        LargeRoads.Stretch ten = new LargeRoads.Stretch("", "國道10", true, new double[0][], new double[0][]);
+        LargeRoads.Stretch viaduct = new LargeRoads.Stretch("mr-dazhong-1", "高雄大中路高架", false, new double[0][], new double[][] {{22.68, 120.31}}, "國道10", Collections.singletonList("都會快速公路"));
+        Map<LargeRoads.Stretch, Double> barred = new LinkedHashMap<>();
+        barred.put(viaduct, 800.0);
+        barred.put(ten, 1500.0);
+        Detour.Question q = near(Detour.PLAIN, "a", new Detour.Trip(600, 4000, barred));
+        assertFalse(q.avoid);
+        assertEquals(1, q.through.size());
+        assertSame(viaduct.past[0], q.through.get(0));
+        // Far along the freeway no place beside the viaduct helps.
+        barred.put(ten, 20_000.0);
+        detour = new Detour(detour.roads, true);
+        assertSame(Detour.AVOIDING, near(Detour.PLAIN, "a", new Detour.Trip(1200, 24_000, barred)));
+    }
+
     @Test public void whenNoPlaceHelpsHighwaysAreAvoided() {
         Detour.Question q = near(Detour.PLAIN, "a", trip(21, 15, SECTION));
         for (int i = 0; i < 3; i++) q = near(q, "p" + i, trip(22, 16, SECTION));

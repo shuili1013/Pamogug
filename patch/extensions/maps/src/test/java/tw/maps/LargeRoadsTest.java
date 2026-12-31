@@ -82,24 +82,24 @@ public class LargeRoadsTest {
     @Test public void aSectionCountsWhenItIsNamed() {
         LargeRoads.Stretch s = section("mr-74-1");
         for (String text : new String[] {"走台74線", "於臺74線靠左", "Take Provincial Highway 74", "Take Expressway 74 toward"}) {
-            Map<LargeRoads.Stretch, Double> on = roads.on(s.line, text);
+            Map<LargeRoads.Stretch, Double> on = roads.on(s.line, null, text);
             assertEquals(text, 1, on.size());
             assertEquals(length(s.line), on.get(s), 150);
         }
         // The street below the viaduct has the same line and another name.
-        assertTrue(roads.on(s.line, "走環中東路七段").isEmpty());
-        assertTrue(roads.on(s.line, "走台740線").isEmpty());
+        assertTrue(roads.on(s.line, null, "走環中東路七段").isEmpty());
+        assertTrue(roads.on(s.line, null, "走台740線").isEmpty());
     }
 
     @Test public void theOtherWayIsTheOtherCarriageway() {
         LargeRoads.Stretch s = section("mr-74-1");
-        for (LargeRoads.Stretch on : roads.on(back(s.line), "台74線").keySet()) assertEquals("mr-74-2", on.id);
+        for (LargeRoads.Stretch on : roads.on(back(s.line), null, "台74線").keySet()) assertEquals("mr-74-2", on.id);
     }
 
     @Test public void aFreewayCountsWithoutItsNameWhenItIsLong() {
         LargeRoads.Stretch longest = null;
         for (LargeRoads.Stretch s : roads.barred) if (s.whole && (longest == null || length(s.line) > length(longest.line))) longest = s;
-        assertTrue(roads.on(longest.line, "").containsKey(longest));
+        assertTrue(roads.on(longest.line, null, "").containsKey(longest));
         // A few hundred metres are only taken for it if it is written there.
         List<double[]> some = new ArrayList<>();
         double sum = 0;
@@ -112,8 +112,55 @@ public class LargeRoadsTest {
             } else some.add(longest.line[0]);
         }
         double[][] few = some.toArray(new double[0][]);
-        assertTrue(roads.on(few, "走中山路").isEmpty());
-        assertFalse(roads.on(few, "走國道1號").isEmpty());
+        assertTrue(roads.on(few, null, "走中山路").isEmpty());
+        assertFalse(roads.on(few, null, "走國道1號").isEmpty());
+    }
+
+    private static List<LargeRoads.Step> steps(Object... fromAndRoad) {
+        List<LargeRoads.Step> out = new ArrayList<>();
+        for (int i = 0; i < fromAndRoad.length; i += 2) out.add(new LargeRoads.Step((Integer) fromAndRoad[i], (String) fromAndRoad[i + 1]));
+        return out;
+    }
+
+    private static double[][] joined(double[][] a, double[][] b, int points) {
+        List<double[]> out = new ArrayList<>(java.util.Arrays.asList(a));
+        for (int i = 0; i < Math.min(points, b.length); i++) out.add(b[i]);
+        return out.toArray(new double[0][]);
+    }
+
+    @Test public void theRoadOfEachStepCounts() {
+        LargeRoads.Stretch s = section("mr-74-1");
+        assertEquals(1, roads.on(s.line, steps(0, "台74線 環中東路"), "").size());
+        // Signs to it, but on the street below.
+        assertTrue(roads.on(s.line, steps(0, "環中東路七段"), "往台74線").isEmpty());
+        assertTrue(roads.on(s.line, steps(0, ""), "往台74線").isEmpty());
+        int half = s.line.length / 2;
+        double on = roads.on(s.line, steps(0, "環中東路七段", half, "台74線"), "").values().iterator().next();
+        assertEquals(length(java.util.Arrays.copyOfRange(s.line, half, s.line.length)), on, 150);
+    }
+
+    @Test public void theViaductInKaohsiungLeadsIntoTheFreeway() {
+        double[][] freeway = null;
+        LargeRoads.Stretch s = section("mr-dazhong-1");
+        double[] end = s.line[s.line.length - 1];
+        for (LargeRoads.Stretch f : roads.barred) if (f.road.equals("國道10") && LargeRoads.metres(end, f.line[0]) < 30) freeway = f.line;
+        assertNotNull(freeway);
+        assertTrue(section("mr-dazhong-2").line.length > 1);
+        double[][] way = joined(s.line, freeway, 8);
+        Map<LargeRoads.Stretch, Double> on = roads.on(way, steps(0, "都會快速公路 高雄都會區快速道路", s.line.length, "國道10號"), "");
+        assertEquals(length(s.line), on.get(s), 150);
+        assertEquals(2, on.size());
+        assertTrue(roads.on(way, steps(0, "市5鄉道 大中二路"), "都會快速公路 往國道10號").isEmpty());
+        assertEquals(1, roads.on(s.line, steps(0, "高雄都會區快速道路"), "").size());
+    }
+
+    /** As answered on 2026-12-31: over the open part of the viaduct, down at the last exit, and on below it and freeway 10. */
+    @Test public void aRealWayBelowTheFreewayIsAllowed() {
+        double[][] way = LargeRoads.line("immiCwng}Ub@e@NUTo@F_@BW?o@Gi@K_@a@w@oEsFS]cCwC[i@s@}@}@}AI?G@iB~AGTBRhAbBLDHALEv@y@FIRQJGvK~MXj@RbA@d@Ed@O`@UXs@RqBLsACSDm@Yw@k@[a@Sc@Us@K}A?{@Hy@Jo@^wAXy@l@y@XQLSXYhJ}IJLLKhBmB`DuDhBmCh@cA`@i@t@yApAuCPg@rAeDZkAn@yBTBXuBLaBDiCK{FAqBBo@FWJaAb@mEfKlA`Gh@tUpCbBLrD`@");
+        List<LargeRoads.Step> steps = steps(0, "", 28, "", 39, "都會快速公路 高雄都會區快速道路", 52, "", 55, "市5鄉道 大中二路", 64, "市5鄉道 大中二路(國1北 台南)", 68, "市5鄉道 大中二路", 75, "市5鄉道 大中二路", 78, "民族一路 縱貫公路", 83, "");
+        String text = "國道10號 大中路 都會快速公路 高雄都會區快速道路 國道1號 大中二路";
+        assertFalse(roads.on(way, null, text).isEmpty());
+        assertTrue(roads.on(way, steps, text).isEmpty());
     }
 
     @Test public void theCoastIsForLongWaysAlongIt() {

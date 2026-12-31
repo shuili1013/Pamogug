@@ -6,15 +6,22 @@ Which sections are barred comes from the Directorate General of Highways' and th
 OPEN below, checked by hand on 2026-12-30); OSM only gives their lines. The result is a database under the ODbL, apart from
 the points: (c) OpenStreetMap contributors.
 
-{"format": "tw-large-motorcycle", "version": 1, "attribution": ..., "barred": [{"id", "road", "whole", "line", "past"}],
+{"format": "tw-large-motorcycle", "version": 1, "attribution": ..., "barred": [{"id", "road", "whole", "line", "past", "joins", "names"}],
  "along": [{"road", "way", "line"}]}: "whole" is true for a road barred all along (freeways), "line" is an encoded polyline
-(1e-5 degrees), "past" are encoded places beside a section, any one of which leads round it; "along" are places on an
+(1e-5 degrees), "past" are encoded places beside a section, any one of which leads round it; "joins" is the freeway it goes
+over into, "names" what it is called if it has no number; "along" are places on an
 expressway that is open, in the order they are driven, "way" being N or S.
 """
 import heapq, json, math, pickle, re, sys
 from collections import defaultdict
 
 SECTIONS = [('65', '土城一', '土城', 1.34), ('74', '草湖', None, 5.235), ('76', '林厝', '中興系統', 6.1), ('78', '古坑', '古坑系統', 4.33), ('82', '嘉義', '水上系統', 2.76), ('88', '五甲系統', '鳳山', 2.4)]
+# The viaduct over Dazhong Road in Kaohsiung has no number, so its ways are named: from Huaxia Road to Wenzi Road and from Wenzi
+# Road to Wenchuan Road; the rest of it is open. The names are those Google Maps has for it. At its east end there is only
+# freeway 10. The places are on the street below; asked on 2026-12-31, Google then leaves it by the exit before.
+DAZHONG = '高雄大中路高架', '國道10', ['高雄都會區快速道路', '都會快速公路', '大中路高架'], [
+    ('mr-dazhong-1', (313823901, 38367691), [(22.67910, 120.31426), (22.67966, 120.31252)]),
+    ('mr-dazhong-2', (24159889,), [(22.67936, 120.31635), (22.68504, 120.30624)])]
 OPEN = {'3甲'}  # The one without a number is the end of freeway 1 at the port of Kaohsiung.
 # Asked of Google Maps on 2026-12-31: through these it goes back onto the expressway.
 NO_HELP = {('65', '擺接堡路'), ('65', '員安路'), ('65', '大安路'), ('74', '中137'), ('74', '環中東路七段'), ('76', '員南路'), ('88', '中安路')}
@@ -155,6 +162,12 @@ if __name__ == '__main__':
     for id, road, line in sections(ways, signs):
         p = past(road[1:], line, ways); print(id, round(length(line)), 'm', p)
         barred.append(dict(id=id, road=road, whole=False, line=encoded(thin(line)), past=encoded([x[1] for x in p])))
+    road, joins, names, both = DAZHONG; byid = {w[0]: w for w in ways if w[1].get('motorcycle') == 'no'}
+    for id, ids, places in both:
+        W = [byid[i] for i in ids]
+        if any(a[3][-1] != b[3][0] for a, b in zip(W, W[1:])): raise SystemExit(id + ' is in pieces')
+        line = W[0][2] + [p for w in W[1:] for p in w[2][1:]]; print(id, round(length(line)), 'm', places)
+        barred.append(dict(id=id, road=road, whole=False, line=encoded(thin(line)), past=encoded(places), joins=joins, names=names))
     free = defaultdict(list)
     for w in ways:
         if w[1]['highway'] == 'motorway' and not number(w[1]) & OPEN: free[w[1].get('ref', '1').split(';')[0]].append(w)

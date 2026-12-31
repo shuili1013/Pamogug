@@ -40,6 +40,11 @@ class DetourTest {
 
     @Before fun large() { from(Packages.PATCHED_MAPS); ride(VehicleClass.LARGE) }
 
+    @Test fun theViaductWithoutANumberIsTaken() {
+        assertEquals(listOf("高雄大中路高架", "國道10"), Detour.of("高雄大中路高架、國道10", "through", 60, 200)?.roads)
+        assertNull(Detour.of("高雄大中路", "through", 60, 200))
+    }
+
     @Test fun saysWhereItWentRoundAndWhatItCosts() {
         assertNotNull(put(values()))
         val shown = notifications.getNotification(DetourNotification.ID)

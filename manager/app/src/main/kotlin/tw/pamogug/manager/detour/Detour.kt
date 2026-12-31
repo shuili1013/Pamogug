@@ -17,7 +17,7 @@ data class Detour(val roads: List<String>, val how: How, val seconds: Int, val m
     enum class How(val word: String) { THROUGH("through"), OTHER("other"), NONE("none") }
 
     companion object {
-        private val ROAD = Regex("(國道|台)[0-9]{1,2}[甲乙丙]?")
+        private val ROAD = Regex("(國道|台)[0-9]{1,2}[甲乙丙]?|高雄大中路高架")
 
         /** Null for what Maps would never send. */
         fun of(roads: String?, how: String?, seconds: Int?, metres: Int?): Detour? {
