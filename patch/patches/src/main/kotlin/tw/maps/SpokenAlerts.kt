@@ -14,6 +14,8 @@ private const val VOICE = "Ltw/maps/MapsVoice;"
  * Lets tw.maps.MapsVoice say sentences with the voice guidance of Maps. In Maps 26.49 names:
  *  - bnhj is that guidance, made once. l has something said (bnlv) of a kind (bnks) that is ready to be played (bnkk), and
  *    tells a bnko when it begins and ends; D says whether there is nothing to say, I whether a kind is not muted.
+ *  - bnhj.J (bnke) has the sound of a text: d asks the server for it, as urgent as a bmsa says, f says whether it is there,
+ *    a gives it.
  *  - bnhj.I (bniw) makes a file ready to be played, as loud (bnkz) as the setting of Maps (bagn) says.
  *  - bmkx.g is told once a second when the next turn will be spoken, by which Maps chooses the time for its own reports.
  */
@@ -43,7 +45,8 @@ private fun BytecodePatchContext.voiceNames() {
     for ((name, wanted) in mapOf("I" to "Lbnit;", "e" to "Lbagn;")) if (fields[name] != wanted) throw PatchException("bnhj.$name is ${fields[name]}; Maps changed")
 
     for ((name, method) in listOf(
-        "Lbnhj;" to "l(Lbnlv;Lbnks;Lbnkk;Lbnko;)Lcom/google/common/util/concurrent/ListenableFuture;", "Lbnhj;" to "D()Z", "Lbnhj;" to "I(Lbnks;)Z",
+        "Lbnhj;" to "l(Lbnlv;Lbnks;Lbnkk;Lbnko;)Lcom/google/common/util/concurrent/ListenableFuture;", "Lbnhj;" to "D()Z", "Lbnhj;" to "I(Lbnks;)Z", "Lbnhj;" to "J()Lbnke;",
+        "Lbnke;" to "d(Lbnlv;Lbnjv;Lbmsa;Lbnks;)V", "Lbnke;" to "f(Lbnlv;)Z", "Lbnke;" to "a(Lbnlv;)Lbnkk;",
         "Lbniw;" to "a(Ljava/io/File;Lbnkz;Lbnkj;)Lbnkk;", "Lbnkz;" to "a(Lbagn;)Lbnkz;",
         "Lbnkk;" to "f()Z", "Lbnkk;" to "j()J", "Lbnkk;" to "l()V", "Lbnko;" to "a(Lbnkn;Lbnkj;)V", "Lbnko;" to "b(JLbnkj;)V",
     )) {
@@ -54,7 +57,7 @@ private fun BytecodePatchContext.voiceNames() {
     val spec = type("Lbnlv;").methods.filter { it.name == "<init>" }.map { it.parameterTypes.joinToString("") }
     if (spec != listOf("Lbnlu;Lyjd;Ljava/lang/String;Ljava/lang/String;Lyhm;Lcnqd;ILccbp;Lcjru;Lbkas;Z")) throw PatchException("bnlv is made differently; Maps changed")
 
-    for ((name, constant) in listOf("Lbnlu;" to "OTHER", "Lbnks;" to "TRAFFIC_REPORT", "Lbnkj;" to "LOCAL")) {
+    for ((name, constant) in listOf("Lbnlu;" to "OTHER", "Lbnks;" to "TRAFFIC_REPORT", "Lbnkj;" to "LOCAL", "Lbmsa;" to "SOON")) {
         val texts = type(name).methods.singleOrNull { it.name == "<clinit>" }?.implementation?.instructions
             ?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }.orEmpty()
         if (type(name).superclass != "Ljava/lang/Enum;" || constant !in texts) throw PatchException("$name has no $constant; Maps changed")
