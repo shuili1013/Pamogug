@@ -42,7 +42,7 @@
 <a class="skip" href="#main"><span lang="zh-Hant">跳到內容</span><span lang="en">Skip to content</span></a>
 <header class="bar">
   <a class="home" href="index.html"><svg viewBox="18 18 72 72" width="36" height="36" aria-hidden="true"><rect x="18" y="18" width="72" height="72" rx="18" fill="#15170f"/><path fill="#d3ee5c" fill-rule="evenodd" d="M54 24C40 24 29.5 34.5 29.5 47.5C29.5 62 42 70 54 86C66 70 78.5 62 78.5 47.5C78.5 34.5 68 24 54 24ZM39 41C48 37 60 37 69 41C71 42 71.5 44 71 46.5L69.5 52C69 54 67.5 55 65.5 55L42.5 55C40.5 55 39 54 38.5 52L37 46.5C36.5 44 37 42 39 41ZM48.5 62L59.5 62L57 65.5L51 65.5Z"/></svg><b translate="no">Pamogug</b></a>
-  <a class="get" href="https://github.com/shuili1013/Pamogug/releases" title="Pamogug v2 已正式推出，現在就能前往 GitHub 下載。使用前請確認裝置符合系統需求。" data-title-en="Pamogug v2 is officially released, and you can download it from GitHub now. Before using it, please check that your device meets the system requirements."><svg viewBox="0 0 24 24" aria-hidden="true"><path class="arrow" d="M12 3.5v11M7.2 10l4.8 4.8L16.8 10"/><path d="M4.5 16.500v2.700a1.3 1.3 0 0 0 1.3 1.300h12.400a1.3 1.3 0 0 0 1.3-1.300v-2.7"/></svg><span lang="zh-Hant">下載</span><span lang="en">Download</span></a>
+  <a class="get" href="https://github.com/shuili1013/Pamogug/releases" title="Pamogug 已正式推出，現在就能前往 GitHub 下載。使用前請確認裝置符合系統需求。" data-title-en="Pamogug is officially released, and you can download it from GitHub now. Before using it, please check that your device meets the system requirements."><svg viewBox="0 0 24 24" aria-hidden="true"><path class="arrow" d="M12 3.5v11M7.2 10l4.8 4.8L16.8 10"/><path d="M4.5 16.500v2.700a1.3 1.3 0 0 0 1.3 1.300h12.400a1.3 1.3 0 0 0 1.3-1.300v-2.7"/></svg><span lang="zh-Hant">下載</span><span lang="en">Download</span></a>
   <button type="button" class="lines" id="lines" aria-expanded="false" aria-controls="menu" aria-label="選單" data-open="選單|Menu" data-close="關閉選單|Close menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5.500h20"/><path d="M2 12h20"/><path d="M2 18.500h20"/></svg></button>
   <div class="menu" id="menu">
     <nav aria-label="頁面" data-label-en="Pages">
@@ -59,7 +59,7 @@
 <section class="hero start">
   <span class="mark first" aria-hidden="true"><svg><use href="#i-here"/></svg></span>
   <h1><span lang="zh-Hant"><span class="phrase">熟悉的 Google 地圖，</span><span class="phrase">多了行車提醒。</span></span><span lang="en">The Google Maps you know, with extra driving alerts.</span></h1>
-  <p class="out"><span lang="zh-Hant">Pamogug v2 正式上線，現已開放下載。</span><span lang="en">Pamogug v2 is officially out and available to download.</span></p>
+  <p class="out"><span lang="zh-Hant">Pamogug 正式推出，現已開放下載。</span><span lang="en">Pamogug is officially out and available to download.</span></p>
   <p class="lead" lang="zh-Hant">不用切換 App，就能在導航時查看台灣的測速照相、科技執法及區間測速。透過 Pamogug 在手機上修補自行取得的 Google 地圖，開車、騎車都能使用，也支援 Android Auto。</p>
   <p class="lead" lang="en">See Taiwan’s speed cameras, technology enforcement and average-speed zones while you navigate, without switching apps. Pamogug patches the copy of Google Maps you obtained yourself, right on your phone. It works for cars and motorcycles, and supports Android Auto.</p>
   <div class="actions">
@@ -235,52 +235,56 @@
 </section>
 
 <section id="versions" class="arrived end">
-  <h2><span class="mark" aria-hidden="true"><svg><use href="#i-goal"/></svg></span><span lang="zh-Hant">Pamogug v2 正式推出</span><span lang="en">Pamogug v2 is officially released</span></h2>
+  <h2><span class="mark" aria-hidden="true"><svg><use href="#i-goal"/></svg></span><span lang="zh-Hant">Pamogug 正式推出</span><span lang="en">Pamogug is officially released</span></h2>
   <p class="lead" lang="zh-Hant">系統需求：Android 12L 以上、arm64-v8a 裝置，以及 Google 地圖 26.49.01。</p>
   <p class="lead" lang="en">System requirements: Android 12L or later, an arm64-v8a device, and Google Maps 26.49.01.</p>
   <div class="lists">
     <div>
-      <h3><span lang="zh-Hant">v2 功能一覽</span><span lang="en">Features of v2</span></h3>
+      <h3><span lang="zh-Hant">導航與行車提醒功能</span><span lang="en">Navigation and driving alerts</span></h3>
       <ul lang="zh-Hant">
-        <li>用 Pamogug 在手機上檢查、修補、簽署和安裝 Google 地圖，不用電腦。</li>
-        <li>汽車和機車導航，手機和 Android Auto 都能用。大型重型機車路線是實驗功能。</li>
-        <li>測速照相、科技執法和區間測速的標示、提示卡、距離和提示音。</li>
+        <li>汽車和機車導航，手機和 Android Auto 都能用。</li>
+        <li>大型重型機車會繞過國道和已收錄的禁行路段，並用通知告訴你改走的路線多了多少時間和距離。這是實驗功能，請以現場標誌為準。</li>
+        <li>測速照相、科技執法和區間測速的標示、提示卡和距離。</li>
+        <li>提示方式可以選擇提示音、語音，或兩者都開。語音會講出距離、速限和目前車速。</li>
         <li>區間測速的平均車速、剩餘距離和路段顏色。</li>
-        <li>分開高架道路和下方平面道路的相機。</li>
+        <li>導航時，分開高架道路和下方平面道路的執法點。</li>
+        <li>巡航模式：沒有設定目的地，也會提醒前方的執法點，手機和 Android Auto 可以分別開啟。</li>
+      </ul>
+      <ul lang="en">
+        <li>Car and motorcycle navigation, on the phone and on Android Auto.</li>
+        <li>Large motorcycles are led round freeways and the barred sections on record, and a notification says how much time and distance the other route adds. This is experimental: follow the signs on the road.</li>
+        <li>Markers, alert cards and distances for speed cameras, technology enforcement and average-speed zones.</li>
+        <li>Alerts by tone, by voice, or both. The voice says the distance, the speed limit and your speed.</li>
+        <li>Average speed, distance left and road colour for average-speed zones.</li>
+        <li>While navigating, enforcement points on elevated roads are kept apart from those on the road below.</li>
+        <li>Cruise mode: alerts for what is ahead without a destination, switched on separately for the phone and for Android Auto.</li>
+      </ul>
+    </div>
+    <div>
+      <h3><span lang="zh-Hant">回報與 App 功能</span><span lang="en">Reports and the app</span></h3>
+      <ul lang="zh-Hant">
+        <li>在網站或 App 的執法點地圖上，回報缺少、已移除或資料有誤的執法點，可以附上照片。</li>
+        <li>導航時，也能從 Google 地圖的回報選單回報缺少的測速照相。</li>
+        <li>用 Pamogug 在手機上檢查、修補、簽署和安裝 Google 地圖，不用電腦。</li>
+        <li>Pamogug 更新後，會提醒你重新修補地圖。</li>
         <li>提示的設定改完後，不用重新修補。</li>
         <li>開啟 maps.app.goo.gl 短網址，也能從其他 App 分享地點過來。</li>
         <li>備份和匯入簽署金鑰，更新時保留資料。</li>
       </ul>
       <ul lang="en">
+        <li>Report missing, removed or wrong enforcement points on the map of this website or of the app, with photos if you like.</li>
+        <li>While navigating, report a missing speed camera from Google Maps’ own report menu.</li>
         <li>Pamogug checks, patches, signs and installs Google Maps on the phone, without a computer.</li>
-        <li>Car and motorcycle navigation, on the phone and on Android Auto. Routes for large motorcycles are experimental.</li>
-        <li>Markers, alert cards, distances and tones for speed cameras, technology enforcement and average-speed zones.</li>
-        <li>Average speed, distance left and road colour for average-speed zones.</li>
-        <li>Cameras on elevated roads are kept apart from those on the road below.</li>
+        <li>After an update, Pamogug reminds you to patch Maps again.</li>
         <li>Alert settings can be changed without patching again.</li>
         <li>Opens maps.app.goo.gl short links, and places can be shared to it from other apps.</li>
         <li>Backs up and imports the signing key, so that updates keep your data.</li>
       </ul>
     </div>
-    <div>
-      <h3><span lang="zh-Hant">v3 未來開發規劃</span><span lang="en">Planned for v3</span></h3>
-      <ul lang="zh-Hant">
-        <li>社群回報新增或移除的測速照相，並由其他使用者協助確認。</li>
-        <li>支援自訂執法點。</li>
-        <li>整合 Google 地圖導航語音，依序播放行車提醒。</li>
-        <li>以扇形標示相機拍攝方向。</li>
-      </ul>
-      <ul lang="en">
-        <li>Community reports of new or removed speed cameras, with other users helping to confirm them.</li>
-        <li>Support for enforcement points of your own.</li>
-        <li>Driving alerts joined with Google Maps’ navigation voice and played in turn.</li>
-        <li>The direction a camera points, shown as a fan shape.</li>
-      </ul>
-    </div>
   </div>
   <div class="fetch">
     <a class="go" href="https://github.com/shuili1013/Pamogug/releases"><span lang="zh-Hant">下載</span><span lang="en">Download</span></a>
-    <p class="small"><span lang="zh-Hant">Pamogug v2 已正式推出，現在就能前往 GitHub 下載。使用前請確認裝置符合系統需求。</span><span lang="en">Pamogug v2 is officially released, and you can download it from GitHub now. Before using it, please check that your device meets the system requirements.</span></p>
+    <p class="small"><span lang="zh-Hant">Pamogug 已正式推出，現在就能前往 GitHub 下載。使用前請確認裝置符合系統需求。</span><span lang="en">Pamogug is officially released, and you can download it from GitHub now. Before using it, please check that your device meets the system requirements.</span></p>
   </div>
 </section>
 </main>
