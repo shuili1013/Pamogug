@@ -67,7 +67,7 @@ final class CameraPlace {
         this.slow = slow;
     }
 
-    private static boolean measures(Camera c) { return c.kinds.contains("speed") || c.kinds.contains("average"); }
+    static boolean measures(Camera c) { return c.kinds.contains("speed") || c.kinds.contains("average"); }
 
     private Set<String> kinds() {
         Set<String> kinds = new LinkedHashSet<>();
@@ -198,7 +198,10 @@ final class CameraPlace {
         return out;
     }
 
-    private boolean at(RouteCameras.Pass p) { return Math.abs(p.metres - metres) <= SpeedCameraAlerter.TECH_SAME_PLACE_M; }
+    private boolean at(RouteCameras.Pass p) {
+        Camera first = cameras.isEmpty() ? p.camera : cameras.get(0);
+        return SpeedCameraAlerter.onePlace(first, p.camera, Math.abs(p.metres - metres));
+    }
 
     /** Every camera in order along the route, those of a place together. */
     static List<CameraPlace> of(List<RouteCameras.Pass> cameras, List<RouteCameras.Pass> tech) {
@@ -208,7 +211,7 @@ final class CameraPlace {
             for (RouteCameras.Pass p : list) {
                 List<RouteCameras.Pass> here = null;
                 for (List<RouteCameras.Pass> place : places) {
-                    if (Math.abs(place.get(0).metres - p.metres) <= SpeedCameraAlerter.TECH_SAME_PLACE_M) {
+                    if (SpeedCameraAlerter.onePlace(place.get(0).camera, p.camera, Math.abs(place.get(0).metres - p.metres))) {
                         here = place;
                         break;
                     }

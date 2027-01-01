@@ -10,6 +10,7 @@ import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import tw.maps.SpeedCameraData.Camera;
 
 /**
  * Where one road runs above another the same way, and on which of the two a point is. Without a route nobody knows on which
@@ -18,7 +19,7 @@ import org.json.JSONObject;
 final class RoadLevels {
     private static final String TAG = "PamogugCameras", FILE = "tw_road_levels/levels.json";
     private static final RoadLevels NONE = new RoadLevels(Collections.emptySet(), Collections.emptySet());
-    private static RoadLevels held;
+    private static volatile RoadLevels held;
 
     private final Set<String> up, down;
 
@@ -46,6 +47,17 @@ final class RoadLevels {
         Set<String> ids = new HashSet<>();
         for (int i = 0; i < from.length(); i++) ids.add(from.getString(i));
         return ids;
+    }
+
+    /** Whether one of the two is up on a road and the other on the street beneath, as far as the list is read and knows. */
+    static boolean apart(Camera a, Camera b) {
+        RoadLevels levels = held;
+        return levels != null && levels.differ(a.id, b.id);
+    }
+
+    boolean differ(String a, String b) {
+        String one = a.split("/", 2)[0], other = b.split("/", 2)[0];
+        return up.contains(one) && down.contains(other) || down.contains(one) && up.contains(other);
     }
 
     /** What to say of a place, or "" where there is only one road or its cameras are not all on the same. */

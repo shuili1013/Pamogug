@@ -30,6 +30,8 @@ public class RoadLevelsTest {
         assertEquals("平面道路上", levels.words(place("b", "c/local/2"), true));
         assertEquals("at street level", levels.words(place("b"), false));
         assertEquals("", levels.words(place("d"), true));
+        assertEquals(true, levels.differ("a", "b/local") && levels.differ("c", "a"));
+        assertEquals("not known", false, levels.differ("a", "d") || levels.differ("b", "c") || levels.differ("a", "a"));
         assertEquals("one place with cameras on both", "", levels.words(place("a", "b"), true));
     }
 
@@ -40,6 +42,7 @@ public class RoadLevelsTest {
             RoadLevels levels = RoadLevels.read(new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
             assertEquals("the viaduct of Civic Boulevard", "高架道路上", levels.words(place("tw-6ygvq5r6"), true));
             assertEquals("and the street under it", "平面道路上", levels.words(place("tw-dkh05659"), true));
+            assertEquals("台74線35K and the junction beneath it", true, levels.differ("tw-p8yt6m95", "tw-0qbq8tmm"));
             return;
         }
         throw new AssertionError("no levels.json");
