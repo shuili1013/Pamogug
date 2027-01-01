@@ -90,6 +90,8 @@ data class HealthFacts(
     /** The other apps verified for the host of each link. */
     val shortLinkHolders: List<LinkTarget.App> = emptyList(),
     val mapsLinkHolders: List<LinkTarget.App> = emptyList(),
+    /** Maps was patched with other patches than those in this app. */
+    val outdated: Boolean = false,
 )
 
 fun checks(facts: HealthFacts): List<Check> {
@@ -101,6 +103,7 @@ fun checks(facts: HealthFacts): List<Check> {
         when {
             maps == null -> Check(R.string.check_maps, Status.PROBLEM, Message(R.string.check_maps_missing), Fix.PATCH)
             !maps.enabled -> Check(R.string.check_maps, Status.PROBLEM, Message(R.string.check_disabled, maps.versionName), Fix.ENABLE_MAPS)
+            facts.outdated -> Check(R.string.check_maps, Status.WARNING, Message(R.string.check_maps_old, maps.versionName), Fix.PATCH)
             else -> Check(R.string.check_maps, Status.OK, Message(R.string.check_version, maps.versionName))
         },
         needsMaps(R.string.check_source) { sourceCheck(facts.source, facts.sourceIgnored) },

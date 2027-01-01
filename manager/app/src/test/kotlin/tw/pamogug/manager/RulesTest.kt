@@ -97,6 +97,11 @@ class HealthTest {
 
     private fun status(facts: HealthFacts, title: Int) = checks(facts).single { it.title == title }.status
 
+    @Test fun `a Maps with the patches of an earlier version is to be patched again`() {
+        val check = checks(good.copy(outdated = true)).single { it.title == R.string.check_maps }
+        assertEquals(Status.WARNING to Fix.PATCH, check.status to check.fix)
+    }
+
     @Test fun `all green needs no fix`() {
         assertEquals(7, checks(good).size)
         // MicroG always offers its settings.

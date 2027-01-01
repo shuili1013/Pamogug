@@ -152,6 +152,8 @@ object DetoursContract {
 object Packages {
     const val STOCK_MAPS = "com.google.android.apps.maps"
     const val PATCHED_MAPS = "org.ungoogled.android.apps.maps.microg"
+    /** In the manifest of the patched Maps: which patches it was patched with. */
+    const val PATCHES_MARK = "tw.pamogug.PATCHES"
     const val ANDROID_AUTO = "com.google.android.projection.gearhead"
     const val PLAY_STORE = "com.android.vending"
     const val GOOGLE_PACKAGE_INSTALLER = "com.google.android.packageinstaller"

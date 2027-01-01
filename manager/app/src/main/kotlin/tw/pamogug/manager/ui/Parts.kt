@@ -196,10 +196,14 @@ fun Info(title: String, text: String) {
 
 /** A result, told by icon as well as colour, with the full story behind [more]. */
 @Composable
-fun StatusLine(status: Status, text: String, more: String? = null) =
+fun StatusLine(status: Status, text: String, more: String? = null, note: String? = null) =
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         StatusIcon(status)
-        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        if (note == null) Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        else Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+            Text(text, style = MaterialTheme.typography.titleMedium)
+            Note(note)
+        }
         if (more != null) Info(text, more)
     }
 

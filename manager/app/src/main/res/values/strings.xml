@@ -21,6 +21,10 @@
     <string name="home_failed">修補失敗，查看原因</string>
     <string name="home_running">查看修補進度</string>
     <string name="home_supported">支援 Google 地圖 %1$s</string>
+    <string name="outdated_title">地圖需要重新修補</string>
+    <string name="outdated_text">地圖還是用舊版 Pamogug 修補的。重新修補並安裝後，才會有新功能和修正。</string>
+    <string name="outdated_notification">Pamogug 已更新，請重新修補地圖</string>
+    <string name="outdated_channel">更新後的提醒</string>
     <string name="home_disabled">地圖已被停用</string>
 
     <string name="file_intro">請選擇你自己下載的 APKM。本 App 不下載也不提供 Google 的檔案。</string>
@@ -119,6 +123,7 @@
     <string name="status_unknown">無法判斷</string>
 
     <string name="check_maps">修補版地圖</string>
+    <string name="check_maps_old">已安裝 %1$s，但還是用舊版 Pamogug 修補的。請重新修補並安裝。</string>
     <string name="check_maps_missing">尚未安裝。</string>
     <string name="check_disabled">已安裝 %1$s，但被停用。</string>
     <string name="check_version">已安裝 %1$s</string>

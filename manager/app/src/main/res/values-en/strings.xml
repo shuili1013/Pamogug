@@ -20,6 +20,10 @@
     <string name="home_failed">Patching failed, see why</string>
     <string name="home_running">View progress</string>
     <string name="home_supported">For Google Maps %1$s</string>
+    <string name="outdated_title">Maps needs to be patched again</string>
+    <string name="outdated_text">Maps still has the patches of an earlier Pamogug. Patch and install it again to get what is new.</string>
+    <string name="outdated_notification">Pamogug was updated: patch Maps again</string>
+    <string name="outdated_channel">Reminders after an update</string>
     <string name="home_disabled">Maps is disabled</string>
 
     <string name="file_intro">Choose the APKM you downloaded yourself. This app neither downloads nor provides files of Google\'s.</string>
@@ -118,6 +122,7 @@
     <string name="status_unknown">Cannot tell</string>
 
     <string name="check_maps">Patched Maps</string>
+    <string name="check_maps_old">%1$s is installed, but with the patches of an earlier Pamogug. Patch and install it again.</string>
     <string name="check_maps_missing">Not installed.</string>
     <string name="check_disabled">%1$s is installed but disabled.</string>
     <string name="check_version">%1$s is installed</string>

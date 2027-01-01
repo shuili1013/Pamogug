@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import rikka.shizuku.ShizukuProvider
+import tw.pamogug.core.Packages
 import tw.pamogug.manager.flow.PatchFlow
 import tw.pamogug.manager.flow.RunnerTools
 import tw.pamogug.manager.health.HealthProbe
@@ -43,9 +44,16 @@ class Graph(context: Context) {
         context.filesDir.resolve("update").deleteRecursively()
         UpdateFlow(phone.installed(context.packageName)?.versionName.orEmpty(), scope)
     }
+    private val tools by lazy { RunnerTools(AndroidPatchRunner(context)) }
     val flow by lazy {
         val saved = context.getSharedPreferences("flow", Context.MODE_PRIVATE)
-        PatchFlow(context.filesDir.resolve("input"), saved, RunnerTools(AndroidPatchRunner(context)), phone, scope)
+        PatchFlow(context.filesDir.resolve("input"), saved, tools, phone, scope)
+    }
+
+    /** As [tw.pamogug.manager.flow.FlowState.outdated], without the rest of [flow]. Reads files. */
+    fun patchedWithOthers(): Boolean {
+        val maps = phone.installed(Packages.PATCHED_MAPS) ?: return false
+        return runCatching(tools::revision).getOrNull()?.let { it != maps.patches } ?: false
     }
 }
 

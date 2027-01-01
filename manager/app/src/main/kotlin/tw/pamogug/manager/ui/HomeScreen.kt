@@ -67,6 +67,7 @@ fun HomeScreen(flow: PatchFlow, microg: MicrogFlow, update: UpdateFlow, installe
             SourceLink()
             UpdateButton(update, updateStep)
         }
+        if (remindsToPatch(state, run)) Block { StatusLine(Status.WARNING, stringResource(R.string.outdated_title), note = stringResource(R.string.outdated_text)) }
         Main(state, run, open)
         if (updateStep != UpdateStep.Idle) UpdateBlock(updateStep)
         state.installed?.let { InstalledMaps(it, state, open) }
@@ -77,6 +78,10 @@ fun HomeScreen(flow: PatchFlow, microg: MicrogFlow, update: UpdateFlow, installe
         }
     }
 }
+
+/** Not while it is being patched again or waits to be installed: the main button leads on to that. */
+private fun remindsToPatch(state: FlowState, run: PatchState) =
+    state.outdated && run !is PatchState.Running && !state.starting && (state.output == null || state.install == InstallStep.Installed)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
