@@ -72,7 +72,7 @@ public final class NativeCameraUi {
     private static volatile List<CameraAhead.Item> onRoute = Collections.emptyList();
     private static volatile double reached;
     /** The same also without a destination, where the metres are those driven so far. */
-    private static volatile Near near = new Near(Collections.emptyList(), 0);
+    private static volatile Near near = new Near(Collections.emptyList(), 0, 0, 0);
 
     private NativeCameraUi() {}
 
@@ -106,6 +106,8 @@ public final class NativeCameraUi {
             Context app = NativeCameraEvents.application();
             if (progress == null || app == null) {
                 Object free = app == null || guidance != null ? null : NativeCameraEvents.get(state, "d");
+                // Without a route Maps calls the viaduct like the street beneath, or nothing: both are announced, with the level.
+                SpeedCameraAlerts.alerter.elsewhere = id -> false;
                 if (free == null || !cruise(NativeCameraEvents.get(free, "a"), app)) {
                     cruise.clear();
                     SpeedCameraAlerts.cruising(false);
@@ -116,6 +118,8 @@ public final class NativeCameraUi {
             RoadReports.driving(optional(NativeCameraEvents.get(guidance, "a"), "h"));
             RoadQuestions.navigating(true);
             SpeedCameraAlerts.cruising(false);
+            Set<String> elsewhere = NativeCameraEvents.elsewhere(NativeCameraEvents.get(progress, "b"));
+            SpeedCameraAlerts.alerter.elsewhere = elsewhere::contains;
             boolean cameras = ManagerSettings.speedCameras(app), enforcement = ManagerSettings.techEnforcement(app);
             RouteZones through = cameras ? NativeCameraEvents.zones(NativeCameraEvents.get(progress, "b")) : null;
             if (!(boolean) NativeCameraEvents.get(progress, "q")) {
@@ -136,9 +140,9 @@ public final class NativeCameraUi {
                 items.removeIf(i -> !i.place.wanted(cameras, enforcement));
             }
             double at = ((Number) NativeCameraEvents.call(progress, "b")).doubleValue();
-            near = new Near(items, at);
+            double speed = speed(NativeCameraEvents.get(guidance, "a"));
+            near = new Near(items, at, speed, since(NativeCameraEvents.get(guidance, "a")));
             synchronized (ahead) {
-                double speed = speed(NativeCameraEvents.get(guidance, "a"));
                 ahead.update(items, at, speed);
                 if (ahead.passed) {
                     Log.i(TAG, "camera passed");
@@ -168,19 +172,18 @@ public final class NativeCameraUi {
             if (at == cruisedAt.get()) return true;
             cruisedAt = new WeakReference<>(at);
         }
-        cruise(((Number) NativeCameraEvents.get(at, "c")).doubleValue(), ((Number) NativeCameraEvents.get(at, "d")).doubleValue(), speed(at), optional(at, "h"), app);
+        cruise(((Number) NativeCameraEvents.get(at, "c")).doubleValue(), ((Number) NativeCameraEvents.get(at, "d")).doubleValue(), speed(at), optional(at, "h"), since(at), app);
         tellInCar(app);
         return true;
     }
 
     /** The same on the phone, which Maps tells nothing of where it is. [speed] in m/s and [heading] in degrees, or NaN. On the main thread. */
-    static void cruiseOnPhone(double lat, double lng, double speed, double heading, Context app) {
+    static void cruiseOnPhone(double lat, double lng, double speed, double heading, long since, Context app) {
         try {
             // It may have ended meanwhile.
             if (!SpeedCameraAlerts.phoneOnly()) return;
-            cruise(lat, lng, speed, heading, app);
-            CruiseAlert.Text text = told(false, app);
-            if (text == null) CruiseNotice.hide(app); else CruiseNotice.show(app, text, NativeCameraEvents.chinese());
+            cruise(lat, lng, speed, heading, since, app);
+            tellOnPhone(app);
             PhoneCruise.driving(speed * 3.6);
         } catch (Throwable t) {
             warn("no alerts on the phone", t);
@@ -206,12 +209,27 @@ public final class NativeCameraUi {
     /** So near, it would be read as 0. */
     private static final int HERE_M = 5;
 
-    /** The [camera] is being announced now, and there is no destination. It may be the next position that has it ahead. */
-    static void announced(String camera) {
+    /**
+     * The first sound for the [camera] is to be heard now, and there is no destination: the card comes with it. It may be
+     * the next position that has it ahead.
+     */
+    static void announced(String camera, Context app) {
         synchronized (ahead) {
             toldOf = camera;
             toldAt = SystemClock.elapsedRealtime();
         }
+        new Handler(Looper.getMainLooper()).post(() -> {
+            try {
+                if (SpeedCameraAlerts.phoneOnly()) tellOnPhone(app); else if (SpeedCameraAlerts.cruisingInCar()) tellInCar(app);
+            } catch (Throwable t) {
+                warn("no card", t);
+            }
+        });
+    }
+
+    private static void tellOnPhone(Context app) {
+        CruiseAlert.Text text = told(false, app);
+        if (text == null) CruiseNotice.hide(app); else CruiseNotice.show(app, text, NativeCameraEvents.chinese());
     }
 
     /** What is to be read of that now, or null. [brief] if the card stays no longer than one of Maps' own. */
@@ -227,14 +245,14 @@ public final class NativeCameraUi {
 
     private static void tellInCar(Context app) { CameraAheadView.tell(told(true, app)); }
 
-    private static void cruise(double lat, double lng, double speed, double towards, Context app) {
+    private static void cruise(double lat, double lng, double speed, double towards, long since, Context app) {
         boolean speedCameras = ManagerSettings.speedCameras(app), enforcement = ManagerSettings.techEnforcement(app);
         Points all = PointsStore.get(app);
         synchronized (ahead) {
             List<CameraAhead.Item> items = cruise.update(
                     speedCameras ? SpeedCameraAlerts.listed(all, false) : null, enforcement ? SpeedCameraAlerts.listed(all, true) : null,
                     speedCameras && all != null ? all.zones : null, lat, lng, speed, towards, SystemClock.elapsedRealtime());
-            near = new Near(items, cruise.driven);
+            near = new Near(items, cruise.driven, speed, since);
             ahead.update(items, cruise.driven, speed);
             if (ahead.passed) {
                 Log.i(TAG, "camera passed without a route");
@@ -257,24 +275,31 @@ public final class NativeCameraUi {
             speeding(Double.NaN);
         }
         onRoute = Collections.emptyList();
-        near = new Near(Collections.emptyList(), 0);
+        near = new Near(Collections.emptyList(), 0, 0, 0);
         show();
     }
 
     private static final class Near {
         final List<CameraAhead.Item> items;
-        final double at;
+        private final double at, speed;
+        private final long since;
 
-        Near(List<CameraAhead.Item> items, double at) {
-            this.items = items; this.at = at;
+        /** [at] metres, going [speed] m/s or NaN, when it was [since] on the clock that goes on in sleep. */
+        Near(List<CameraAhead.Item> items, double at, double speed, long since) {
+            this.items = items; this.at = at; this.speed = speed; this.since = since;
         }
+
+        /** Where one is by now: the positions come once a second. */
+        double now() { return at + Sentences.driven(speed, SystemClock.elapsedRealtime() - since); }
     }
 
     /** The place ahead that this camera is part of, with the metres to it, or null. */
     static CameraAhead.Item ahead(String camera) {
         Near now = near;
+        double at = now.now();
         for (CameraAhead.Item i : now.items) {
-            if (i.metres > now.at && !i.place.end && i.place.ids().contains(camera)) return new CameraAhead.Item(i.id, (int) (i.metres - now.at), i.place);
+            if (i.metres <= at || i.place.end || !i.place.ids().contains(camera)) continue;
+            return new CameraAhead.Item(i.id, (int) (i.metres - at), i.place);
         }
         return null;
     }
@@ -354,6 +379,17 @@ public final class NativeCameraUi {
     /** In m/s, from Maps' location (ajua), or NaN. */
     private static double speed(Object location) throws ReflectiveOperationException {
         return optional(location, "j");
+    }
+
+    /** When one was at a [location] (ajua), which Maps tells only some time later. */
+    private static long since(Object location) {
+        long now = SystemClock.elapsedRealtime();
+        try {
+            long then = (long) NativeCameraEvents.call(NativeCameraEvents.get(location, "l"), "toMillis");
+            return then > now || then < now - 10_000 ? now : then;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return now;
+        }
     }
 
     static double optional(Object location, String field) throws ReflectiveOperationException {

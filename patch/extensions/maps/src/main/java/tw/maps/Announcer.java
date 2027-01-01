@@ -38,6 +38,9 @@ final class Announcer {
 
         /** Whether there is no time left for a sentence. */
         boolean late(long now) { return false; }
+
+        /** Its first sound, the tone or the voice, is to be heard now, or there will be none: what is read of it comes up. */
+        void heard() {}
     }
 
     /** A sentence that has been made. */
@@ -76,9 +79,9 @@ final class Announcer {
         /** Whether the tone sounds before the sentence, not only instead of it. */
         private final boolean both;
         private long since;
-        private boolean toned, mute, asked, saying, begun;
+        private boolean toned, mute, asked, saying, begun, heard;
         private int tries;
-        private long until, length = LENGTH_MS;
+        private long until, askedAt, length = LENGTH_MS;
         private Made made;
 
         Item(Sound sound, Sentence sentence, boolean both, long since) {
@@ -89,6 +92,12 @@ final class Announcer {
 
         private boolean waits() { return sentence != null && sentence.waits(); }
 
+        private void hear() {
+            if (sentence == null || heard) return;
+            heard = true;
+            sentence.heard();
+        }
+
         private boolean begun() { return asked || saying || made != null || toned && sound != null; }
     }
 
@@ -96,6 +105,8 @@ final class Announcer {
     private final LinkedList<Item> items = new LinkedList<>();
     /** When the last sentence ended. */
     long spoken = Long.MIN_VALUE / 2;
+    /** How long it takes to make a sentence, by the last ones. */
+    long making = 300;
 
     Announcer(Out out) { this.out = out; }
 
@@ -125,11 +136,13 @@ final class Announcer {
             String text = i.sentence == null ? "" : i.sentence.text(now);
             boolean waited = now - i.since > (i.mute || i.both && !i.toned && !i.sentence.lasts() ? TONE_WAIT_MS : VOICE_WAIT_MS);
             if (text == null || waited && (i.mute || i.both)) {
+                if (text == null) i.heard = true;
                 next(i);
                 continue;
             }
             if (!i.toned && (i.mute || i.both)) {
                 if (out.speaking()) return AGAIN_MS;
+                i.hear();
                 out.tone(i.sound);
                 i.toned = true;
                 continue;
@@ -160,6 +173,7 @@ final class Announcer {
             } else {
                 i.sentence.taken();
                 i.asked = true;
+                i.askedAt = now;
                 i.until = now + MAKE_MS;
                 out.make(i, text);
             }
@@ -174,6 +188,7 @@ final class Announcer {
         }
         i.asked = false;
         i.made = made;
+        if (made != null) making = (making + Math.min(2000, out.now() - i.askedAt)) / 2;
         if (made == null) fail(i, "not made"); else i.length = made.ms;
     }
 
@@ -181,6 +196,7 @@ final class Announcer {
     void begun(Item i, long ms) {
         if (i != items.peek() || !i.saying) return;
         i.begun = true;
+        i.hear();
         i.until = out.now() + Math.max(0, ms) + END_MS;
     }
 
@@ -202,6 +218,7 @@ final class Announcer {
 
     private void next(Item i) {
         if (i.begun) spoken = out.now();
+        i.hear();
         if (i.made != null) out.forget(i.made);
         items.remove(i);
     }

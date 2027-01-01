@@ -333,7 +333,8 @@ public final class SpeedCameraAlerts {
         private final class Ahead extends Announcer.Sentence {
             private final CameraPlace place;
             private final double lat, lng, heading;
-            private int metres, taken;
+            /** As far as it is, as far as it will be when the number is heard, and what has been made a sentence of. */
+            private int metres, heard, taken, tries;
 
             Ahead(CameraPlace place, double lat, double lng, double heading) {
                 this.place = place; this.lat = lat; this.lng = lng; this.heading = heading;
@@ -346,11 +347,14 @@ public final class SpeedCameraAlerts {
                         : (int) SpeedCameraAlerter.ahead(place.cameras.get(0), previous.getLatitude(), previous.getLongitude(), heading);
                 boolean chinese = NativeCameraEvents.chinese();
                 // With a route it is known on which of two roads one drives, and only what is on that is announced.
-                return metres <= 0 ? null : Sentences.ahead(is, metres, speed(), navigating() ? "" : RoadLevels.get(app).words(is, chinese), chinese);
+                if (metres <= 0) return null;
+                heard = Sentences.heard(metres, speed() / 3.6, announcer.making);
+                return Sentences.ahead(is, heard, speed(), navigating() ? "" : RoadLevels.get(app).words(is, chinese), chinese);
             }
 
-            @Override void taken() { taken = metres; }
-            @Override boolean right() { return taken - metres <= Math.max(30, taken / 5); }
+            @Override void taken() { taken = heard; tries++; }
+            @Override boolean right() { return Sentences.right(taken, Sentences.heard(metres, speed() / 3.6, 0), tries > 1); }
+            @Override void heard() { if (!navigating()) NativeCameraUi.announced(place.ids().get(0), app); }
             /** Of two places close together the second comes after the sentence for the first. */
             @Override boolean lasts() { return true; }
             /** Its first words take so long. */
@@ -506,7 +510,8 @@ public final class SpeedCameraAlerts {
                 drivenAt = SystemClock.elapsedRealtime();
                 if (phoneOnly()) {
                     double lat = fix.getLatitude(), lng = fix.getLongitude(), fast = speed, towards = heading;
-                    main.post(() -> NativeCameraUi.cruiseOnPhone(lat, lng, fast, towards, app));
+                    long since = fix.getElapsedRealtimeNanos() / 1_000_000;
+                    main.post(() -> NativeCameraUi.cruiseOnPhone(lat, lng, fast, towards, since, app));
                 }
                 SpeedCameraAlerter.Sound sound = alerter.at(cameras, points, fix.getLatitude(), fix.getLongitude(),
                         speed, heading, fix.getElapsedRealtimeNanos() / 1_000_000);
@@ -514,8 +519,8 @@ public final class SpeedCameraAlerts {
                 if (sound == SpeedCameraAlerter.Sound.TOO_FAST && (!tooFast || speeding.follows(SystemClock.elapsedRealtime()))) return;
                 if (sound == SpeedCameraAlerter.Sound.NONE) return;
                 Log.i(TAG, "not announced by Maps: " + alerter.last);
-                if (sound != SpeedCameraAlerter.Sound.TOO_FAST && !navigating()) NativeCameraUi.announced(alerter.last);
                 if (!ManagerSettings.voice(app)) {
+                    if (sound != SpeedCameraAlerter.Sound.TOO_FAST && !navigating()) NativeCameraUi.announced(alerter.last, app);
                     play(app, sound);
                     return;
                 }

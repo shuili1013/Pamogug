@@ -169,6 +169,15 @@ public class SpeedCameraAlerterTest {
                 driveTech(SpeedCameraDataTest.parse(FREEWAY.replace("往北", "往南")), here, LAT, LNG, 0, 90).get(0).sound);
     }
 
+    @Test public void nothingOfTheRoadBeneath() {
+        tech = SpeedCameraDataTest.parseTech(TAIPEI);
+        String id = tech.near(25.050497, 121.508167).get(0).id;
+        alerter.elsewhere = id::equals;
+        assertEquals(0, drive(null, 25.050497, 121.508167, 90, 50, 1500, 500, 5, null).size());
+        alerter.elsewhere = other -> false;
+        assertEquals(1, drive(null, 25.050497, 121.508167, 90, 50, 1500, 500, 5, null).size());
+    }
+
     @Test public void neverTwoSoundsAtOnce() {
         StringBuilder many = new StringBuilder(), cameras = new StringBuilder();
         for (int i = 0; i < 12; i++) {

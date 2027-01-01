@@ -55,6 +55,17 @@ final class RoadLevels {
         return levels != null && levels.differ(a.id, b.id);
     }
 
+    /** Whether this camera is on the street beneath another road, as far as the list is read and knows. */
+    static boolean beneath(String camera) {
+        RoadLevels levels = held;
+        return levels != null && levels.down.contains(camera.split("/", 2)[0]);
+    }
+
+    static boolean beneath(CameraPlace place) {
+        for (String id : place.ids()) if (!beneath(id)) return false;
+        return !place.cameras.isEmpty();
+    }
+
     boolean differ(String a, String b) {
         String one = a.split("/", 2)[0], other = b.split("/", 2)[0];
         return up.contains(one) && down.contains(other) || down.contains(one) && up.contains(other);

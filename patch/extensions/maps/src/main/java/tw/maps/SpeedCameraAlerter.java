@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import tw.maps.SpeedCameraData.Camera;
 
@@ -39,6 +40,9 @@ final class SpeedCameraAlerter {
     private static final double TECH_SAME_PLACE_M = 100;
     /** As far from a speed camera as enforcement that measures no speed is still at the same junction. */
     private static final double OTHER_JUNCTION_M = 70;
+
+    /** Which cameras are on the road above or beneath the one driven on: nothing is said of them. */
+    volatile Predicate<String> elsewhere = id -> false;
 
     private static final class Seen {
         long last;
@@ -84,7 +88,7 @@ final class SpeedCameraAlerter {
         if (now - sounded < BETWEEN_MS) return Sound.NONE;
 
         for (Camera c : ahead) {
-            if (natively.contains(c.id)) continue;
+            if (natively.contains(c.id) || elsewhere.test(c.id)) continue;
             Seen s = seen.get(c.id);
             if (s == null && before.contains(c.id)) {
                 for (Camera other : cameras.near(c.lat, c.lng)) {
@@ -104,7 +108,7 @@ final class SpeedCameraAlerter {
             }
         }
         for (Camera c : techAhead) {
-            if (natively.contains(c.id) || seen.containsKey(c.id) || !before.contains(c.id)) continue;
+            if (natively.contains(c.id) || seen.containsKey(c.id) || !before.contains(c.id) || elsewhere.test(c.id)) continue;
             for (Camera other : tech.near(c.lat, c.lng)) if (onePlace(c, other, apart(c, other))) see(other, now);
             sounded = now;
             last = c.id;

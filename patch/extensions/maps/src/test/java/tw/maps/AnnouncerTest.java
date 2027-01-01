@@ -83,7 +83,11 @@ public class AnnouncerTest {
         @Override void taken() { taken = metres; }
         @Override boolean right() { return taken - metres <= 30; }
         @Override boolean late(long now) { return metres < 40; }
+        @Override void heard() { cards.add(phone.time + " " + Math.round(from)); }
     }
+
+    /** When the card for each came up, and for which. */
+    private final List<String> cards = new ArrayList<>();
 
     private final Phone phone = new Phone();
     private final Announcer announcer = new Announcer(phone);
@@ -208,6 +212,28 @@ public class AnnouncerTest {
         add(Sound.ENFORCEMENT, new Camera(300, 15), true);
         add(Sound.AHEAD, new Camera(330, 15) { @Override boolean lasts() { return true; } }, true);
         heard(20_000, "0 ENFORCEMENT", "1200 290 m", "5700 AHEAD", "6900 234 m");
+    }
+
+    @Test public void theCardComesWithTheFirstSound() {
+        phone.lasts = 4500;
+        add(Sound.ENFORCEMENT, new Camera(300, 15), true);
+        add(Sound.AHEAD, new Camera(330, 15) { @Override boolean lasts() { return true; } }, true);
+        phone.run(20_000);
+        assertEquals("not while the one before is spoken of", Arrays.asList("0 300", "5700 330"), cards);
+    }
+
+    @Test public void theCardComesWithTheVoiceAlone() {
+        add(Sound.AHEAD, new Camera(300, 15), false);
+        heard(15_000, "500 300 m");
+        assertEquals(Arrays.asList("500 300"), cards);
+    }
+
+    @Test public void itIsKnownHowLongASentenceTakes() {
+        phone.makes = 900;
+        add(Sound.AHEAD, new Camera(300, 15), false);
+        add(Sound.AHEAD, new Camera(600, 15), false);
+        phone.run(20_000);
+        assertEquals(750, announcer.making, 30);
     }
 
     @Test public void aSentenceWithoutAToneWaitsAsLong() {

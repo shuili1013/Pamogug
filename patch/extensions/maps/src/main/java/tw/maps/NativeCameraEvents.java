@@ -7,6 +7,8 @@ import android.util.Log;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
+import java.util.Collections;
+import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -61,6 +63,27 @@ public final class NativeCameraEvents {
         Zones(Object line, RouteZones on) {
             this.line = new WeakReference<>(line); this.on = on;
         }
+    }
+
+    /** The cameras above or beneath each route, by its line, as long as Maps has that. */
+    private static final List<Level> levels = new ArrayList<>();
+
+    private static final class Level {
+        final WeakReference<Object> line;
+        final Set<String> elsewhere;
+
+        Level(Object line, Set<String> elsewhere) {
+            this.line = new WeakReference<>(line); this.elsewhere = elsewhere;
+        }
+    }
+
+    /** Those of a route (yij). */
+    static Set<String> elsewhere(Object route) throws ReflectiveOperationException {
+        Object line = get(route, "k");
+        synchronized (levels) {
+            for (Level l : levels) if (l.line.get() == line) return l.elsewhere;
+        }
+        return Collections.emptySet();
     }
 
     /** What our own sounds keep quiet about: cameras Maps has announced, and the rows of the zone driven through. */
@@ -333,8 +356,15 @@ public final class NativeCameraEvents {
         List<RouteCameras.Road> roads = roads((Object[]) get(route, "j"));
         // The same for all of the route, whatever comes meanwhile.
         Points points = cameras || enforcement ? PointsStore.get(app) : null;
-        List<RouteCameras.Pass> speed = passes(path, cameras ? SpeedCameraAlerts.listed(points, false) : null, roads),
-                tech = passes(path, enforcement ? SpeedCameraAlerts.listed(points, true) : null, roads);
+        Set<String> elsewhere = new HashSet<>();
+        List<RouteCameras.Pass> speed = passes(path, cameras ? SpeedCameraAlerts.listed(points, false) : null, roads, elsewhere),
+                tech = passes(path, enforcement ? SpeedCameraAlerts.listed(points, true) : null, roads, elsewhere);
+        // A road that goes round may pass it once on each level.
+        for (List<RouteCameras.Pass> list : Arrays.asList(speed, tech)) for (RouteCameras.Pass p : list) elsewhere.remove(p.camera.id);
+        synchronized (levels) {
+            levels.removeIf(l -> l.line.get() == null || l.line.get() == line);
+            levels.add(new Level(line, elsewhere));
+        }
         List<CameraPlace> starts = new ArrayList<>(), ends = new ArrayList<>();
         RouteZones through = cameras && points != null ? through(path, roads, points) : null;
         if (through != null) {
@@ -384,8 +414,8 @@ public final class NativeCameraEvents {
         }
     }
 
-    private static List<RouteCameras.Pass> passes(RouteCameras path, SpeedCameraData data, List<RouteCameras.Road> roads) {
-        return data == null ? new ArrayList<>() : path.passes(data, roads);
+    private static List<RouteCameras.Pass> passes(RouteCameras path, SpeedCameraData data, List<RouteCameras.Road> roads, Set<String> elsewhere) {
+        return data == null ? new ArrayList<>() : path.passes(data, roads, elsewhere);
     }
 
     /** What the road is called after each turn (yja), from its point (j) on. Without them the line has to do. */

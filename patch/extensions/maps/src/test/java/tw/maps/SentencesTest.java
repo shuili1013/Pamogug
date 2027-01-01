@@ -36,6 +36,18 @@ public class SentencesTest {
         says("前方 150 公尺有科技執法測速，速限 50，目前時速 62", "Traffic enforcement in 150 meters, limit 50. Your speed is 62", place(50, 0, "red", "speed"), 149, 62);
     }
 
+    @Test public void theNumberIsRightWhenItIsHeard() {
+        assertEquals("50 km/h, a sentence after 0.3 s and its number a second later", 92, Sentences.heard(110, 50 / 3.6, 300), 1);
+        assertEquals("no faster than is known", 110, Sentences.heard(110, Double.NaN, 300));
+        assertEquals("standing", 110, Sentences.heard(110, 0, 300));
+        assertEquals(10, Sentences.heard(12, 30, 300));
+        assertEquals("the last position is a second old", 27.8, Sentences.driven(27.8, 1000), 0.1);
+        assertEquals("nobody knows after that", 2 * 27.8, Sentences.driven(27.8, 60_000), 0.1);
+        assertEquals(true, Sentences.right(110, 97, false));
+        assertEquals("said anew", false, Sentences.right(110, 90, false));
+        assertEquals("rather than not at all", true, Sentences.right(110, 90, true));
+    }
+
     @Test public void onWhichOfTwoRoads() {
         CameraPlace camera = place(50, 0, "speed"), red = place(0, 0, "red");
         assertEquals("前方 300 公尺有測速照相，速限 50，目前時速 62，平面道路上", Sentences.ahead(camera, 304, 62, "平面道路上", true));

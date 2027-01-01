@@ -5,7 +5,21 @@ final class Sentences {
     /** For a speed that is not known. */
     static final int UNKNOWN = -1;
 
+    /** From the begin of a sentence about what is ahead until its number is heard. */
+    private static final long NUMBER_MS = 1000;
+    /** So long after a position it is still known where one is. */
+    private static final long KNOWN_MS = 2000;
+
     private Sentences() {}
+
+    /** The metres gone in so many [ms] at [speed] m/s, or 0 if that is not known. */
+    static double driven(double speed, long ms) { return speed > 0 ? speed * Math.max(0, Math.min(KNOWN_MS, ms)) / 1000 : 0; }
+
+    /** How far it will be when one hears the number, with [metres] to go now and the sentence beginning in so many [ms]. */
+    static int heard(int metres, double speed, long ms) { return Math.max(Math.min(metres, 10), (int) (metres - driven(speed, ms + NUMBER_MS))); }
+
+    /** Whether a distance that has been [said] may still be, when it will be [metres]; less strictly after a [second] try. */
+    static boolean right(int said, int metres, boolean second) { return Math.abs(said - metres) <= (second ? Math.max(30, said / 5) : Math.max(15, said / 10)); }
 
     static String ahead(CameraPlace place, int metres, int speed, boolean chinese) { return ahead(place, metres, speed, "", chinese); }
 
