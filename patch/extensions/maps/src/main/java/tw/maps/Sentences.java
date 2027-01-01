@@ -7,8 +7,13 @@ final class Sentences {
 
     private Sentences() {}
 
-    /** [place] is so many [metres] ahead, going [speed] km/h. Speeds are said without the unit. */
-    static String ahead(CameraPlace place, int metres, int speed, boolean chinese) {
+    static String ahead(CameraPlace place, int metres, int speed, boolean chinese) { return ahead(place, metres, speed, "", chinese); }
+
+    /**
+     * [place] is so many [metres] ahead, going [speed] km/h. Speeds are said without the unit. [road] is on which of two
+     * roads it is, one above the other, or "".
+     */
+    static String ahead(CameraPlace place, int metres, int speed, String road, boolean chinese) {
         String away = away(metres, chinese), what;
         boolean limited = place.speed && place.limit > 0;
         switch (place.kind) {
@@ -23,7 +28,7 @@ final class Sentences {
         if (limited && place.slow > 0) limit += (chinese ? "，慢車道 " : ", slow lane ") + place.slow;
         // Where nobody measures it, it does not matter.
         String now = !place.speed || speed < 0 ? "" : (chinese ? "，目前時速 " : ". Your speed is ") + speed;
-        return what + limit + now;
+        return what + limit + now + (road.isEmpty() ? "" : (chinese ? "，" : now.isEmpty() ? ", " : ". It is ") + road);
     }
 
     /** As CameraAhead.text, for the ear. */

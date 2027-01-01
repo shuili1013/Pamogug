@@ -52,7 +52,7 @@ public final class SpeedCameraAlerts {
     private static final int MIN_BYTES = 50_000, MAX_BYTES = 2_000_000, TIMEOUT_MS = 15_000;
 
     private static Context service;
-    private static boolean guiding, cruising;
+    private static boolean guiding, cruising, phone;
     private static Run run;
 
     /** Kept between runs: a new route is a new session, and must not repeat the last camera. */
@@ -111,6 +111,14 @@ public final class SpeedCameraAlerts {
         if (now != cruising) update(() -> cruising = now);
     }
 
+    /** The same on the phone, while its map is open. */
+    static void onPhone(boolean now) { update(() -> phone = now); }
+
+    /** Whether nothing else tells where one is: no navigation and no car. */
+    static synchronized boolean phoneOnly() { return phone && !guiding && !cruising; }
+
+    static synchronized boolean cruisingInCar() { return cruising; }
+
     public static void serviceCreated(Context navigationService) {
         update(() -> service = navigationService);
     }
@@ -129,8 +137,8 @@ public final class SpeedCameraAlerts {
         try {
             change.run();
             // Without a destination that service need not be there.
-            Context app = service != null ? service.getApplicationContext() : cruising ? NativeCameraEvents.application() : null;
-            boolean want = (guiding || cruising) && app != null;
+            Context app = service != null ? service.getApplicationContext() : cruising || phone ? NativeCameraEvents.application() : null;
+            boolean want = (guiding || cruising || phone) && app != null;
             if (want == (run != null)) return;
             if (want) {
                 run = new Run(app);
@@ -250,6 +258,7 @@ public final class SpeedCameraAlerts {
     }
 
     private static final class Run implements LocationListener, Announcer.Out {
+        private final Handler main = new Handler(android.os.Looper.getMainLooper());
         private final Context app;
         private final HandlerThread thread = new HandlerThread(TAG);
         private final Handler handler;
@@ -335,11 +344,15 @@ public final class SpeedCameraAlerts {
                 CameraPlace is = item == null ? place : item.place;
                 metres = item != null ? item.metres : previous == null || Double.isNaN(heading) ? 0
                         : (int) SpeedCameraAlerter.ahead(place.cameras.get(0), previous.getLatitude(), previous.getLongitude(), heading);
-                return metres <= 0 ? null : Sentences.ahead(is, metres, speed(), NativeCameraEvents.chinese());
+                boolean chinese = NativeCameraEvents.chinese();
+                // With a route it is known on which of two roads one drives, and only what is on that is announced.
+                return metres <= 0 ? null : Sentences.ahead(is, metres, speed(), navigating() ? "" : RoadLevels.get(app).words(is, chinese), chinese);
             }
 
             @Override void taken() { taken = metres; }
             @Override boolean right() { return taken - metres <= Math.max(30, taken / 5); }
+            /** Of two places close together the second comes after the sentence for the first. */
+            @Override boolean lasts() { return true; }
             /** Its first words take so long. */
             @Override boolean late(long now) { return metres < Math.max(40, speed() / 3.6 * 3); }
         }
@@ -491,12 +504,17 @@ public final class SpeedCameraAlerts {
                 // For when Maps does not say how fast it is.
                 driven = speed * 3.6;
                 drivenAt = SystemClock.elapsedRealtime();
+                if (phoneOnly()) {
+                    double lat = fix.getLatitude(), lng = fix.getLongitude(), fast = speed, towards = heading;
+                    main.post(() -> NativeCameraUi.cruiseOnPhone(lat, lng, fast, towards, app));
+                }
                 SpeedCameraAlerter.Sound sound = alerter.at(cameras, points, fix.getLatitude(), fix.getLongitude(),
                         speed, heading, fix.getElapsedRealtimeNanos() / 1_000_000);
                 boolean tooFast = ManagerSettings.tones(app) ? ManagerSettings.speedingSound(app) != Speeding.OFF : ManagerSettings.speedingTimes(app) > 0;
                 if (sound == SpeedCameraAlerter.Sound.TOO_FAST && (!tooFast || speeding.follows(SystemClock.elapsedRealtime()))) return;
                 if (sound == SpeedCameraAlerter.Sound.NONE) return;
                 Log.i(TAG, "not announced by Maps: " + alerter.last);
+                if (sound != SpeedCameraAlerter.Sound.TOO_FAST && !navigating()) NativeCameraUi.announced(alerter.last);
                 if (!ManagerSettings.voice(app)) {
                     play(app, sound);
                     return;

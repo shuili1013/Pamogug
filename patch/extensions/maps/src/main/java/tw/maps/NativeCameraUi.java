@@ -161,20 +161,79 @@ public final class NativeCameraUi {
     private static boolean cruise(Object at, Context app) throws ReflectiveOperationException {
         if (at != null) RoadReports.driving(optional(at, "h"));
         if (at == null || !ManagerSettings.cruiseInCar(app) || !CarConnection.projecting(app, SystemClock.elapsedRealtime())) return false;
-        boolean speedCameras = ManagerSettings.speedCameras(app), enforcement = ManagerSettings.techEnforcement(app);
-        if (!speedCameras && !enforcement) return false;
+        if (!ManagerSettings.speedCameras(app) && !ManagerSettings.techEnforcement(app)) return false;
         SpeedCameraAlerts.cruising(true);
-        Points all = PointsStore.get(app);
-        double speed = speed(at);
         synchronized (ahead) {
             // Both screens tell it the same.
             if (at == cruisedAt.get()) return true;
             cruisedAt = new WeakReference<>(at);
+        }
+        cruise(((Number) NativeCameraEvents.get(at, "c")).doubleValue(), ((Number) NativeCameraEvents.get(at, "d")).doubleValue(), speed(at), optional(at, "h"), app);
+        tellInCar(app);
+        return true;
+    }
+
+    /** The same on the phone, which Maps tells nothing of where it is. [speed] in m/s and [heading] in degrees, or NaN. On the main thread. */
+    static void cruiseOnPhone(double lat, double lng, double speed, double heading, Context app) {
+        try {
+            // It may have ended meanwhile.
+            if (!SpeedCameraAlerts.phoneOnly()) return;
+            cruise(lat, lng, speed, heading, app);
+            CruiseAlert.Text text = told(false, app);
+            if (text == null) CruiseNotice.hide(app); else CruiseNotice.show(app, text, NativeCameraEvents.chinese());
+            PhoneCruise.driving(speed * 3.6);
+        } catch (Throwable t) {
+            warn("no alerts on the phone", t);
+        }
+    }
+
+    /** Nothing warns on the phone any more without a destination. On the main thread. */
+    static void phoneOver() {
+        try {
+            Context app = NativeCameraEvents.application();
+            if (app != null) CruiseNotice.hide(app);
+            if (SpeedCameraAlerts.navigating() || SpeedCameraAlerts.cruisingInCar()) return;
+            cruise.clear();
+            clear();
+        } catch (Throwable t) {
+            warn("alerts on the phone not ended", t);
+        }
+    }
+
+    /** The camera last announced without a destination, or "", and when. */
+    private static String toldOf = "";
+    private static long toldAt;
+    /** So near, it would be read as 0. */
+    private static final int HERE_M = 5;
+
+    /** The [camera] is being announced now, and there is no destination. It may be the next position that has it ahead. */
+    static void announced(String camera) {
+        synchronized (ahead) {
+            toldOf = camera;
+            toldAt = SystemClock.elapsedRealtime();
+        }
+    }
+
+    /** What is to be read of that now, or null. [brief] if the card stays no longer than one of Maps' own. */
+    private static CruiseAlert.Text told(boolean brief, Context app) {
+        String of;
+        synchronized (ahead) {
+            if (toldOf.isEmpty() || brief && SystemClock.elapsedRealtime() - toldAt > NativeCameraEvents.CARD_SECONDS * 1000L) return null;
+            of = toldOf;
+        }
+        CameraAhead.Item item = ahead(of);
+        return item == null || item.metres < HERE_M ? null : CruiseAlert.text(item, item.metres, app, NativeCameraEvents.chinese());
+    }
+
+    private static void tellInCar(Context app) { CameraAheadView.tell(told(true, app)); }
+
+    private static void cruise(double lat, double lng, double speed, double towards, Context app) {
+        boolean speedCameras = ManagerSettings.speedCameras(app), enforcement = ManagerSettings.techEnforcement(app);
+        Points all = PointsStore.get(app);
+        synchronized (ahead) {
             List<CameraAhead.Item> items = cruise.update(
                     speedCameras ? SpeedCameraAlerts.listed(all, false) : null, enforcement ? SpeedCameraAlerts.listed(all, true) : null,
-                    speedCameras ? all.zones : null,
-                    ((Number) NativeCameraEvents.get(at, "c")).doubleValue(), ((Number) NativeCameraEvents.get(at, "d")).doubleValue(),
-                    speed, optional(at, "h"), SystemClock.elapsedRealtime());
+                    speedCameras && all != null ? all.zones : null, lat, lng, speed, towards, SystemClock.elapsedRealtime());
             near = new Near(items, cruise.driven);
             ahead.update(items, cruise.driven, speed);
             if (ahead.passed) {
@@ -186,11 +245,11 @@ public final class NativeCameraUi {
         }
         onRoute = Collections.emptyList();
         show();
-        return true;
     }
 
     private static void clear() {
         RoadQuestions.navigating(false);
+        CameraAheadView.tell(null);
         synchronized (ahead) {
             ahead.clear();
             zones.clear();

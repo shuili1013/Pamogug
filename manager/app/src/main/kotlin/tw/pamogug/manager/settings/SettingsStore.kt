@@ -18,6 +18,7 @@ data class ManagerSettings(
     val speedingSound: SpeedingSound = SpeedingSound.DEFAULT,
     val cruiseCar: Boolean = false,
     val cruisePhone: Boolean = false,
+    val cruisePhoneAlerts: Boolean = false,
     val roadReports: Boolean = false,
     val alertSound: AlertSound = AlertSound.TONE,
     val speedingTimes: Int = SettingsContract.SPEEDING_TIMES_DEFAULT,
@@ -30,6 +31,7 @@ data class ManagerSettings(
         SettingsContract.KEY_SPEEDING_SOUND to speedingSound.wire,
         SettingsContract.KEY_CRUISE_CAR to cruiseCar.toString(),
         SettingsContract.KEY_CRUISE_PHONE to cruisePhone.toString(),
+        SettingsContract.KEY_CRUISE_PHONE_ALERTS to cruisePhoneAlerts.toString(),
         SettingsContract.KEY_ROAD_REPORTS to roadReports.toString(),
         SettingsContract.KEY_ALERT_SOUND to alertSound.wire,
         SettingsContract.KEY_SPEEDING_TIMES to speedingTimes.toString(),
@@ -46,6 +48,7 @@ class SettingsStore(private val context: Context) {
             SpeedingSound.of(saved.getString(SettingsContract.KEY_SPEEDING_SOUND, null)),
             saved.getBoolean(SettingsContract.KEY_CRUISE_CAR, false),
             saved.getBoolean(SettingsContract.KEY_CRUISE_PHONE, false),
+            saved.getBoolean(SettingsContract.KEY_CRUISE_PHONE_ALERTS, false),
             saved.getBoolean(SettingsContract.KEY_ROAD_REPORTS, false),
             AlertSound.of(saved.getString(SettingsContract.KEY_ALERT_SOUND, null)),
             saved.getInt(SettingsContract.KEY_SPEEDING_TIMES, SettingsContract.SPEEDING_TIMES_DEFAULT).coerceIn(0, SettingsContract.SPEEDING_TIMES_MOST),
@@ -63,6 +66,7 @@ class SettingsStore(private val context: Context) {
             putString(SettingsContract.KEY_SPEEDING_SOUND, new.speedingSound.wire)
             putBoolean(SettingsContract.KEY_CRUISE_CAR, new.cruiseCar)
             putBoolean(SettingsContract.KEY_CRUISE_PHONE, new.cruisePhone)
+            putBoolean(SettingsContract.KEY_CRUISE_PHONE_ALERTS, new.cruisePhoneAlerts)
             putBoolean(SettingsContract.KEY_ROAD_REPORTS, new.roadReports)
             putString(SettingsContract.KEY_ALERT_SOUND, new.alertSound.wire)
             putInt(SettingsContract.KEY_SPEEDING_TIMES, new.speedingTimes)

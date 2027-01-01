@@ -69,6 +69,8 @@ object SettingsContract {
     const val KEY_CRUISE_CAR = "cruise_car"
     /** The points on the phone's map without navigation: "true" or "false"; missing means false. */
     const val KEY_CRUISE_PHONE = "cruise_phone"
+    /** Warnings on the phone without navigation, while its map is open: "true" or "false"; missing means false. */
+    const val KEY_CRUISE_PHONE_ALERTS = "cruise_phone_alerts"
     /** Tiles for missing points in Maps' own report menu: "true" or "false"; missing means false. */
     const val KEY_ROAD_REPORTS = "road_reports"
     /** [AlertSound.wire]; missing means tones. */

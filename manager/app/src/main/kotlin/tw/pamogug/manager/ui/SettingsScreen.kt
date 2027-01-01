@@ -124,6 +124,7 @@ fun SettingsScreen(store: SettingsStore, look: AppearanceStore, points: PointSto
         val cruise = stringResource(R.string.cruise_title)
         Divided(R.string.cruise_title) { Info(cruise, stringResource(R.string.cruise_more)) }
         Toggle(R.drawable.ic_map, R.string.cruise_phone_title, R.string.cruise_phone_note, settings.cruisePhone) { store.set(settings.copy(cruisePhone = it)) }
+        Toggle(R.drawable.ic_sound, R.string.cruise_phone_alerts_title, R.string.cruise_phone_alerts_note, settings.cruisePhoneAlerts) { store.set(settings.copy(cruisePhoneAlerts = it)) }
         Toggle(R.drawable.ic_car, R.string.cruise_car_title, R.string.cruise_car_note, settings.cruiseCar) { store.set(settings.copy(cruiseCar = it)) }
 
         if (reports) {

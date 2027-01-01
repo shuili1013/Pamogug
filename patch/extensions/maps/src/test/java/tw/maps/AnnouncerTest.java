@@ -203,6 +203,13 @@ public class AnnouncerTest {
     }
 
     /** Maps has sounded its own tone, and somebody speaks for longer than a tone would wait. */
+    @Test public void theSecondOfTwoCloseTogetherIsNotLost() {
+        phone.lasts = 4500;
+        add(Sound.ENFORCEMENT, new Camera(300, 15), true);
+        add(Sound.AHEAD, new Camera(330, 15) { @Override boolean lasts() { return true; } }, true);
+        heard(20_000, "0 ENFORCEMENT", "1200 290 m", "5700 AHEAD", "6900 234 m");
+    }
+
     @Test public void aSentenceWithoutAToneWaitsAsLong() {
         phone.speaksFrom = 0;
         phone.speaksTo = 6000;

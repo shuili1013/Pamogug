@@ -111,15 +111,19 @@ final class CameraPlace {
     String spoken(boolean chinese) { return title(chinese, true); }
 
     private String title(boolean chinese, boolean spoken) {
-        if (end) return chinese ? "區間測速終點" : "End of the average speed check";
-        String title;
-        switch (kind) {
-            case ZONE: title = chinese ? "區間測速" : "Average speed check"; break;
-            case SPEED: title = chinese ? "測速照相" : "Speed camera"; break;
-            default: title = enforcement(chinese);
-        }
-        return title + limits(chinese, spoken);
+        return end ? chinese ? "區間測速終點" : "End of the average speed check" : name(chinese) + limits(chinese, spoken);
     }
+
+    /** What it is, and the limits there or "", for where each has a line of its own. */
+    String name(boolean chinese) {
+        switch (kind) {
+            case ZONE: return chinese ? "區間測速" : "Average speed check";
+            case SPEED: return chinese ? "測速照相" : "Speed camera";
+            default: return enforcement(chinese);
+        }
+    }
+
+    String limited(boolean chinese) { return limits(chinese, false).trim(); }
 
     private String enforcement(boolean chinese) {
         Set<String> kinds = kinds();

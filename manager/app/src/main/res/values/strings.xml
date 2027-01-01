@@ -210,9 +210,11 @@
     <string name="cameras_more">• 固定測速照相的位置顯示在地圖上。\n\n• 導航時，左下角的圓牌顯示到下一支的距離，下方是速限與車速，超過速限時下半部變成紅色。\n\n• 約 30 秒前出現提示卡並發出聲音。\n\n• 區間測速會顯示平均車速與剩餘距離，進入區間時會響兩聲上升的長音。\n\n• 離開區間時，和通過測速照相或科技執法一樣，會響兩聲下降的長音。\n\n• 接近相機或在區間內，車速超過速限 5 km/h 以上時會響超速提示音，長度在下方的「超速提示音」設定。\n\n如果地圖無法這樣顯示，會改用備用提示音：約 20 秒前響兩聲上升的音，明顯超速時是較快的交替音。按「接近」和「超速」可以試聽，其中交替音也是超速提示音。\n\n資料來自內政部警政署「測速執法設置點」開放資料，每週更新，可能過時或有缺漏。僅供參考。</string>
 
     <string name="cruise_title">巡航</string>
-    <string name="cruise_more">沒有設定目的地時使用。顯示和提示哪些執法點，依上方的「提示」設定。\n\n巡航時沒有路線可以參考，只依目前位置和行進方向判斷，所以高架和平面道路並行時，可能提示到另一層的執法點。\n\n有些區間測速的資料不完整，巡航時只提示起點，不計算平均速率。</string>
+    <string name="cruise_more">沒有設定目的地時使用。顯示和提示哪些執法點，依上方的「提示」設定。\n\n巡航時沒有路線可以參考，只依目前位置和行進方向判斷，所以高架和平面道路上下重疊時，可能提示到另一層的執法點。這種地點的提示會註明在高架道路上或平面道路上。\n\n手機提醒只在 Google 地圖開在畫面上時有效，切換到其他 App 或關閉螢幕就會停止。行駛時會讓螢幕保持開啟。連接 Android Auto 時改由車機提示。\n\n有些區間測速的資料不完整，巡航時只提示起點，不計算平均速率。</string>
     <string name="cruise_phone_title">手機</string>
     <string name="cruise_phone_note">開啟 Google 地圖就顯示附近的執法點</string>
+    <string name="cruise_phone_alerts_title">手機提醒</string>
+    <string name="cruise_phone_alerts_note">地圖開著時，接近執法點會發出聲音和通知</string>
     <string name="cruise_car_title">Android Auto</string>
     <string name="cruise_car_note">沒有設定目的地時也會提示，並顯示附近的執法點</string>
     <string name="road_title">行車中回報</string>

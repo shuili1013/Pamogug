@@ -39,8 +39,8 @@ public final class PhoneMapPoints extends MapPoints {
     }
 
     private final class Seen implements Application.ActivityLifecycleCallbacks {
-        @Override public void onActivityResumed(Activity a) { if (a == activity.get()) start(); }
-        @Override public void onActivityPaused(Activity a) { if (a == activity.get()) stop(); }
+        @Override public void onActivityResumed(Activity a) { if (a == activity.get()) { start(); PhoneCruise.open(a, true); } }
+        @Override public void onActivityPaused(Activity a) { if (a == activity.get()) { stop(); PhoneCruise.open(a, false); } }
         @Override public void onActivityDestroyed(Activity a) { if (a == activity.get()) { stop(); forget(); } }
         @Override public void onActivityCreated(Activity a, Bundle state) {}
         @Override public void onActivityStarted(Activity a) {}

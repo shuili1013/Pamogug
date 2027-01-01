@@ -33,6 +33,7 @@ public final class ManagerSettings {
     public static final String SPEEDING_SOUND = "speeding_sound";
     public static final String CRUISE_CAR = "cruise_car";
     public static final String CRUISE_PHONE = "cruise_phone";
+    public static final String CRUISE_PHONE_ALERTS = "cruise_phone_alerts";
     public static final String ROAD_REPORTS = "road_reports";
     public static final String ALERT_SOUND = "alert_sound";
     public static final String SPEEDING_TIMES = "speeding_times";
@@ -64,6 +65,11 @@ public final class ManagerSettings {
     /** Whether the phone's map shows the points when there is no navigation. */
     public static boolean cruiseOnPhone(Context context) {
         return "true".equals(get(context, CRUISE_PHONE));
+    }
+
+    /** Whether the phone warns as well while its map is open and there is no navigation. */
+    public static boolean cruiseAlertsOnPhone(Context context) {
+        return "true".equals(get(context, CRUISE_PHONE_ALERTS));
     }
 
     /** Whether points can be reported while driving. */

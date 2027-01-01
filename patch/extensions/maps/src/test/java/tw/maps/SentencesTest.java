@@ -36,6 +36,14 @@ public class SentencesTest {
         says("前方 150 公尺有科技執法測速，速限 50，目前時速 62", "Traffic enforcement in 150 meters, limit 50. Your speed is 62", place(50, 0, "red", "speed"), 149, 62);
     }
 
+    @Test public void onWhichOfTwoRoads() {
+        CameraPlace camera = place(50, 0, "speed"), red = place(0, 0, "red");
+        assertEquals("前方 300 公尺有測速照相，速限 50，目前時速 62，平面道路上", Sentences.ahead(camera, 304, 62, "平面道路上", true));
+        assertEquals("Speed camera in 300 meters, limit 50. Your speed is 62. It is at street level", Sentences.ahead(camera, 304, 62, "at street level", false));
+        assertEquals("前方 150 公尺有科技執法，闖紅燈，高架道路上", Sentences.ahead(red, 149, 62, "高架道路上", true));
+        assertEquals("Traffic enforcement in 150 meters, red light, on the elevated road", Sentences.ahead(red, 149, 62, "on the elevated road", false));
+    }
+
     @Test public void distancesAreRoundedAsEverywhere() {
         CameraPlace camera = place(0, 0, "speed");
         for (String[] each : new String[][] {{"44", "40 公尺", "40 meters"}, {"287", "290 公尺", "290 meters"}, {"330", "350 公尺", "350 meters"}, {"640", "650 公尺", "650 meters"},

@@ -30,6 +30,9 @@ final class Announcer {
         /** Whether what was taken is still about the same as the text last given. */
         boolean right() { return true; }
 
+        /** Whether it is as right later on, so that its tone waits as long as the sentence itself. */
+        boolean lasts() { return false; }
+
         /** Whether anything else is said first. */
         boolean waits() { return false; }
 
@@ -120,7 +123,7 @@ final class Announcer {
                 continue;
             }
             String text = i.sentence == null ? "" : i.sentence.text(now);
-            boolean waited = now - i.since > (i.mute || i.both && !i.toned ? TONE_WAIT_MS : VOICE_WAIT_MS);
+            boolean waited = now - i.since > (i.mute || i.both && !i.toned && !i.sentence.lasts() ? TONE_WAIT_MS : VOICE_WAIT_MS);
             if (text == null || waited && (i.mute || i.both)) {
                 next(i);
                 continue;
